@@ -45,6 +45,7 @@ jobs:
         include:
           - { name: SQLite, connection: sqlite, database: ':memory:' }
           - { name: PostgreSQL 17, connection: pgsql, image: 'postgres:17', port: 5432, username: postgres, database: openbalans }
+          - { name: 'PostgreSQL 17, PHP 8.5', php: '8.5', connection: pgsql, image: 'postgres:17', port: 5432, username: postgres, database: openbalans }
           - { name: PostgreSQL 19, connection: pgsql, image: 'postgres:19', port: 5432, username: postgres, database: openbalans }
           - { name: MySQL 8.4, connection: mysql, image: 'mysql:8.4', port: 3306, username: root, database: openbalans }
           - { name: MariaDB 11.8, connection: mariadb, image: 'mariadb:11.8', port: 3306, username: root, database: openbalans }
@@ -73,7 +74,7 @@ jobs:
           ${{ matrix.image }}
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: '8.4'
+          php-version: ${{ matrix.php || '8.4' }}
           extensions: pdo_${{ matrix.connection == 'mariadb' && 'mysql' || matrix.connection }}
           coverage: none
       - name: Install ODBC driver
