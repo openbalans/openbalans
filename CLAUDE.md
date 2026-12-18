@@ -31,7 +31,7 @@ These artifacts are the source of truth and are private to the maintainer. Read 
 | [Logos and landing pages](https://claude.ai/artifact/QqNWp6FRFcXgy7ebP9RWcR) | Logo and landing page designs |
 | [Manifesto](https://claude.ai/artifact/E4RSMjBhacmjSgAZ1ps4rD) | Project promises and governance; published at [openbalans.nl/manifest](https://openbalans.nl/manifest) |
 
-Rules with a code are binding. Deviating from one requires an ADR in `docs/decisions/`, based on `0000-template.md`.
+Rules with a code are binding; `docs/rules.md` lists them in short. Deviating from one requires an ADR in `docs/decisions/`, based on `0000-template.md`.
 
 ## Stack
 
@@ -99,6 +99,10 @@ Change Composer dependencies with Composer 2.11 or newer. Older versions ignore 
 - When in doubt about a bookkeeping or VAT rule, ask. Do not assume.
 - Use only invented or anonymised test data (CI-3). Never access production, real administrations or release keys (SUP-6).
 - This repository is public. Do not copy unannounced plans, business information or personal data from the source documents into it.
+
+## Tasks
+
+`/task <description or number>` runs one task: the `builder` agent writes tests and code, separate read-only reviewers judge it, and the user approves before anything is committed. The agents are in `.claude/agents/`.
 
 ## Commits
 
