@@ -2,7 +2,7 @@
 
 Free, MIT-licensed bookkeeping software for entrepreneurs and bookkeepers in the Netherlands. A small, strict accounting core on Laravel; everything else is an extension. Mobile-first, agent-first and AI-first.
 
-**Status:** design phase, no application code yet. Building the core is planned for January 2027. Do not scaffold or write application code unless the user asks for it.
+**Status:** design phase. The technical foundation is in place, without features. Building the core is planned for January 2027. Do not add features, screens or ledger code unless the user asks for it.
 
 ## Language
 
@@ -36,7 +36,20 @@ Rules with a code are binding. Deviating from one requires an ADR.
 
 PHP 8.4+, Laravel 13, Blade with htmx 4, Tailwind CSS 4, Pest, Larastan and Playwright. PostgreSQL 17+ is the reference database; MySQL, MariaDB, SQL Server and SQLite are supported too. No Livewire, Inertia, Alpine or daisyUI, and no CDN assets.
 
-Planned monorepo packages: `platform`, `ui`, `contracts`, `ledger`, `api`, `mcp`. Third-party services, including Exact and Mollie, are always extensions.
+The root is a thin Laravel app. The core lives in `packages/`: `platform`, `ui`, `contracts`, `ledger`, `api`, `mcp`. Own extensions go in `extensions/`, decisions in `docs/decisions/`. Third-party services, including Exact and Mollie, are always extensions.
+
+## Commands
+
+```bash
+composer setup    # install, create .env and SQLite database, build assets
+composer check    # everything below
+composer lint     # Pint, Rector and PHPStan, without changes
+composer test     # Pest, on in-memory SQLite
+composer format   # apply Rector and Pint
+bin/check-release-age   # SUP-2, also runs in CI
+```
+
+Tests run on another database when `DB_*` environment variables are set. A new package must be added to `tests/Architecture/ArchitectureTest.php`.
 
 ## Rules that matter most
 

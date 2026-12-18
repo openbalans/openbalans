@@ -1,0 +1,22 @@
+{
+    "name": "openbalans/contracts",
+    "type": "library",
+    "description": "Events, interfaces and the test suite for Openbalans extensions.",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4.1",
+        "laravel/framework": "^13.17"
+    },
+    "autoload": {
+        "psr-4": {
+            "Openbalans\\Contracts\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Openbalans\\Contracts\\ContractsServiceProvider"
+            ]
+        }
+    }
+}

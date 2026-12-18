@@ -1,0 +1,23 @@
+{
+    "name": "openbalans/platform",
+    "type": "library",
+    "description": "Accounts, permissions, settings, extensions, administration and updates.",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4.1",
+        "laravel/framework": "^13.17",
+        "openbalans/contracts": "@dev"
+    },
+    "autoload": {
+        "psr-4": {
+            "Openbalans\\Platform\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Openbalans\\Platform\\PlatformServiceProvider"
+            ]
+        }
+    }
+}

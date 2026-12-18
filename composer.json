@@ -1,0 +1,103 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "openbalans/openbalans",
+    "type": "project",
+    "description": "Free and open bookkeeping software for the Netherlands.",
+    "keywords": [
+        "accounting",
+        "bookkeeping",
+        "laravel",
+        "netherlands"
+    ],
+    "homepage": "https://openbalans.nl",
+    "license": "MIT",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/*",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
+    "require": {
+        "php": "^8.4.1",
+        "laravel/framework": "^13.17",
+        "openbalans/api": "@dev",
+        "openbalans/contracts": "@dev",
+        "openbalans/ledger": "@dev",
+        "openbalans/mcp": "@dev",
+        "openbalans/platform": "@dev",
+        "openbalans/ui": "@dev"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.16",
+        "laravel/pint": "^1.27",
+        "mockery/mockery": "^1.6",
+        "nunomaduro/collision": "^8.6",
+        "pestphp/pest": "^5.3",
+        "pestphp/pest-plugin-laravel": "^5.0",
+        "rector/rector": "^2.8"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "setup": [
+            "composer install",
+            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
+            "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
+            "@php artisan key:generate",
+            "@php artisan migrate --force",
+            "npm ci",
+            "npm run build"
+        ],
+        "format": [
+            "rector process",
+            "pint"
+        ],
+        "lint": [
+            "pint --test",
+            "rector process --dry-run",
+            "phpstan analyse --memory-limit=1G"
+        ],
+        "test": "pest",
+        "check": [
+            "@lint",
+            "@test"
+        ],
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi"
+        ]
+    },
+    "extra": {
+        "release-age-exceptions": {
+            "guzzlehttp/guzzle": "8.8.1",
+            "guzzlehttp/psr7": "3.6.2",
+            "symfony/error-handler": "v8.2.2",
+            "symfony/http-foundation": "v8.2.2",
+            "symfony/http-kernel": "v8.2.2",
+            "symfony/mailer": "v8.2.2",
+            "symfony/mime": "v8.2.2",
+            "symfony/routing": "v8.2.2"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        },
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

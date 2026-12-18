@@ -1,0 +1,22 @@
+{
+    "name": "openbalans/ui",
+    "type": "library",
+    "description": "Design tokens, Blade components and the style guide.",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4.1",
+        "laravel/framework": "^13.17"
+    },
+    "autoload": {
+        "psr-4": {
+            "Openbalans\\Ui\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Openbalans\\Ui\\UiServiceProvider"
+            ]
+        }
+    }
+}

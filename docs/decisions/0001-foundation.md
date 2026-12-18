@@ -1,0 +1,29 @@
+# ADR-0001: Foundation of the repository
+
+Date: 2026-12-18. Status: proposed.
+
+## Decision
+
+- One monorepo. The root is a thin Laravel application; the core lives in Composer packages under `packages/`, loaded as path repositories. Own extensions go in `extensions/`.
+- Dependencies between packages point one way: `contracts` and `ui` depend on nothing, `platform` on `contracts`, `ledger` on `platform`, `api` and `mcp` on `ledger`. Architecture tests enforce this.
+- Only what is needed now is installed. Passport, `laravel/mcp`, `laravel/ai` and others follow with the task that needs them, each with its own ADR (SUP-3).
+- CI runs every test on SQLite, PostgreSQL 17 and 19, MySQL 8.4, MariaDB 11.8 and SQL Server 2022 (DB-1).
+- New releases wait seven days (SUP-2). npm enforces this itself. Composer cannot yet, so `bin/check-release-age` does.
+
+## Dependencies
+
+| Package | Why | Maintainer | Alternative |
+| --- | --- | --- | --- |
+| `laravel/framework` | Framework | Laravel | Symfony components: more glue code |
+| `pestphp/pest`, `pest-plugin-laravel` | Tests and architecture rules | Pest | PHPUnit: no built-in architecture tests |
+| `larastan/larastan` | Static analysis at the highest level | Larastan | PHPStan alone: does not understand Laravel |
+| `laravel/pint`, `rector/rector` | Code style and safe refactoring | Laravel, Rector | PHP-CS-Fixer: more configuration |
+| `mockery/mockery`, `nunomaduro/collision` | Used by Laravel's test tooling | Mockery, Nuno Maduro | None needed |
+| `htmx.org` | Server-driven screens, bundled without a CDN | Big Sky Software | Livewire, Inertia: rejected in the framework document |
+| `tailwindcss`, `vite`, `laravel-vite-plugin` | Asset build only | Tailwind Labs, Vite, Laravel | Hand-written build |
+
+## Consequences
+
+- There is no user model, screen, component or ledger code yet. Those need approved requirements and designs first (DS-0).
+- Laravel's default health page loads assets from a CDN, so `platform` provides its own `/up`.
+- Coverage and mutation thresholds are added together with the first ledger code.

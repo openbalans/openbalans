@@ -13,7 +13,7 @@
 </p>
 
 > [!NOTE]
-> Openbalans is in de ontwerpfase. Er staat nog geen code in deze repository en er valt nog niets te installeren. De bouw van de kern staat gepland voor januari 2027.
+> Openbalans is in de ontwerpfase. Deze repository bevat alleen de technische basis, nog zonder functies. De bouw van de kern staat gepland voor januari 2027.
 
 Wat Openbalans voor je doet en hoe het zich verhoudt tot andere pakketten, lees je op [openbalans.nl](https://openbalans.nl). Deze README gaat over de techniek.
 
@@ -37,9 +37,9 @@ Wat Openbalans voor je doet en hoe het zich verhoudt tot andere pakketten, lees 
 
 Zelf draaien kan straks op een server met PHP, een database, cron en een achtergrondproces. Gewone webhosting zonder opdrachtregel is niet genoeg.
 
-### Geplande opbouw
+### Opbouw
 
-De kern komt als losse Composer-pakketten in deze repository:
+De kern bestaat uit losse Composer-pakketten in `packages/`. Ze zijn nu nog leeg; dit komt erin:
 
 | Pakket | Inhoud |
 | --- | --- |
@@ -50,6 +50,17 @@ De kern komt als losse Composer-pakketten in deze repository:
 | `api` en `mcp` | Twee ingangen op dezelfde acties |
 
 Een extensie praat alleen via `contracts` met de kern en raakt nooit rechtstreeks de tabellen van `ledger`.
+
+### Lokaal draaien
+
+Je hebt PHP 8.4 met SQLite, Composer 2.10 en Node 24 of nieuwer nodig.
+
+```bash
+composer setup
+composer check
+```
+
+`composer setup` installeert alles en maakt een SQLite-database aan. `composer check` draait de codecontroles en de tests.
 
 ## Zo bouwen we
 

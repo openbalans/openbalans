@@ -1,0 +1,24 @@
+{
+    "name": "openbalans/mcp",
+    "type": "library",
+    "description": "MCP server on top of the shared actions.",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4.1",
+        "laravel/framework": "^13.17",
+        "openbalans/contracts": "@dev",
+        "openbalans/platform": "@dev"
+    },
+    "autoload": {
+        "psr-4": {
+            "Openbalans\\Mcp\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Openbalans\\Mcp\\McpServiceProvider"
+            ]
+        }
+    }
+}

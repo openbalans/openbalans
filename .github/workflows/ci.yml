@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          coverage: none
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: composer validate --no-check-publish
+      - run: bin/check-release-age
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer audit
+      - run: composer lint
+      - run: npm ci
+      - run: npm run build
+
+  tests:
+    name: tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: SQLite, connection: sqlite, database: ':memory:' }
+          - { name: PostgreSQL 17, connection: pgsql, image: 'postgres:17', port: 5432, username: postgres, database: openbalans }
+          - { name: PostgreSQL 19, connection: pgsql, image: 'postgres:19', port: 5432, username: postgres, database: openbalans }
+          - { name: MySQL 8.4, connection: mysql, image: 'mysql:8.4', port: 3306, username: root, database: openbalans }
+          - { name: MariaDB 11.8, connection: mariadb, image: 'mariadb:11.8', port: 3306, username: root, database: openbalans }
+          - { name: SQL Server 2022, connection: sqlsrv, image: 'mcr.microsoft.com/mssql/server:2022-latest', port: 1433, username: sa, database: tempdb }
+    env:
+      DB_CONNECTION: ${{ matrix.connection }}
+      DB_HOST: 127.0.0.1
+      DB_PORT: ${{ matrix.port }}
+      DB_DATABASE: ${{ matrix.database }}
+      DB_USERNAME: ${{ matrix.username }}
+      # Only used by the throwaway database container of this job.
+      DB_PASSWORD: Openbalans-ci-1
+      DB_TRUST_SERVER_CERTIFICATE: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start database
+        if: matrix.image
+        run: >-
+          docker run --detach --publish ${{ matrix.port }}:${{ matrix.port }}
+          --env POSTGRES_PASSWORD="$DB_PASSWORD" --env POSTGRES_DB=openbalans
+          --env MYSQL_ROOT_PASSWORD="$DB_PASSWORD" --env MYSQL_DATABASE=openbalans
+          --env MARIADB_ROOT_PASSWORD="$DB_PASSWORD" --env MARIADB_DATABASE=openbalans
+          --env ACCEPT_EULA=Y --env MSSQL_SA_PASSWORD="$DB_PASSWORD"
+          ${{ matrix.image }}
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: pdo_${{ matrix.connection == 'mariadb' && 'mysql' || matrix.connection }}
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - name: Wait for database
+        if: matrix.image
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          timeout 90 bash -c 'until php artisan db:show > /dev/null 2>&1; do sleep 2; done'
+      - run: composer test
