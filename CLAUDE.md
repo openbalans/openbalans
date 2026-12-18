@@ -47,10 +47,25 @@ composer check    # everything below
 composer lint     # Pint, Rector and PHPStan, without changes
 composer test     # Pest, on in-memory SQLite
 composer format   # apply Rector and Pint
-bin/check-release-age   # SUP-2, also runs in CI
+composer audit --locked # advisories, malware and the seven-day cooldown (SUP-2); the cooldown needs Composer 2.11
+bin/check-assets        # size limits, after npm run build
 ```
 
-Tests run on another database when `DB_*` environment variables are set. A new package must be added to `tests/Architecture/ArchitectureTest.php`.
+Coverage and mutation tests need Xdebug:
+
+```bash
+XDEBUG_MODE=coverage vendor/bin/pest --branch-coverage --coverage-clover=coverage.xml && bin/check-coverage coverage.xml
+XDEBUG_MODE=coverage bin/check-mutations
+```
+
+Tests run on another database when `DB_*` environment variables are set, for example:
+
+```bash
+docker run --rm -d --name openbalans-db -p 5432:5432 -e POSTGRES_PASSWORD=secret -e POSTGRES_DB=openbalans postgres:17
+DB_CONNECTION=pgsql DB_PORT=5432 DB_DATABASE=openbalans DB_USERNAME=postgres DB_PASSWORD=secret composer test
+```
+
+The images and settings for the other databases are in `.github/workflows/ci.yml`. A new package must be added to `tests/Architecture/ArchitectureTest.php`.
 
 ## Rules that matter most
 

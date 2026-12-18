@@ -78,25 +78,53 @@
             "@php artisan package:discover --ansi"
         ]
     },
-    "extra": {
-        "release-age-exceptions": {
-            "guzzlehttp/guzzle": "8.8.1",
-            "guzzlehttp/psr7": "3.6.2",
-            "symfony/error-handler": "v8.2.2",
-            "symfony/http-foundation": "v8.2.2",
-            "symfony/http-kernel": "v8.2.2",
-            "symfony/mailer": "v8.2.2",
-            "symfony/mime": "v8.2.2",
-            "symfony/routing": "v8.2.2"
-        }
-    },
     "config": {
         "allow-plugins": {
             "pestphp/pest-plugin": true
         },
         "optimize-autoloader": true,
         "preferred-install": "dist",
-        "sort-packages": true
+        "sort-packages": true,
+        "policy": {
+            "cooldown": {
+                "period": "7 days",
+                "audit": "fail",
+                "ignore": {
+                    "guzzlehttp/guzzle": {
+                        "constraint": "8.8.1",
+                        "reason": "Security update"
+                    },
+                    "guzzlehttp/psr7": {
+                        "constraint": "3.6.2",
+                        "reason": "Security update"
+                    },
+                    "symfony/error-handler": {
+                        "constraint": "8.2.2",
+                        "reason": "Security update"
+                    },
+                    "symfony/http-foundation": {
+                        "constraint": "8.2.2",
+                        "reason": "Security update"
+                    },
+                    "symfony/http-kernel": {
+                        "constraint": "8.2.2",
+                        "reason": "Security update"
+                    },
+                    "symfony/mailer": {
+                        "constraint": "8.2.2",
+                        "reason": "Security update"
+                    },
+                    "symfony/mime": {
+                        "constraint": "8.2.2",
+                        "reason": "Security update"
+                    },
+                    "symfony/routing": {
+                        "constraint": "8.2.2",
+                        "reason": "Security update"
+                    }
+                }
+            }
+        }
     },
     "minimum-stability": "stable",
     "prefer-stable": true

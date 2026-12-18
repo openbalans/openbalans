@@ -1,0 +1,21 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Size limits for a normal screen, gzipped, from the design system chapter of the technical framework.
+
+const MAXIMUM_BYTES = ['css' => 40_000, 'js' => 60_000];
+
+$failed = false;
+
+foreach (MAXIMUM_BYTES as $type => $maximum) {
+    $files = glob(dirname(__DIR__)."/public/build/assets/*.{$type}") ?: [];
+    $size = array_sum(array_map(fn (string $file): int => strlen((string) gzencode((string) file_get_contents($file), 9)), $files));
+    $passes = $files !== [] && $size <= $maximum;
+    $failed = $failed || ! $passes;
+
+    printf("%-4s %-3s %d of %d bytes\n", $passes ? 'ok' : 'FAIL', $type, $size, $maximum);
+}
+
+exit($failed ? 1 : 0);

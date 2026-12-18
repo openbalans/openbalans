@@ -1,0 +1,56 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Minimum line and branch coverage per directory, from the quality chapter of the technical framework.
+// Usage: bin/check-coverage <clover.xml>, made with: pest --branch-coverage --coverage-clover=<clover.xml>
+
+const MINIMUMS = [
+    'packages/ledger' => 100,
+    'packages/contracts' => 95,
+    'packages/api' => 95,
+    'packages/mcp' => 95,
+    'packages/platform' => 80,
+    'packages/ui' => 80,
+    'app' => 80,
+];
+
+$fail = function (string $message): never {
+    fwrite(STDERR, $message."\n");
+    exit(1);
+};
+
+$report = is_file($argv[1] ?? '') ? simplexml_load_file($argv[1]) : false;
+$report !== false || $fail('Usage: bin/check-coverage <clover.xml>');
+
+$root = dirname(__DIR__).'/';
+$totals = [];
+$branches = 0;
+$failed = false;
+
+foreach ($report->xpath('//file') as $file) {
+    $path = str_replace($root, '', (string) $file['name']);
+    $directory = array_find(array_keys(MINIMUMS), fn (string $directory): bool => str_starts_with($path, $directory.'/'))
+        ?? $fail("No minimum set for {$path}");
+
+    $metrics = $file->metrics;
+    $totals[$directory]['lines'][] = [(int) $metrics['coveredstatements'], (int) $metrics['statements']];
+    $totals[$directory]['branches'][] = [(int) $metrics['coveredconditionals'], (int) $metrics['conditionals']];
+    $branches += (int) $metrics['conditionals'];
+}
+
+$branches > 0 || $fail('The report has no branch coverage. Run Pest with Xdebug and --branch-coverage.');
+
+foreach ($totals as $directory => $kinds) {
+    foreach ($kinds as $kind => $counts) {
+        $covered = array_sum(array_column($counts, 0));
+        $all = array_sum(array_column($counts, 1));
+        $passes = $covered * 100 >= $all * MINIMUMS[$directory];
+        $failed = $failed || ! $passes;
+
+        printf("%-4s %-20s %-8s %d of %d, minimum %d%%\n", $passes ? 'ok' : 'FAIL', $directory, $kind, $covered, $all, MINIMUMS[$directory]);
+    }
+}
+
+exit($failed ? 1 : 0);

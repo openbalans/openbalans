@@ -1,0 +1,34 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Minimum mutation score per package, from the quality chapter of the technical framework. Needs Xdebug or PCOV.
+
+const MINIMUMS = [
+    'ledger' => 90,
+    'contracts' => 80,
+    'api' => 80,
+    'mcp' => 80,
+];
+
+chdir(dirname(__DIR__));
+$failed = false;
+
+foreach (MINIMUMS as $package => $minimum) {
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("packages/{$package}/src", FilesystemIterator::SKIP_DOTS));
+    $code = array_filter(iterator_to_array($files), fn (SplFileInfo $file): bool => ! str_ends_with($file->getFilename(), 'ServiceProvider.php'));
+
+    if ($code === []) {
+        echo "{$package}: no code yet, skipped\n";
+
+        continue;
+    }
+
+    passthru(implode(' ', array_map(escapeshellarg(...), [
+        PHP_BINARY, 'vendor/bin/pest', '--mutate', '--everything', '--parallel', "--path=packages/{$package}/src", "--min={$minimum}",
+    ])), $exitCode);
+    $failed = $failed || $exitCode !== 0;
+}
+
+exit($failed ? 1 : 0);
