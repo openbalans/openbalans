@@ -1,0 +1,61 @@
+# Openbalans
+
+Free, MIT-licensed bookkeeping software for entrepreneurs and bookkeepers in the Netherlands. A small, strict accounting core on Laravel; everything else is an extension. Mobile-first, agent-first and AI-first.
+
+**Status:** design phase, no application code yet. Building the core is planned for January 2027. Do not scaffold or write application code unless the user asks for it.
+
+## Language
+
+Everything in and around the code is in **English by default**: code, identifiers, comments, commit messages, branches, pull requests, issues, docs, ADRs, changelogs and releases.
+
+Exceptions:
+
+- User-facing product text is Dutch first, with English as the second UI language from the start. Use translations; never hardcode UI text.
+- `README.md` is currently in Dutch. Keep it that way unless asked to translate it.
+- Dutch terms without a good English equivalent (RGS, XAF, ICP, KOR) keep their name.
+
+The source documents below are in Dutch. Translate what you take from them.
+
+## Source documents
+
+These artifacts are the source of truth and are private to the maintainer. Read them with the claude.ai artifact or Claude Docs tools; a plain web fetch will not work. If you cannot open one, say so instead of guessing. Read only what the task touches.
+
+| Document | Read it for |
+| --- | --- |
+| [Technical framework](https://claude.ai/artifact/N1LMfaKSDHrVNJJYPAA9Qp) | Binding rules with codes (LED, DATA, ARC, SEC, ...), architecture, quality gates |
+| [Stack, hosting and extensions](https://claude.ai/artifact/1c75Xg3YVoKS6p4q6Csr1f) | Stack choices, databases, fiscal rules (FIS), AI rules (AI), extension list |
+| [Build plan](https://claude.ai/artifact/YYBSqLnsoyvokG6F1WwATd) | Milestones, core requirements, coding rules, way of working, open decisions |
+| [UX process and page designs](https://claude.ai/artifact/5uvNfuCLJPAE7BoeQ877LQ) | UX process, UX stack, page designs |
+| [Design system](https://claude.ai/artifact/K84Njh7HQvraHZfuk7sWHt) | Tokens, typography, logo use |
+| [Logos and landing pages](https://claude.ai/artifact/QqNWp6FRFcXgy7ebP9RWcR) | Logo and landing page designs |
+| [Manifesto](https://claude.ai/artifact/E4RSMjBhacmjSgAZ1ps4rD) | Project promises and governance; published at [openbalans.nl/manifest](https://openbalans.nl/manifest) |
+
+Rules with a code are binding. Deviating from one requires an ADR.
+
+## Stack
+
+PHP 8.4+, Laravel 13, Blade with htmx 4, Tailwind CSS 4, Pest, Larastan and Playwright. PostgreSQL 17+ is the reference database; MySQL, MariaDB, SQL Server and SQLite are supported too. No Livewire, Inertia, Alpine or daisyUI, and no CDN assets.
+
+Planned monorepo packages: `platform`, `ui`, `contracts`, `ledger`, `api`, `mcp`. Third-party services, including Exact and Mollie, are always extensions.
+
+## Rules that matter most
+
+- **Ledger:** debit equals credit per journal entry and currency. Final entries never change or disappear; correct them with a reversing entry (LED-1, LED-2).
+- **Money:** store amounts as integer minor units with a currency code, and rates as exact decimals. Never use floats (LED-3, LED-4).
+- **Tax rules are data:** every VAT rule and rate has a validity period and a source, and is never hardcoded (LED-6, FIS-1).
+- **Database:** the core enforces every rule on all supported databases. PostgreSQL features are only an extra lock.
+- **Tenancy:** every query on administration data is scoped to its administration. No raw queries on those tables outside the core (DATA-1).
+- **Actions:** each user operation is one action class, shared by the UI, API and MCP (ARC-2).
+- **Extensions:** they use `contracts` only, never `ledger` tables or classes (ARC-1).
+- **AI proposes, a human confirms.** Text from invoices and emails is untrusted input (AI-1, AI-5).
+- **Design first:** no screen or component without an approved design (DS-0).
+
+## Working here
+
+- Use `declare(strict_types=1)`. Comment only when the code cannot show why, such as a legal rule with its source.
+- Keep pull requests under 400 changed lines, excluding tests. Name the task and the rule codes it touches.
+- Fix a bug by writing a failing test first. Never loosen a test, rule or threshold to get a green build (CI-1).
+- A new dependency needs an ADR: why, who maintains it, what the alternative is (SUP-3).
+- When in doubt about a bookkeeping or VAT rule, ask. Do not assume.
+- Use only invented or anonymised test data (CI-3).
+- This repository is public. Do not copy unannounced plans, business information or personal data from the source documents into it.
