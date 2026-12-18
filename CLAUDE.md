@@ -65,7 +65,9 @@ docker run --rm -d --name openbalans-db -p 5432:5432 -e POSTGRES_PASSWORD=secret
 DB_CONNECTION=pgsql DB_PORT=5432 DB_DATABASE=openbalans DB_USERNAME=postgres DB_PASSWORD=secret composer test
 ```
 
-The images and settings for the other databases are in `.github/workflows/ci.yml`. A new package must be added to `tests/Architecture/ArchitectureTest.php`.
+The images and settings for the other databases are in `.github/workflows/ci.yml`.
+
+Change Composer dependencies with Composer 2.11 or newer. Older versions ignore the cooldown and write a lock file that CI rejects. A new package must be added to `tests/Architecture/ArchitectureTest.php`.
 
 ## Rules that matter most
 
