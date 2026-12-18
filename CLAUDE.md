@@ -2,7 +2,7 @@
 
 Free, MIT-licensed bookkeeping software for entrepreneurs and bookkeepers in the Netherlands. A small, strict accounting core on Laravel; everything else is an extension. Mobile-first, agent-first and AI-first.
 
-**Status:** design phase. The technical foundation is in place, without features. Building the core is planned for January 2027. Do not add features, screens or ledger code unless the user asks for it.
+**Status:** design phase. The technical foundation is in place, without features. Work follows the numbered briefings (see below), one at a time: start the next one only when the user asks and the previous one is on `main` with green CI. Until designs are approved, build only domain code, actions, API, MCP and tests. Technical trials may use plain HTML.
 
 ## Language
 
@@ -25,12 +25,13 @@ These artifacts are the source of truth and are private to the maintainer. Read 
 | [Technical framework](https://claude.ai/artifact/N1LMfaKSDHrVNJJYPAA9Qp) | Binding rules with codes (LED, DATA, ARC, SEC, ...), architecture, quality gates |
 | [Stack, hosting and extensions](https://claude.ai/artifact/1c75Xg3YVoKS6p4q6Csr1f) | Stack choices, databases, fiscal rules (FIS), AI rules (AI), extension list |
 | [Build plan](https://claude.ai/artifact/YYBSqLnsoyvokG6F1WwATd) | Milestones, core requirements, coding rules, way of working, open decisions |
+| [Briefings after the scaffold](https://claude.ai/artifact/YMkBX78DEQx1aiuQeEPp6f) | Order of work and the assignment per step: guardrails, review agents, package boundaries, trials |
 | [UX process and page designs](https://claude.ai/artifact/5uvNfuCLJPAE7BoeQ877LQ) | UX process, UX stack, page designs |
 | [Design system](https://claude.ai/artifact/K84Njh7HQvraHZfuk7sWHt) | Tokens, typography, logo use |
 | [Logos and landing pages](https://claude.ai/artifact/QqNWp6FRFcXgy7ebP9RWcR) | Logo and landing page designs |
 | [Manifesto](https://claude.ai/artifact/E4RSMjBhacmjSgAZ1ps4rD) | Project promises and governance; published at [openbalans.nl/manifest](https://openbalans.nl/manifest) |
 
-Rules with a code are binding. Deviating from one requires an ADR.
+Rules with a code are binding. Deviating from one requires an ADR in `docs/decisions/`, based on `0000-template.md`.
 
 ## Stack
 
@@ -63,12 +64,30 @@ Tests run on another database when `DB_*` environment variables are set. A new p
 - **AI proposes, a human confirms.** Text from invoices and emails is untrusted input (AI-1, AI-5).
 - **Design first:** no screen or component without an approved design (DS-0).
 
+## Writing code
+
+- Use `declare(strict_types=1)` everywhere. An exception to PHPStan, Pint or Rector needs a reason and an end date.
+- Comment only when the code cannot show why, such as a legal rule with its source. No docblocks that repeat types.
+- Ledger, VAT and money classes are final, and immutable where possible.
+- Aim for files under 300 lines and methods under 30.
+- New bookkeeping terms go into `docs/glossary.md` first. Use the English term from there in code.
+- No TODO without an issue or task number.
+- No plans, summaries, decision logs or notes in code or loose files. A decision is an ADR of at most one page; progress lives in the commit messages. No new Markdown files outside `docs/` unless asked.
+
 ## Working here
 
-- Use `declare(strict_types=1)`. Comment only when the code cannot show why, such as a legal rule with its source.
-- Keep pull requests under 400 changed lines, excluding tests. Name the task and the rule codes it touches.
-- Fix a bug by writing a failing test first. Never loosen a test, rule or threshold to get a green build (CI-1).
+- Touch only the files the task needs. Cleaning up elsewhere is a separate task.
+- Fix a bug by writing a failing test first. Never loosen or skip a test, rule or threshold to get a green build, and never approve your own work (CI-1).
 - A new dependency needs an ADR: why, who maintains it, what the alternative is (SUP-3).
 - When in doubt about a bookkeeping or VAT rule, ask. Do not assume.
-- Use only invented or anonymised test data (CI-3).
+- Use only invented or anonymised test data (CI-3). Never access production, real administrations or release keys (SUP-6).
 - This repository is public. Do not copy unannounced plans, business information or personal data from the source documents into it.
+
+## Commits
+
+Commit directly to `main`. No pull requests for now: this early in development they only add overhead. This overrides the pull request steps in the briefings.
+
+- Keep commits small and about one thing. Run `composer check` before pushing code.
+- Name the task, the rule codes it touches and what was deliberately left out (CI-2).
+- CI must be green on all databases after the push. If it is not, fixing it comes first.
+- Bookkeeping rules and VAT also need the bookkeeper's approval.
