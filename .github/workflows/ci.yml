@@ -23,6 +23,7 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
+          extensions: gmp
           coverage: none
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -47,6 +48,7 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
+          extensions: gmp
           coverage: xdebug
       - run: composer install --no-interaction --prefer-dist
       - run: vendor/bin/pest --branch-coverage --coverage-clover=coverage.xml
@@ -64,6 +66,7 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
+          extensions: gmp
           coverage: none
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -112,7 +115,7 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php || '8.4' }}
-          extensions: pdo_${{ matrix.connection == 'mariadb' && 'mysql' || matrix.connection }}
+          extensions: gmp, pdo_${{ matrix.connection == 'mariadb' && 'mysql' || matrix.connection }}
           coverage: none
       - name: Install ODBC driver
         if: matrix.connection == 'sqlsrv'

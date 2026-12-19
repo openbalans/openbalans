@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "09a70f959a74a079bffece7a74b430a8",
+    "content-hash": "6a8dc5f332b7121373b8f06b3e4dbeab",
     "packages": [
         {
             "name": "brick/math",
@@ -2472,9 +2472,10 @@
             "dist": {
                 "type": "path",
                 "url": "packages/contracts",
-                "reference": "272f35559a5a3039d8df86c918fa154eeb333aa1"
+                "reference": "18f45a4e350bb8b6cb2bb3b194a8bd7f011ff6c6"
             },
             "require": {
+                "ext-bcmath": "*",
                 "laravel/framework": "^13.17",
                 "php": "^8.4.1"
             },
@@ -9809,6 +9810,8 @@
     "platform": {
         "php": "^8.4.1"
     },
-    "platform-dev": {},
+    "platform-dev": {
+        "ext-gmp": "*"
+    },
     "plugin-api-version": "2.11.0"
 }

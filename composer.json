@@ -31,6 +31,7 @@
         "openbalans/ui": "@dev"
     },
     "require-dev": {
+        "ext-gmp": "*",
         "larastan/larastan": "^3.16",
         "laravel/pint": "^1.27",
         "mockery/mockery": "^1.6",

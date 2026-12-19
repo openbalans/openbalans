@@ -50,7 +50,7 @@ it('keeps extensions away from everything but contracts and ui (ARC-1, DS-1)', f
     $violations = [];
 
     foreach ($files as $file) {
-        if (preg_match('/Openbalans\\\\+(Api|Ledger|Mcp|Platform)\b/', $file->getContents()) === 1) {
+        if (preg_match('/Openbalans\\\\+(Api|Ledger|Mcp|Platform|Contracts\\\\+Money\\\\+(Input|RefusesSerialization))\b/', $file->getContents()) === 1) {
             $violations[] = $file->getRelativePathname();
         }
     }

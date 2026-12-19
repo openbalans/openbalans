@@ -53,7 +53,7 @@ Een extensie praat alleen via `contracts` met de kern en raakt nooit rechtstreek
 
 ### Lokaal draaien
 
-Je hebt PHP 8.4 met SQLite, Composer 2.10 en Node 24 of nieuwer nodig.
+Je hebt PHP 8.4 met BCMath, GMP en SQLite, Composer 2.10 en Node 24 of nieuwer nodig.
 
 ```bash
 composer setup
