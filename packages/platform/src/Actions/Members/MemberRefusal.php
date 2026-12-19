@@ -10,6 +10,8 @@ final class MemberRefusal
     /** Otherwise nobody could manage the members any more. */
     public const string LAST_OWNER = 'last_owner';
 
+    public const string ALREADY_MEMBER = 'already_member';
+
     public const string OWNER_HAS_END_DATE = 'owner_has_end_date';
 
     public const string SUPPORT_NEEDS_END_DATE = 'support_needs_end_date';

@@ -15,7 +15,7 @@ final readonly class FixedPermissions implements Permissions
     /** @param  list<Permission>  $granted */
     public function __construct(private array $granted) {}
 
-    public function allows(Requester $requester, int $administration, Operation $operation): bool
+    public function allows(Requester $requester, ?int $administration, Operation $operation): bool
     {
         return in_array($operation->permission, $this->granted, true);
     }

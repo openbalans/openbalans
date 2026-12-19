@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Openbalans\Platform\Models;
 
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Attributes\Scope;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -46,6 +44,7 @@ final class Membership extends Model
                 throw new LogicException("This membership cannot be stored: {$brokenRule}.");
             }
         });
+        self::created(fn (self $membership) => Administration::recordMember($membership->administration_id));
     }
 
     public function isActive(): bool
@@ -53,15 +52,9 @@ final class Membership extends Model
         return $this->suspended_at === null && ($this->expires_at === null || $this->expires_at->isFuture());
     }
 
-    /**
-     * The same rule as isActive(), in a query. An owner never has an end date.
-     *
-     * @param  Builder<self>  $query
-     */
-    #[Scope]
-    protected function activeOwners(Builder $query): void
+    public function isActiveOwner(): bool
     {
-        $query->where('role', Role::Owner)->whereNull('suspended_at')->whereNull('expires_at');
+        return $this->role === Role::Owner && $this->isActive();
     }
 
     /** @return BelongsTo<User, $this> */

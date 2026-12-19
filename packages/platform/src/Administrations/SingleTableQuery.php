@@ -14,7 +14,7 @@ use LogicException;
  */
 final class SingleTableQuery extends Builder
 {
-    public function __construct(ConnectionInterface $connection, private readonly string $table)
+    public function __construct(ConnectionInterface $connection, private readonly string $table, private readonly bool $isAppendOnly = false)
     {
         parent::__construct($connection);
     }
@@ -37,6 +37,55 @@ final class SingleTableQuery extends Builder
     public function addWhereExistsQuery(Builder $query, $boolean = 'and', $not = false): static
     {
         return parent::addWhereExistsQuery(clone $query, $boolean, $not);
+    }
+
+    /** @param  array<string, mixed>  $values */
+    public function update(array $values): int
+    {
+        $this->checkChange();
+
+        return parent::update($values);
+    }
+
+    /** @param  array<string, mixed>  $values */
+    public function updateFrom(array $values): int
+    {
+        $this->checkChange();
+
+        return parent::updateFrom($values);
+    }
+
+    /**
+     * @param  array<mixed>  $values
+     * @param  non-empty-string|non-empty-array<int, non-empty-string>  $uniqueBy
+     * @param  array<mixed>|null  $update
+     */
+    public function upsert(array $values, array|string $uniqueBy, ?array $update = null): int
+    {
+        $this->checkChange();
+
+        return parent::upsert($values, $uniqueBy, $update);
+    }
+
+    public function delete($id = null): int
+    {
+        $this->checkChange();
+
+        return parent::delete($id);
+    }
+
+    public function truncate(): void
+    {
+        $this->checkChange();
+
+        parent::truncate();
+    }
+
+    private function checkChange(): void
+    {
+        if ($this->isAppendOnly) {
+            throw new LogicException('Rows of this table are never changed or removed.');
+        }
     }
 
     public function newQuery(): Builder

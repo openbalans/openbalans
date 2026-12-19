@@ -44,6 +44,14 @@ final readonly class Requester implements Stringable
         }
     }
 
+    /** The number of a person who asks for themselves, otherwise null. One spelling per user, so the log always names the same requester. */
+    public function user(): ?int
+    {
+        $isPerson = $this->kind === RequesterKind::User && ! $this->onBehalfOf instanceof self;
+
+        return $isPerson && (string) (int) $this->id === $this->id ? (int) $this->id : null;
+    }
+
     public function __toString(): string
     {
         return "{$this->kind->value}:{$this->id}";

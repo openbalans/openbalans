@@ -43,8 +43,10 @@ $allowed = [
         ConnectionInterface::class => 1, Builder::class => 1, 'connection' => 1,
     ],
     'packages/platform/src/Administrations/UsesSingleTable.php' => ['newBaseQueryBuilder' => 1, 'getConnection' => 1],
-    // The only class that looks outside the administration, for one given user.
-    'packages/platform/src/Members/Access.php' => [DB::class => 1, 'DB::table' => 1],
+    // Deletes rows that expired, and the addresses of people after a year. The log has no administration data.
+    'packages/platform/src/Console/CleanSecurityLog.php' => [Illuminate\Contracts\Database\Query\Builder::class => 1, DB::class => 1, 'DB::table' => 2],
+    // The only class that looks outside the administration. Each method takes one user or one administration, except the overview.
+    'packages/platform/src/Members/Access.php' => [Builder::class => 1, DB::class => 1, 'selectRaw' => 1, 'DB::table' => 1],
     'packages/platform/src/Queue/SyncInAdministration.php' => ["'db.transactions'" => 1],
     // The scalar queries ask whether the transaction is still there, no administration data.
     'packages/platform/src/Transaction.php' => [

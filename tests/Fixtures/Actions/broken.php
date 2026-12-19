@@ -7,9 +7,11 @@ namespace Tests\Fixtures\Actions;
 use Openbalans\Contracts\Actions\Action;
 use Openbalans\Contracts\Actions\Changes;
 use Openbalans\Contracts\Actions\Input;
+use Openbalans\Contracts\Actions\InstallationRight;
 use Openbalans\Contracts\Actions\Operation;
 use Openbalans\Contracts\Actions\Output;
 use Openbalans\Contracts\Actions\Permission;
+use Openbalans\Contracts\Actions\Scope;
 use Tests\Support\Actions\NoteInput;
 use Tests\Support\Actions\NoteOutput;
 use Tests\Support\Administrations\Note;
@@ -260,4 +262,36 @@ final class HidesModel implements Action
 
         return new AnyList(['fine' => [1, 'x', null, true], 'nested' => [new NoteOutput(1, 'x'), [new Note]]]);
     }
+}
+
+trait DoesNothing
+{
+    protected function handle(NoteInput $input): NoteOutput
+    {
+        return new NoteOutput($input->id, '');
+    }
+}
+
+#[Operation('broken.right_inside', Permission::Read, installationRight: InstallationRight::ManageInstallation)]
+final class RightInside implements Action
+{
+    use DoesNothing;
+}
+
+#[Operation('broken.owner_outside', Permission::Manage, needsOwner: true, scope: Scope::Account)]
+final class OwnerOutside implements Action
+{
+    use DoesNothing;
+}
+
+#[Operation('broken.posts_outside', Permission::Post, scope: Scope::Account)]
+final class PostsOutside implements Action
+{
+    use DoesNothing;
+}
+
+#[Operation('broken.outside_core', Permission::Manage, scope: Scope::Account)]
+final class OutsideCore implements Action
+{
+    use DoesNothing;
 }

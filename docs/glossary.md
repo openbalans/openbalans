@@ -4,9 +4,11 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 
 | English (code) | Dutch (screen) |
 | --- | --- |
+| account (of a person) | account |
 | action (a user operation) | handeling |
 | action log | logboek |
 | administration | administratie |
+| administrator (of the installation) | beheerder |
 | allocate | verdelen |
 | amount | bedrag |
 | base amount | bedrag in basisvaluta |
@@ -26,13 +28,19 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | entry point | ingang |
 | exchange difference | koersverschil |
 | exchange rate | wisselkoers |
+| expired | verlopen |
 | final | definitief |
 | finalize | definitief maken |
 | fresh sign-in | verse aanmelding |
 | general ledger | grootboek |
+| guest (somebody not signed in) | gast |
+| installation | installatie |
+| installation right | installatierecht |
+| invitation | uitnodiging |
 | journal | dagboek |
 | journal entry | journaalpost |
 | journal line | journaalregel |
+| link (of an invitation) | link |
 | manage (permission) | beheren |
 | member | lid |
 | membership | lidmaatschap |
@@ -56,6 +64,8 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | reversing entry | tegenboeking |
 | role | rol |
 | rounding | afronding |
+| scope (of an action) | bereik |
+| security log | beveiligingslog |
 | subject (of an action) | onderwerp |
 | support (purpose of a membership) | ondersteuning |
 | suspended | opgeschort |
@@ -63,3 +73,4 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | unit price | stukprijs |
 | VAT | btw |
 | viewer (role) | meekijker |
+| withdraw (an invitation) | intrekken |

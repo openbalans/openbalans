@@ -22,13 +22,14 @@ final readonly class ProvenCall
     /**
      * @param  class-string<Action<Input, Output>>  $action
      * @param  array<mixed>  $input
+     * @param  int|null  $administration  null outside an administration
      */
     public function __construct(
         public string $action,
         public array $input,
         public ?string $reason,
         public Requester $requester,
-        public int $administration,
+        public ?int $administration,
     ) {}
 
     public function by(Requester $requester): self
@@ -42,9 +43,14 @@ final readonly class ProvenCall
      */
     public function enter(EntryPoint $entryPoint, array $input, ?string $reason): array
     {
-        return app(Entrance::class)->enter(
-            $entryPoint, $this->requester, $this->administration, fn (): array => $this->answer($input, $reason),
-        );
+        return $this->during($entryPoint, fn (): array => $this->answer($input, $reason));
+    }
+
+    public function during(EntryPoint $entryPoint, Closure $callback): mixed
+    {
+        return $this->administration === null
+            ? app(Entrance::class)->enterInstallation($entryPoint, $this->requester, $callback)
+            : app(Entrance::class)->enter($entryPoint, $this->requester, $this->administration, $callback);
     }
 
     /**

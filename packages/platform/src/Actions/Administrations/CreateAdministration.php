@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Openbalans\Platform\Actions\Administrations;
+
+use Openbalans\Contracts\Actions\Action;
+use Openbalans\Contracts\Actions\Changes;
+use Openbalans\Contracts\Actions\InstallationRight;
+use Openbalans\Contracts\Actions\Operation;
+use Openbalans\Contracts\Actions\Permission;
+use Openbalans\Contracts\Actions\Scope;
+use Openbalans\Platform\Actions\Members\Role;
+use Openbalans\Platform\Administrations\NewAdministration;
+use Openbalans\Platform\Members\Access;
+use Openbalans\Platform\Members\CurrentUser;
+
+/**
+ * Whoever asks becomes the owner. CreateForOwner makes one for another.
+ *
+ * @implements Action<CreateAdministrationInput, AdministrationOutput>
+ */
+#[Operation('administrations.create', Permission::Manage, scope: Scope::Installation, installationRight: InstallationRight::CreateAdministrations)]
+final readonly class CreateAdministration implements Action
+{
+    public function __construct(private NewAdministration $new, private Access $access, private CurrentUser $user) {}
+
+    protected function handle(CreateAdministrationInput $input, Changes $changes): AdministrationOutput
+    {
+        $administration = $this->new->create($input->name, $input->currency, $changes);
+        $owner = $this->user->id();
+        $this->access->add($administration->id, $owner, Role::Owner, $owner);
+        $changes->changed('owner', null, $owner);
+
+        return new AdministrationOutput($administration->id, $administration->name);
+    }
+}

@@ -9,6 +9,8 @@ use Openbalans\Contracts\Actions\Changes;
 use Openbalans\Contracts\Actions\Input;
 use Openbalans\Contracts\Actions\Operation;
 use Openbalans\Contracts\Actions\Output;
+use Openbalans\Contracts\Actions\Permission;
+use Openbalans\Contracts\Actions\Scope;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionParameter;
@@ -85,7 +87,16 @@ final readonly class Definition
             throw new InvalidAction($class->name, 'needs a name such as "entries.reverse".');
         }
 
-        return $operation;
+        $problem = match (true) {
+            $operation->installationRight !== null && $operation->scope !== Scope::Installation => 'names an installation right, which only the scope Installation has.',
+            $operation->scope === Scope::Administration => null,
+            $operation->needsOwner => 'needs an owner, which only an administration has.',
+            ! in_array($operation->permission, [Permission::Read, Permission::Manage], true) => 'can only read or manage outside an administration.',
+            preg_match('/^Openbalans\\\\(Api|Ledger|Mcp|Platform)\\\\/', $class->name) !== 1 => 'can only work inside an administration, because it is not part of the core.',
+            default => null,
+        };
+
+        return $problem === null ? $operation : throw new InvalidAction($class->name, $problem);
     }
 
     /** @return class-string<Input> */

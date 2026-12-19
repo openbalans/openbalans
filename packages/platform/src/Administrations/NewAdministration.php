@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Openbalans\Platform\Administrations;
+
+use InvalidArgumentException;
+use Openbalans\Contracts\Actions\Changes;
+use Openbalans\Contracts\Actions\Refused;
+use Openbalans\Contracts\Money\Currency;
+use Openbalans\Platform\Models\Administration;
+
+/**
+ * What every way to create an administration shares. The ledger is set up by an action of its own, inside the new
+ * administration, because platform does not know the ledger (ADR-0001).
+ */
+final readonly class NewAdministration
+{
+    public function create(string $name, string $currency, Changes $changes): Administration
+    {
+        $administration = Administration::query()->create(['name' => $name, 'base_currency' => $this->currency($currency)]);
+        $changes->of('administration', $administration->id)->changed('base_currency', null, $administration->base_currency);
+
+        return $administration;
+    }
+
+    private function currency(string $code): string
+    {
+        try {
+            return Currency::of($code)->code;
+        } catch (InvalidArgumentException) {
+            throw new Refused(Refused::INVALID_INPUT, ['currency' => 'invalid']);
+        }
+    }
+}

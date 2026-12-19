@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Openbalans\Platform;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Queue\Console\RetryCommand;
 use Illuminate\Queue\Events\JobAttempted;
 use Illuminate\Queue\Events\JobProcessing;
@@ -13,6 +14,9 @@ use Illuminate\Support\ServiceProvider;
 use Openbalans\Contracts\Actions\Runner;
 use Openbalans\Platform\Administrations\CurrentAdministration;
 use Openbalans\Platform\Administrations\WriteAccess;
+use Openbalans\Platform\Console\AssignOwner;
+use Openbalans\Platform\Console\CleanSecurityLog;
+use Openbalans\Platform\Console\Install;
 use Openbalans\Platform\Members\RolePermissions;
 use Openbalans\Platform\Queue\JobContext;
 use Openbalans\Platform\Queue\RetryInAdministration;
@@ -40,6 +44,9 @@ final class PlatformServiceProvider extends ServiceProvider
     {
         $this->loadRoutesFrom(__DIR__.'/../routes/health.php');
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+
+        $this->commands([AssignOwner::class, CleanSecurityLog::class, Install::class]);
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command(CleanSecurityLog::class)->daily());
 
         // Resolved per job, because scoped instances are replaced between requests and jobs.
         Queue::extend('sync', fn (): SyncInAdministration => new SyncInAdministration);

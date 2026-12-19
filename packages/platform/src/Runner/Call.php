@@ -12,13 +12,16 @@ use Openbalans\Platform\Actions\Requester;
 /** One request to run an action, with everything the log needs to know about it. */
 final readonly class Call
 {
-    /** @param  Input|array<mixed>  $input */
+    /**
+     * @param  Input|array<mixed>  $input
+     * @param  int|null  $administration  null when the caller entered none
+     */
     public function __construct(
         public string $id,
         public Definition $definition,
         public Input|array $input,
         public ?string $reason,
-        public int $administration,
+        public ?int $administration,
         public ?Requester $requester,
         public ?EntryPoint $entryPoint,
         public string $correlationId,

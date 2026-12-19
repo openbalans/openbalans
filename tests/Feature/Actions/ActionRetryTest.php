@@ -16,6 +16,7 @@ use Openbalans\Contracts\Actions\Permission;
 use Openbalans\Contracts\Actions\Runner;
 use Openbalans\Platform\Actions\Entrance;
 use Openbalans\Platform\Actions\EntryPoint;
+use Openbalans\Platform\Actions\Probes\InstallationProbe;
 use Openbalans\Platform\Actions\Requester;
 use Openbalans\Platform\Actions\RequesterKind;
 use Openbalans\Platform\Models\LoggedAction;
@@ -25,6 +26,8 @@ use Tests\Support\Actions\BrokenConnection;
 use Tests\Support\Actions\CreateNote;
 use Tests\Support\Actions\FixedPermissions;
 use Tests\Support\Actions\Probe;
+
+require_once __DIR__.'/../../Support/Installation/probes.php';
 
 // A database file of its own, because only a real outermost transaction is tried again.
 beforeEach(function (): void {
@@ -122,6 +125,39 @@ it('says that the outcome is unknown when it cannot find out whether the change 
         ->and($thrown?->getMessage())->toContain('unknown')->toContain('notes.probe')->toContain($row->call_id)->not->toContain('queue is down');
     Exceptions::assertReported(LogicException::class);
     Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'The queue is down.');
+});
+
+it('finds out from the security log whether a change outside an administration was committed', function (): void {
+    Exceptions::fake();
+    $tries = 0;
+    app()->instance('probe', function (Changes $changes) use (&$tries): void {
+        $changes->of('installation', 1);
+        DB::afterCommit(fn (): never => throw new RuntimeException('The queue is down.'));
+
+        if (++$tries < 3) {
+            throw new PDOException('database is locked');
+        }
+    });
+    $run = fn () => app(Entrance::class)->enterInstallation(EntryPoint::Screen, new Requester(RequesterKind::User, '1'), fn () => app(Runner::class)->run(InstallationProbe::class, ['id' => 1]));
+
+    expect($run()->body)->toBe('probed')->and(DB::table('security_log')->pluck('result')->all())->toBe(['succeeded']);
+
+    Event::listen(TransactionCommitting::class, fn (): never => throw new PDOException('MySQL server has gone away'));
+    expect($run)->toThrow(OutcomeUnknown::class)->and(DB::table('security_log')->count())->toBe(1);
+});
+
+it('never logs success outside an administration after the connection was lost and the action went on (AUD-1)', function (): void {
+    app()->instance('probe', function (Changes $changes): void {
+        $changes->of('installation', 1);
+        rescue(fn (): mixed => Transaction::run(function (): never {
+            DB::connection()->setPdo(null);
+
+            throw new PDOException('server has gone away');
+        }), report: false);
+    });
+
+    expect(fn () => app(Entrance::class)->enterInstallation(EntryPoint::Screen, new Requester(RequesterKind::User, '1'), fn () => app(Runner::class)->run(InstallationProbe::class, ['id' => 1])))->toThrow(Exception::class)
+        ->and(DB::table('security_log')->pluck('result')->all())->toBe(['failed']);
 });
 
 it('asks the connection that writes whether the change was committed', function (): void {

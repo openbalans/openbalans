@@ -5,8 +5,15 @@ declare(strict_types=1);
 use Example\Ping\Actions\Ping;
 use Openbalans\Contracts\Actions\Input;
 use Openbalans\Contracts\Actions\Output;
+use Openbalans\Contracts\Actions\Scope;
+use Openbalans\Platform\Actions\Probes\AccountProbe;
+use Openbalans\Platform\Actions\Probes\InstallationProbe;
 use Openbalans\Platform\Administrations\AdministrationQuery;
 use Openbalans\Platform\Administrations\WriteAccess;
+use Openbalans\Platform\Installation\InstallationRights;
+use Openbalans\Platform\Invitations\InvitationLinks;
+use Openbalans\Platform\Invitations\Invitations;
+use Openbalans\Platform\Members\Access;
 use Openbalans\Platform\Models\LoggedAction;
 use Openbalans\Platform\PlatformServiceProvider;
 use Openbalans\Platform\Runner\ActionLog;
@@ -21,9 +28,13 @@ use Tests\Fixtures\Actions\NoOperation;
 use Tests\Fixtures\Actions\NotFinal;
 use Tests\Fixtures\Actions\NoWork;
 use Tests\Fixtures\Actions\OtherSecond;
+use Tests\Fixtures\Actions\OutsideCore;
+use Tests\Fixtures\Actions\OwnerOutside;
+use Tests\Fixtures\Actions\PostsOutside;
 use Tests\Fixtures\Actions\PublicWork;
 use Tests\Fixtures\Actions\ReturnsModel;
 use Tests\Fixtures\Actions\ReturnsModelInside;
+use Tests\Fixtures\Actions\RightInside;
 use Tests\Fixtures\Actions\SideDoor;
 use Tests\Fixtures\Actions\StaticWork;
 use Tests\Fixtures\Actions\TakesChangeable;
@@ -47,6 +58,7 @@ use Tests\Support\Actions\RenameNote;
 use Tests\Support\SourceCode;
 
 require_once __DIR__.'/../Fixtures/Actions/broken.php';
+require_once __DIR__.'/../Support/Installation/probes.php';
 
 $root = dirname(__DIR__, 2);
 $sources = ActionClasses::directories($root);
@@ -74,6 +86,17 @@ it('proves every action of the packages through every entry point (ARC-2)', func
     ));
 
     expect($unproven(ActionClasses::in($sources), ...$tests))->toBe([], 'Call SameEverywhere::prove() for these actions.');
+});
+
+/** @param list<class-string> $actions */
+$outsideAdministration = fn (array $actions): array => array_values(array_filter($actions, fn (string $action): bool => Definition::of($action)->operation->scope !== Scope::Administration));
+
+it('keeps extensions inside an administration (ARC-1)', function () use ($outsideAdministration, $sources): void {
+    expect($outsideAdministration(ActionClasses::in(array_values(preg_grep('~/packages/~', $sources, PREG_GREP_INVERT)))))->toBe([]);
+});
+
+it('reports an action that works outside an administration (ARC-1)', function () use ($outsideAdministration): void {
+    expect($outsideAdministration([CreateNote::class, InstallationProbe::class, AccountProbe::class]))->toBe([InstallationProbe::class, AccountProbe::class]);
 });
 
 it('finds the actions of an extension too (ARC-1)', function () use ($unproven): void {
@@ -147,6 +170,10 @@ it('refuses a broken action, also at run time in an extension (ARC-1)', function
     'parameter that is not a field' => [TakesLostParameter::class, 'other values'],
     'parent class with the work' => [ChildAction::class, 'extend'],
     'option with a number' => [TakesNumberedOption::class, 'text'],
+    'right in an administration' => [RightInside::class, 'installation right'],
+    'owner of the installation' => [OwnerOutside::class, 'owner'],
+    'posting outside an administration' => [PostsOutside::class, 'read or manage'],
+    'outside an administration, not in the core' => [OutsideCore::class, 'core'],
     'changeable input' => [TakesChangeable::class, 'readonly'],
 ]);
 
@@ -224,7 +251,7 @@ arch('only the runner writes the log (AUD-1)')->expect(LoggedAction::class)->toO
 
 arch('only the runner opens administration data for writing (ARC-2)')
     ->expect(WriteAccess::class)
-    ->toOnlyBeUsedIn([ActionRunner::class, ActionLog::class, AdministrationQuery::class, PlatformServiceProvider::class]);
+    ->toOnlyBeUsedIn([ActionRunner::class, ActionLog::class, AdministrationQuery::class, Access::class, InstallationRights::class, Invitations::class, InvitationLinks::class, PlatformServiceProvider::class]);
 
 $coreModels = new SourceCode(name: '~^\\\\?Openbalans\\\\(Ledger|Platform)\\\\(Models|\{)~', text: '~^$a~', code: '~Openbalans\\\\(Ledger|Platform)\\\\\{?Models~');
 

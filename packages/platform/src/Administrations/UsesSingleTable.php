@@ -16,6 +16,12 @@ trait UsesSingleTable
     protected function newBaseQueryBuilder(): SingleTableQuery
     {
         // A new model, because setTable() may have changed this one.
-        return new SingleTableQuery($this->getConnection(), new self()->getTable());
+        return new SingleTableQuery($this->getConnection(), new self()->getTable(), $this->isAppendOnly());
+    }
+
+    /** A model that returns true refuses every update and delete. */
+    protected function isAppendOnly(): bool
+    {
+        return false;
     }
 }

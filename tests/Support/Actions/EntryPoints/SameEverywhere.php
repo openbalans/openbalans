@@ -11,6 +11,7 @@ use Openbalans\Contracts\Actions\Input;
 use Openbalans\Contracts\Actions\Output;
 use Openbalans\Contracts\Actions\Permission;
 use Openbalans\Contracts\Actions\Refused;
+use Openbalans\Contracts\Actions\Scope;
 use Openbalans\Platform\Actions\EntryPoint;
 use Openbalans\Platform\Actions\Requester;
 use Openbalans\Platform\Actions\RequesterKind;
@@ -60,7 +61,10 @@ final class SameEverywhere
         array $generated = [],
         Requester $requester = new Requester(RequesterKind::User, '1'),
     ): void {
-        $call = new ProvenCall($action, $input, $reason, $requester, app(CurrentAdministration::class)->id());
+        $call = new ProvenCall(
+            $action, $input, $reason, $requester,
+            Definition::of($action)->operation->scope === Scope::Administration ? app(CurrentAdministration::class)->id() : null,
+        );
 
         app()->instance(FreshSignIn::class, new AlwaysFresh);
         self::compare($call, $through, Permission::cases(), $expected, $generated);
@@ -85,7 +89,11 @@ final class SameEverywhere
         foreach ($through as $fixture) {
             $entryPoint = $fixture->entryPoint();
             $own = $call->by(self::requester($entryPoint, $call->requester));
-            $outcome = $granted !== [] && self::needsPerson($own, $entryPoint) ? new Refused(Refused::NEEDS_CONFIRMATION) : $expected;
+            $outcome = match (true) {
+                $own->requester->kind === RequesterKind::System && $entryPoint !== EntryPoint::Command => new Refused(Refused::FORBIDDEN),
+                $granted !== [] && self::needsPerson($own, $entryPoint) => new Refused(Refused::NEEDS_CONFIRMATION),
+                default => $expected,
+            };
             [$answer, $log] = self::observe($fixture, $own, $generated);
             $name = "{$call->action} through {$entryPoint->value}";
             $last = array_last($log) ?? [];
@@ -105,11 +113,11 @@ final class SameEverywhere
         }
     }
 
-    /** MCP is for AI only, so there the AI asks on behalf of the person. */
+    /** MCP is for AI only, so there the AI asks on behalf of the person, or of somebody when the system asks elsewhere. */
     private static function requester(EntryPoint $entryPoint, Requester $requester): Requester
     {
         return $entryPoint === EntryPoint::Mcp && $requester->kind !== RequesterKind::Ai
-            ? new Requester(RequesterKind::Ai, 'assistant', $requester->onBehalfOf ?? $requester)
+            ? new Requester(RequesterKind::Ai, 'assistant', $requester->kind === RequesterKind::System ? new Requester(RequesterKind::User, '1') : $requester->onBehalfOf ?? $requester)
             : $requester;
     }
 
@@ -132,12 +140,13 @@ final class SameEverywhere
         $administration = app(CurrentAdministration::class);
         app(Trace::class)->set(null, null);
         $administration->set(null);
+        $table = $call->administration === null ? 'security_log' : 'action_log';
         DB::beginTransaction();
 
         try {
-            $last = (int) DB::table('action_log')->max('id');
+            $last = (int) DB::table($table)->max('id');
             $answer = $fixture->send($call);
-            $rows = DB::table('action_log')->where('id', '>', $last)->orderBy('id')->get();
+            $rows = DB::table($table)->where('id', '>', $last)->orderBy('id')->get();
         } finally {
             DB::rollBack();
             $administration->set($call->administration);
@@ -145,7 +154,8 @@ final class SameEverywhere
 
         $made = array_map(strval(...), Arr::only((array) ($answer['output'] ?? []), $generated));
         $log = $rows->map(function (object $row) use ($made): array {
-            $entry = Arr::except((array) $row, ['id', 'call_id', 'occurred_at', 'correlation_id']);
+            // These differ per call. The moment to delete follows from occurred_at; SecurityLogTest checks it.
+            $entry = Arr::except((array) $row, ['id', 'call_id', 'occurred_at', 'correlation_id', 'delete_after']);
             $entry['subject_id'] = in_array($entry['subject_id'], $made, true) ? '(generated)' : $entry['subject_id'];
 
             return Arr::map($entry, fn (mixed $value): ?string => $value === null ? null : (string) $value);

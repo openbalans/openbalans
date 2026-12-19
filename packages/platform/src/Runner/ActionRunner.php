@@ -16,10 +16,12 @@ use Openbalans\Contracts\Actions\Output;
 use Openbalans\Contracts\Actions\Permission;
 use Openbalans\Contracts\Actions\Refused;
 use Openbalans\Contracts\Actions\Runner;
+use Openbalans\Contracts\Actions\Scope;
 use Openbalans\Platform\Actions\EntryPoint;
 use Openbalans\Platform\Actions\Requester;
 use Openbalans\Platform\Actions\RequesterKind;
 use Openbalans\Platform\Administrations\CurrentAdministration;
+use Openbalans\Platform\Administrations\NoCurrentAdministration;
 use Openbalans\Platform\Administrations\WriteAccess;
 use Openbalans\Platform\Trace;
 use Openbalans\Platform\Transaction;
@@ -54,7 +56,7 @@ final class ActionRunner implements Runner
             Definition::of($action),
             $input,
             $reason,
-            $this->administration->id(),
+            $this->administration->find(),
             Requester::parse($this->trace->requester(), $this->trace->onBehalfOf()),
             $this->trace->entryPoint(),
             $this->trace->correlationId(),
@@ -192,13 +194,19 @@ final class ActionRunner implements Runner
             throw new LogicException("{$operation->name} is nested, so it needs the requester, entry point and administration of the outermost action.");
         }
 
+        if ($operation->scope === Scope::Administration && $call->administration === null) {
+            throw new NoCurrentAdministration;
+        }
+
+        if ($operation->scope !== Scope::Administration && $call->administration !== null) {
+            throw new LogicException("{$operation->name} works outside an administration. Use Entrance::enterInstallation().");
+        }
+
         if (! $requester instanceof Requester || ! $call->entryPoint instanceof EntryPoint) {
             throw new Refused(Refused::NO_REQUESTER);
         }
 
-        $isWrongEntrance = $call->entryPoint === EntryPoint::Mcp && $requester->kind !== RequesterKind::Ai;
-
-        if ($isWrongEntrance || ! app(Permissions::class)->allows($requester, $call->administration, $operation)) {
+        if (! $requester->kind->mayUse($call->entryPoint) || ! app(Permissions::class)->allows($requester, $call->administration, $operation)) {
             throw new Refused(Refused::FORBIDDEN);
         }
 

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-// Runs one action as a user on the screen in a process of its own: run-action.php <action> <administration> <user> <input as JSON>.
-// Prints "waiting" right before it has to wait for a change of the members in another process.
+// Runs one action in a process of its own: run-action.php <action> <administration, or 0 for none> <user, "guest" or "command"> <input as JSON>.
+// Prints "waiting" right before it has to wait for another process.
 
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
@@ -14,13 +14,16 @@ use Openbalans\Platform\Actions\EntryPoint;
 use Openbalans\Platform\Actions\Requester;
 use Openbalans\Platform\Actions\RequesterKind;
 use Openbalans\Platform\Runner\FreshSignIn;
+use Tests\Support\Installation\GuestActions;
 use Tests\Support\Members\AlwaysFresh;
 
 require __DIR__.'/../../../vendor/autoload.php';
+require __DIR__.'/../Installation/probes.php';
 
 $app = require __DIR__.'/../../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 $app->instance(FreshSignIn::class, new AlwaysFresh);
+GuestActions::allow($app, ['probes.use_link']);
 [, $action, $administration, $user, $input] = $argv;
 
 $hasWaited = false;
@@ -31,11 +34,14 @@ $wait = function () use (&$hasWaited): void {
     }
 };
 
-// Where the process stops while another one changes the members. SQLite and SQL Server already wait before they read the
-// role, so they read the new one. The others read the old role first, and only wait for the lock on the administration.
-$firstWait = match (DB::getDriverName()) {
-    'sqlsrv' => '/\[memberships\]/',
-    default => '/administrations.* for (no key )?update/',
+// Where the process stops while another one is busy. Inside an administration, SQLite and SQL Server already wait before
+// they read the role, so they read the new one. The others read the old role first and then wait for the administration.
+// Outside an administration, the first lock is the one on the installation or the administration. SQL Server can already
+// wait before that, when it reads an invitation or a right that the other one changed.
+$firstWait = match (true) {
+    DB::getDriverName() !== 'sqlsrv' => '/(installation|administrations)[`"].* for (no key )?update/',
+    (int) $administration === 0 => '/\[(invitations|installation_rights)\]|\[(installation|administrations)\] with/',
+    default => '/\[memberships\]/',
 };
 
 DB::getDriverName() === 'sqlite'
@@ -47,10 +53,12 @@ DB::getDriverName() === 'sqlite'
     });
 
 try {
-    $app->make(Entrance::class)->enter(
-        EntryPoint::Screen, new Requester(RequesterKind::User, $user), (int) $administration,
-        fn () => $app->make(Runner::class)->run($action, json_decode($input, true, flags: JSON_THROW_ON_ERROR)),
-    );
+    $requester = new Requester(['guest' => RequesterKind::Guest, 'command' => RequesterKind::System][$user] ?? RequesterKind::User, $user);
+    $entryPoint = $user === 'command' ? EntryPoint::Command : EntryPoint::Screen;
+    $run = fn () => $app->make(Runner::class)->run($action, json_decode($input, true, flags: JSON_THROW_ON_ERROR));
+    (int) $administration === 0
+        ? $app->make(Entrance::class)->enterInstallation($entryPoint, $requester, $run)
+        : $app->make(Entrance::class)->enter($entryPoint, $requester, (int) $administration, $run);
     echo 'succeeded';
 } catch (Refused $refused) {
     echo $refused->refusal;

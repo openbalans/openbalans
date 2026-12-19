@@ -1,6 +1,6 @@
 # ADR-0007: Fixed roles per administration
 
-Date: 2026-12-19. Status: proposed.
+Date: 2026-12-19. Status: proposed. ADR-0009 replaces it on `Access` and on the system, which may run a fixed list of actions outside an administration.
 
 ## Context
 
@@ -12,7 +12,7 @@ ADR-0006 refuses everything until roles exist. An entrepreneur, a bookkeeper wit
 - `needsOwner` on `Operation` comes on top of the permission, for managing members and later for API and AI access. The four permissions of API-2 stay as they are.
 - `RolePermissions` reads the membership for every action, never from a session or cache. One that ended or is suspended gives nothing.
 - The least of all grants counts: what the access was given, what the person behind it may do now, the limit that the owner set, and the fixed limit of its kind. Only the role exists now, so API keys, AI and the system are always refused, as is a user on behalf of another.
-- The last active owner cannot be demoted or removed. An owner has no end date. Support is a viewer with an end date.
+- An owner, suspended or not, cannot be demoted or removed when no other active owner remains. An owner has no end date. Support is a viewer with an end date.
 - For `needsOwner` the role is checked, the administration locked, and the role checked again. So two owners cannot leave at the same time, and nobody can undo their own demotion. Lock the administration before inserting or locking anything else, otherwise two actions can wait for each other.
 - `needsFreshSignIn` (SEC-3) is refused with `needs_fresh_sign_in` until signing in exists. `FreshSignIn` is the only place that answers it.
 - `Access` is the only class that looks outside the current administration: which administrations one given user has, as plain values.

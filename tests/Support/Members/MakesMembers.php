@@ -11,7 +11,7 @@ use Openbalans\Platform\Models\Administration;
 use Openbalans\Platform\Models\Membership;
 use Openbalans\Platform\Models\User;
 
-/** Invented people, written without an action because inviting does not exist yet. */
+/** Invented people. */
 trait MakesMembers
 {
     protected function person(string $name): User

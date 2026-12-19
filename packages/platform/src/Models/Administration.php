@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Openbalans\Platform\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Date;
 use Openbalans\Platform\Administrations\UsesSingleTable;
 
 /**
  * @property int $id
  * @property string $name
  * @property string $base_currency
+ * @property CarbonImmutable|null $first_member_at stays when that member leaves, so nobody gets an administration that was of another
  */
 final class Administration extends Model
 {
@@ -19,4 +22,15 @@ final class Administration extends Model
     protected $fillable = ['name', 'base_currency'];
 
     protected $attributes = ['base_currency' => 'EUR'];
+
+    public static function recordMember(int $administration): void
+    {
+        self::query()->whereKey($administration)->whereNull('first_member_at')->update(['first_member_at' => Date::now()]);
+    }
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['first_member_at' => 'immutable_datetime'];
+    }
 }

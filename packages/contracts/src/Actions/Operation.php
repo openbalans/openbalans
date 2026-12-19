@@ -14,6 +14,8 @@ final readonly class Operation
      * @param  bool  $needsConfirmation  the runner only checks for a user on the screen (MCP-3); the screen itself has to ask
      * @param  bool  $needsOwner  only an owner of the administration, next to the permission
      * @param  bool  $needsFreshSignIn  the person has just proven again who they are (SEC-3)
+     * @param  Scope  $scope  outside an administration, the permission only says whether the action reads (Read) or writes (Manage)
+     * @param  InstallationRight|null  $installationRight  for the scope Installation; without one only the system or a guest can run it, when a fixed list names the action
      */
     public function __construct(
         public string $name,
@@ -22,5 +24,7 @@ final readonly class Operation
         public bool $needsConfirmation = false,
         public bool $needsOwner = false,
         public bool $needsFreshSignIn = false,
+        public Scope $scope = Scope::Administration,
+        public ?InstallationRight $installationRight = null,
     ) {}
 }

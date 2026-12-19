@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,25 @@ it('has one account per address', function () use ($create): void {
     $create('anna@example.org');
     $create('ANNA@example.org');
 })->throws(UniqueConstraintViolationException::class);
+
+it('does not repeat an address that is taken, in any message (SEC-12)', function (Closure $take) use ($create): void {
+    $create('anna@example.org');
+    $thrown = null;
+
+    try {
+        $take($create);
+    } catch (UniqueConstraintViolationException $thrown) {
+    }
+
+    for ($messages = ''; $thrown instanceof Throwable; $thrown = $thrown->getPrevious()) {
+        $messages .= $thrown->getMessage().json_encode($thrown instanceof PDOException ? $thrown->errorInfo : null).json_encode($thrown instanceof QueryException ? $thrown->getBindings() : null);
+    }
+
+    expect($messages)->toContain('already has an account')->not->toContain('anna');
+})->with([
+    'new account' => [fn (Closure $create): User => $create('Anna@example.org')],
+    'other address' => [fn (Closure $create): bool => $create('bram@example.org')->update(['email' => 'anna@example.org'])],
+]);
 
 // Around the model, because MySQL, MariaDB and SQL Server ignore case and accents by default.
 it('compares case and accents of addresses on every database (DB-1)', function (string $other): void {
