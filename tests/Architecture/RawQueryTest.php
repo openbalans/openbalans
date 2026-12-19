@@ -33,6 +33,8 @@ $rawQueries = new SourceCode(
 // Everything else is refused, also in these files: the number counts every use. Each line needs a reason in review and a leak test.
 $allowed = [
     'app/Providers/AppServiceProvider.php' => [DB::class => 1, 'DB::prohibitDestructiveCommands' => 1],
+    // Only runs the trigger files of the ledger and reads the names of the triggers, no administration data.
+    'packages/ledger/src/LedgerTriggers.php' => [DB::class => 1, 'DB::select' => 1, 'DB::statement' => 1, 'DB::connection' => 1],
     'packages/platform/src/Administrations/AdministrationQuery.php' => [
         ConnectionInterface::class => 1, Builder::class => 1, Expression::class => 1, 'connection' => 1, 'from' => 2,
     ],
@@ -42,8 +44,12 @@ $allowed = [
     ],
     'packages/platform/src/Administrations/UsesSingleTable.php' => ['newBaseQueryBuilder' => 1, 'getConnection' => 1],
     'packages/platform/src/Queue/SyncInAdministration.php' => ["'db.transactions'" => 1],
-    'packages/platform/src/Transaction.php' => [ConcurrencyErrorDetector::class => 1, LostConnectionDetector::class => 1, DB::class => 1, 'DB::transaction' => 1,
-        'DB::transactionLevel' => 1, 'DB::getPdo' => 2, 'getPdo' => 2, 'DB::disconnect' => 1],
+    // The scalar queries ask whether the transaction is still there, no administration data.
+    'packages/platform/src/Transaction.php' => [
+        ConcurrencyErrorDetector::class => 1, LostConnectionDetector::class => 1, DB::class => 1, PDO::class => 2, 'DB::transactionLevel' => 4,
+        'DB::scalar' => 2, 'DB::getDriverName' => 2, 'DB::getPdo' => 1, 'getPdo' => 1, 'DB::rollBack' => 1, 'DB::getRawPdo' => 1, 'DB::disconnect' => 1,
+        'DB::transaction' => 1,
+    ],
 ];
 
 /** @param array<string, list<string>> $found */

@@ -133,7 +133,6 @@ final class ActionRunner implements Runner
     private function complete(Run $run, Call $call): Output
     {
         $output = $this->perform($run, $call);
-        $run->throwHiddenFailure();
         $this->log->problems($run->problems());
 
         return $output;
@@ -173,6 +172,10 @@ final class ActionRunner implements Runner
 
         if ($isReading && $changes->values() !== []) {
             throw new LogicException("{$definition->operation->name} may only read, but names a change.");
+        }
+
+        if ($call === $run->outermost) {
+            $run->throwHiddenFailure();
         }
 
         $this->log->succeeded($call, $changes, $reason);

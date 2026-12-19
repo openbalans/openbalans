@@ -152,6 +152,31 @@ it('does not take its own uncommitted log entry for a commit when the rollback f
     Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'The rollback failed.');
 });
 
+it('never logs success after the connection was lost inside the action and it went on (AUD-1)', function (Closure $start): void {
+    $lose = function (): never {
+        DB::connection()->setPdo(null);
+
+        throw new PDOException('server has gone away');
+    };
+
+    $run = fn () => ($this->run)(function (Changes $changes, Runner $runner) use ($start, $lose): void {
+        $changes->of('note', 1);
+        $runner->run(CreateNote::class, ['body' => 'before']);
+        rescue(fn () => $start($lose, $runner), report: false);
+    });
+
+    expect($run)->toThrow(Exception::class)
+        ->and(DB::table('action_log')->pluck('result')->unique()->all())->toBe(['failed'])
+        ->and(DB::table('notes')->count())->toBe(0);
+})->with([
+    'in a transaction' => [fn (Closure $lose): mixed => Transaction::run($lose)],
+    'in a transaction of Laravel' => [fn (Closure $lose): mixed => DB::transaction($lose)],
+    'in a nested action' => [function (Closure $lose, Runner $runner): void {
+        app()->instance('probe', $lose);
+        $runner->run(Probe::class, ['id' => 2]);
+    }],
+]);
+
 it('tries everything again after a lock in a nested action, also when the outer action hides it', function (bool $isHidden): void {
     $tries = 0;
     LoggedAction::creating(function (LoggedAction $row) use (&$tries): void {

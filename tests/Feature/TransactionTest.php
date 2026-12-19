@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Openbalans\Platform\Transaction;
@@ -54,6 +55,75 @@ it('does not try again by default, or for another error', function (int $attempt
     'default' => [1, 'database is locked'],
     'other error' => [3, 'disk is full'],
 ]);
+
+// What a deadlock and a lost connection leave behind in Laravel, without a server.
+it('refuses further work and the commit after a lost transaction inside', function (Closure $loses): void {
+    $inside = [];
+
+    expect(function () use ($loses, &$inside): void {
+        Transaction::run(function () use ($loses, &$inside): void {
+            DB::table('counters')->increment('value');
+
+            foreach ([$loses, fn (): int => DB::table('counters')->increment('value', 10)] as $work) {
+                try {
+                    Transaction::run($work);
+                } catch (Throwable $exception) {
+                    $inside[] = $exception->getMessage();
+                }
+            }
+        }, 3);
+    })->toThrow(RuntimeException::class, 'rolled back');
+
+    expect($inside[0])->toMatch('/deadlock detected|gone away/')
+        ->and($inside[1])->toContain('rolled back')
+        ->and(DB::transactionLevel())->toBe(0)
+        ->and(DB::table('counters')->value('value'))->toBe(0);
+
+    Transaction::run(fn (): int => Transaction::run(fn (): int => DB::table('counters')->increment('value')));
+    expect(DB::table('counters')->value('value'))->toBe(1);
+})->with([
+    'deadlock' => [fn (): never => throw new PDOException('deadlock detected')],
+    'lost connection' => [function (): never {
+        DB::connection()->setPdo(null);
+
+        throw new PDOException('server has gone away');
+    }],
+]);
+
+it('refuses further work and the commit when Laravel itself lost the transaction inside', function (): void {
+    $further = null;
+
+    expect(function () use (&$further): void {
+        Transaction::run(function () use (&$further): void {
+            DB::table('counters')->increment('value');
+            rescue(fn () => DB::transaction(function (): never {
+                DB::connection()->setPdo(null);
+
+                throw new PDOException('server has gone away');
+            }), report: false);
+            rescue(fn (): mixed => Transaction::run(fn (): int => DB::table('counters')->increment('value', 10)), function (Throwable $exception) use (&$further): void {
+                $further = $exception->getMessage();
+            }, report: false);
+        });
+    })->toThrow(RuntimeException::class, 'rolled back')
+        ->and((string) $further)->toContain('rolled back')
+        ->and(DB::table('counters')->value('value'))->toBe(0);
+});
+
+it('reports why the work failed when the rollback finds that the connection is gone', function (): void {
+    Exceptions::fake();
+    DB::connection()->setPdo(new class('sqlite:'.$this->file, options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]) extends PDO
+    {
+        public function rollBack(): never
+        {
+            throw new PDOException('server has gone away');
+        }
+    });
+
+    expect(fn (): mixed => Transaction::run(fn (): never => throw new RuntimeException('The work failed.')))->toThrow(RuntimeException::class, 'The work failed.')
+        ->and(DB::transactionLevel())->toBe(0);
+    Exceptions::assertNotReported(Error::class);
+});
 
 it('refuses a second SQLite writer before it has read anything', function (): void {
     DB::connection('second')->statement('pragma busy_timeout = 50');

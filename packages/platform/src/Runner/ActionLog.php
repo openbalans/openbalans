@@ -67,6 +67,8 @@ final readonly class ActionLog
     /** @param  array<string, mixed>  $values */
     private function write(Call $call, string $result, array $values): void
     {
+        // Otherwise the entry could be stored on its own, as proof of work that was undone.
+        Transaction::ensureIntact();
         $action = $call->definition->operation->name;
 
         try {

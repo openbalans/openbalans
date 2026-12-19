@@ -22,7 +22,7 @@ Screen, API, MCP, jobs and commands need the same checks and log (ARC-2, AUD-1, 
 ## Consequences
 
 - **Queues** outside the database wait for the commit. One failing callback drops the rest, so jobs can be lost until events are stored first (ARC-4). The `sync` queue does not retry jobs and is for tests only.
-- **Not enforced:** an action that forgets `changed()`, SQL that changes log rows (triggers follow), models without administration data, files and cache, values in the database's own error messages, and code that gets around this on purpose.
+- **Not enforced:** an action that forgets `changed()`, a write after a database error that the action itself caught (it can be stored on its own, but the action fails), SQL that changes log rows (triggers follow), models without administration data, files and cache, values in the database's own error messages, and code that gets around this on purpose.
 - **Log size:** refused calls can fill the log, so entry points limit the rate, with the real API and MCP.
 - **Untrusted text** in output is marked with the real API and MCP (MCP-5).
 - **SQLite:** actions that only read also take the write lock.

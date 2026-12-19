@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\LedgerRows;
+use Tests\Support\RefreshesLedger;
+
+pest()->use(RefreshesLedger::class);
+
+// What the databases without this problem say themselves.
+$notNull = '(?i)not null|be null|null value|value null|identity|datatype mismatch|LED-|DATA-1';
+
+$columns = [
+    ['periods', 'id'], ['periods', 'administration_id'], ['periods', 'starts_on'], ['periods', 'ends_on'],
+    ['journal_entries', 'id'], ['journal_entries', 'administration_id'], ['journal_entries', 'period_id'],
+    ['journal_entries', 'entry_date'], ['journal_entries', 'status'],
+    ['journal_lines', 'id'], ['journal_lines', 'administration_id'], ['journal_lines', 'journal_entry_id'],
+    ['journal_lines', 'amount'], ['journal_lines', 'currency'], ['journal_lines', 'base_amount'],
+];
+
+// MySQL and MariaDB turn NULL into 0, '' or 0000-00-00 after the trigger has run, with IGNORE or without strict mode.
+$modes = ['plain', 'ignore', 'not strict'];
+
+$verb = function (string $verb, string $mode): string {
+    if ($mode !== 'plain' && ! LedgerRows::isMySql()) {
+        test()->markTestSkipped('Only MySQL and MariaDB replace NULL by another value.');
+    }
+
+    if ($mode === 'not strict') {
+        DB::unprepared("set sql_mode = ''");
+    }
+
+    return $mode === 'ignore' ? "{$verb} ignore" : $verb;
+};
+
+$byTrigger = ['mysql' => 'LED-|DATA-1', 'mariadb' => 'LED-|DATA-1'];
+
+it('refuses to empty a column (LED-2, LED-3, LED-8)', function (string $mode) use ($columns, $verb, $notNull, $byTrigger): void {
+    LedgerRows::draft(LedgerRows::period());
+    LedgerRows::february();
+    $update = $verb('update', $mode);
+
+    foreach ($columns as [$table, $column]) {
+        foreach (DB::table($table)->pluck('id') as $id) {
+            LedgerRows::assertRefused(
+                fn () => DB::update("{$update} {$table} set {$column} = null where id = {$id}"),
+                $notNull,
+                $mode === 'plain' ? [] : $byTrigger,
+            );
+        }
+    }
+})->with($modes);
+
+it('refuses a new row with an empty column (LED-2, LED-3, LED-8)', function (string $mode) use ($columns, $verb, $notNull, $byTrigger): void {
+    $entry = LedgerRows::draft(LedgerRows::period());
+    $administration = LedgerRows::administration();
+    $rows = [
+        'periods' => ['administration_id' => $administration, 'starts_on' => '2026-02-01', 'ends_on' => '2026-02-28'],
+        'journal_entries' => ['administration_id' => $administration, 'period_id' => DB::table('periods')->value('id'), 'entry_date' => '2026-01-15', 'description' => 'x', 'status' => 'draft'],
+        'journal_lines' => LedgerRows::line($entry),
+    ];
+    $insert = $verb('insert', $mode);
+
+    foreach (array_filter($columns, fn (array $column): bool => $column[1] !== 'id') as [$table, $column]) {
+        $row = [...$rows[$table], $column => null];
+        $names = implode(', ', array_keys($row));
+        $marks = implode(', ', array_fill(0, count($row), '?'));
+
+        LedgerRows::assertRefused(
+            fn () => DB::insert("{$insert} into {$table} ({$names}) values ({$marks})", array_values($row)),
+            $notNull,
+            $mode === 'plain' ? [] : $byTrigger,
+        );
+    }
+})->with($modes);
+
+it('does not finalize with an empty date or period (LED-8)', function (string $mode) use ($verb, $notNull, $byTrigger): void {
+    $entry = LedgerRows::draft(LedgerRows::period());
+    $update = $verb('update', $mode);
+
+    foreach (['entry_date', 'period_id'] as $column) {
+        LedgerRows::assertRefused(
+            fn () => DB::update("{$update} journal_entries set status = 'final', finalized_at = '2026-02-01 12:00:00', {$column} = null where id = {$entry}"),
+            $notNull,
+            $byTrigger,
+        );
+    }
+})->with($modes);
+
+it('does not store an invalid date as zero (LED-2, LED-8)', function (string $mode) use ($verb): void {
+    $entry = LedgerRows::draft(LedgerRows::period());
+    $empty = LedgerRows::february();
+    $update = $verb('update', $mode);
+
+    LedgerRows::assertRefused(fn () => DB::update("{$update} periods set starts_on = 'unknown' where id = {$empty}"), 'LED-8:');
+    LedgerRows::assertRefused(fn () => DB::update("{$update} journal_entries set entry_date = 'unknown' where id = {$entry}"), 'LED-8:');
+    LedgerRows::assertRefused(fn () => DB::update("{$update} journal_entries set status = 'final', finalized_at = 'unknown' where id = {$entry}"), 'LED-2:');
+})->with(['ignore', 'not strict']);
+
+it('refuses a date that does not exist (LED-2, LED-8)', function (): void {
+    $period = LedgerRows::period();
+    $entry = LedgerRows::draft($period);
+    $february = DB::table('periods')->where('id', LedgerRows::february());
+    $may = ['starts_on' => '2026-05-01', 'ends_on' => '2026-05-31'];
+    $dates = match (LedgerRows::driver()) {
+        'pgsql' => ['infinity' => 'infinity', '-infinity' => '-infinity'],
+        'sqlite' => ['2026-02-30' => '2026-02-30 12:00:00', 'yesterday' => 'yesterday', '2026-02-00' => '2026-02-01'],
+        default => ['2026-02-30' => '2026-02-30 12:00:00', '2026-02-00' => '2026-02-00 12:00:00', '2026-00-10' => '2026-00-10 12:00:00'],
+    };
+    if (LedgerRows::isMySql()) {
+        DB::unprepared("set sql_mode = 'ALLOW_INVALID_DATES'");
+    }
+
+    foreach ($dates as $date => $time) {
+        LedgerRows::assertRefused(fn (): int => LedgerRows::period([...$may, 'starts_on' => $date]), 'LED-8:');
+        LedgerRows::assertRefused(fn (): int => LedgerRows::period([...$may, 'ends_on' => $date]), 'LED-8:');
+        LedgerRows::assertRefused(fn (): int => LedgerRows::period([...$may, 'closed_at' => $time]), 'LED-8:');
+        LedgerRows::assertRefused(fn () => $february->update(['ends_on' => $date]), 'LED-8:');
+        LedgerRows::assertRefused(fn () => $february->update(['closed_at' => $time]), 'LED-8:');
+        LedgerRows::assertRefused(fn (): int => LedgerRows::draft($period, [], ['entry_date' => $date]), 'LED-8:');
+        LedgerRows::assertRefused(fn () => DB::table('journal_entries')->update(['entry_date' => $date]), 'LED-8:');
+        LedgerRows::assertRefused(fn (): int => LedgerRows::finalize($entry, ['finalized_at' => $time]), 'LED-2:');
+    }
+})->skip(fn (): bool => LedgerRows::driver() === 'sqlsrv', 'SQL Server only stores dates that exist.');
+
+// The trigger sees the value after the conversion, so it cannot tell that a fraction was lost. The core has to refuse it.
+it('never stores a fraction of a minor unit, but may round it (LED-3)', function (): void {
+    $entry = LedgerRows::draft(LedgerRows::period(), []);
+    $administration = LedgerRows::administration();
+    $sql = 'insert into journal_lines (administration_id, journal_entry_id, amount, currency, base_amount) values (?, ?, %s, ?, ?)';
+    $result = function (string $sql, array $bindings): int|string {
+        try {
+            DB::insert($sql, $bindings);
+        } catch (QueryException) {
+            return 'refused';
+        }
+
+        return (int) DB::table('journal_lines')->orderByDesc('id')->value('amount');
+    };
+
+    expect([
+        'in the query' => $result(sprintf($sql, '10.5'), [$administration, $entry, 'EUR', 10]),
+        'as a parameter' => $result(sprintf($sql, '?'), [$administration, $entry, 10.5, 'EUR', 10]),
+    ])->toBe(match (LedgerRows::driver()) {
+        'sqlite' => ['in the query' => 'refused', 'as a parameter' => 'refused'],
+        'pgsql' => ['in the query' => 11, 'as a parameter' => 'refused'],
+        'sqlsrv' => ['in the query' => 10, 'as a parameter' => 'refused'],
+        default => ['in the query' => 11, 'as a parameter' => 11],
+    });
+});
+
+it('keeps types that SQLite does not enforce itself (LED-3, LED-8)', function (): void {
+    $period = LedgerRows::period();
+    $entry = LedgerRows::draft($period);
+
+    foreach (['amount' => 10.5, 'base_amount' => 'abc'] as $column => $value) {
+        LedgerRows::assertRefused(fn () => DB::table('journal_lines')->insert(LedgerRows::line($entry, values: [$column => $value])), 'LED-3:');
+        LedgerRows::assertRefused(fn () => DB::table('journal_lines')->update([$column => $value]), 'LED-3:');
+    }
+    // A currency as bytes looks the same, but does not compare as equal to the text.
+    LedgerRows::assertRefused(fn () => DB::table('journal_lines')->update(['currency' => DB::raw("x'455552'")]), 'LED-3:');
+    // Text functions stop at a zero byte, so they do not see what follows.
+    $tail = DB::raw("'EUR' || char(0) || 'x'");
+    LedgerRows::assertRefused(fn () => DB::table('journal_lines')->update(['currency' => $tail]), 'LED-3:');
+    LedgerRows::assertRefused(fn () => DB::table('journal_lines')->insert(LedgerRows::line($entry, values: ['currency' => $tail])), 'LED-3:');
+
+    foreach (['2026-1-5', '2026-02-30', '2026-01-05 00:00:00', 'now'] as $date) {
+        LedgerRows::assertRefused(fn () => DB::table('journal_entries')->update(['entry_date' => $date]), 'LED-8:');
+        LedgerRows::assertRefused(fn (): int => LedgerRows::draft($period, [], ['entry_date' => $date]), 'LED-8:');
+        LedgerRows::assertRefused(fn (): int => LedgerRows::february(['ends_on' => $date]), 'LED-8:');
+    }
+})->skip(fn (): bool => LedgerRows::driver() !== 'sqlite', 'The column types of the other databases refuse or convert these values.');

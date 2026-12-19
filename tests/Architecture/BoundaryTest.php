@@ -6,6 +6,7 @@ use Illuminate\Support\Collection;
 use Openbalans\Contracts\ContractsServiceProvider;
 use Pest\Arch\Contracts\ArchExpectation;
 use PHPUnit\Framework\ExpectationFailedException;
+use Symfony\Component\Finder\Finder;
 use Tests\Support\SourceCode;
 
 $wayAround = new SourceCode(
@@ -100,4 +101,16 @@ it('reports any other dependency of contracts', function () use ($onlyUsesContra
     expect(function () use ($onlyUsesContracts): void {
         $onlyUsesContracts('Tests\Fixtures\Contracts\Forbidden');
     })->toThrow(ExpectationFailedException::class, Collection::class);
+});
+
+it('only switches off the ledger triggers in migrations of the ledger (LED-2)', function (): void {
+    $root = dirname(__DIR__, 2);
+    $files = Finder::create()->files()->name('*.php')->contains('LedgerTriggers')->exclude('vendor')->sortByName()
+        ->in([$root.'/app', $root.'/bootstrap', $root.'/config', $root.'/database', $root.'/extensions', $root.'/packages', $root.'/routes']);
+    $names = array_map(fn (SplFileInfo $file): string => substr($file->getPathname(), strlen($root) + 1), iterator_to_array($files, false));
+
+    expect(array_values(preg_grep('~^packages/ledger/database/migrations/~', $names, PREG_GREP_INVERT)))->toBe([
+        'packages/ledger/src/Console/CheckTriggers.php',
+        'packages/ledger/src/LedgerTriggers.php',
+    ]);
 });
