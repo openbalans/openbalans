@@ -16,9 +16,12 @@ use Openbalans\Platform\Actions\Requester;
 use Openbalans\Platform\Actions\RequesterKind;
 use Openbalans\Platform\Administrations\CurrentAdministration;
 use Openbalans\Platform\Runner\Definition;
+use Openbalans\Platform\Runner\FreshSignIn;
+use Openbalans\Platform\Runner\NoFreshSignIn;
 use Openbalans\Platform\Runner\Permissions;
 use Openbalans\Platform\Trace;
 use Tests\Support\Actions\FixedPermissions;
+use Tests\Support\Members\AlwaysFresh;
 
 /** Proves that an action behaves the same through every entry point (ARC-2). Every action in the packages needs it. */
 final class SameEverywhere
@@ -59,8 +62,14 @@ final class SameEverywhere
     ): void {
         $call = new ProvenCall($action, $input, $reason, $requester, app(CurrentAdministration::class)->id());
 
+        app()->instance(FreshSignIn::class, new AlwaysFresh);
         self::compare($call, $through, Permission::cases(), $expected, $generated);
         self::compare($call, $through, [], new Refused(Refused::FORBIDDEN), []);
+        app()->instance(FreshSignIn::class, new NoFreshSignIn);
+
+        if (Definition::of($action)->operation->needsFreshSignIn) {
+            self::compare($call, $through, Permission::cases(), new Refused(Refused::NEEDS_FRESH_SIGN_IN), []);
+        }
     }
 
     /**

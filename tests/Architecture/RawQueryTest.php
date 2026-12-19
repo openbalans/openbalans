@@ -43,6 +43,8 @@ $allowed = [
         ConnectionInterface::class => 1, Builder::class => 1, 'connection' => 1,
     ],
     'packages/platform/src/Administrations/UsesSingleTable.php' => ['newBaseQueryBuilder' => 1, 'getConnection' => 1],
+    // The only class that looks outside the administration, for one given user.
+    'packages/platform/src/Members/Access.php' => [DB::class => 1, 'DB::table' => 1],
     'packages/platform/src/Queue/SyncInAdministration.php' => ["'db.transactions'" => 1],
     // The scalar queries ask whether the transaction is still there, no administration data.
     'packages/platform/src/Transaction.php' => [

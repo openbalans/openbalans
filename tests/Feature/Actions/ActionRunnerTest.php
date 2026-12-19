@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Openbalans\Contracts\Actions\Changes;
+use Openbalans\Contracts\Actions\Operation;
 use Openbalans\Contracts\Actions\Output;
 use Openbalans\Contracts\Actions\Permission;
 use Openbalans\Contracts\Actions\Refused;
@@ -271,10 +272,10 @@ it('lets a nested action write for an action that reads, but not the reader itse
     expect(fn () => $this->act(ReadProbe::class, ['id' => 1]))->toThrow(LogicException::class, 'outside an action');
 });
 
-it('refuses every permission as long as there are no roles (SEC-5)', function (): void {
+it('refuses every permission to somebody without a role (SEC-5)', function (): void {
     $user = new Requester(RequesterKind::User, '1');
 
-    expect(array_filter(Permission::cases(), fn (Permission $permission): bool => app(Permissions::class)->allows($user, 1, $permission)))->toBe([]);
+    expect(array_filter(Permission::cases(), fn (Permission $permission): bool => app(Permissions::class)->allows($user, $this->a->id, new Operation('notes.test', $permission))))->toBe([]);
 });
 
 it('refuses another class in the place of an action', function (mixed $replacement): void {

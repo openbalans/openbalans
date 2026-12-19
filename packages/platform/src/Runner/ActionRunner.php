@@ -198,10 +198,17 @@ final class ActionRunner implements Runner
 
         $isWrongEntrance = $call->entryPoint === EntryPoint::Mcp && $requester->kind !== RequesterKind::Ai;
 
-        if ($isWrongEntrance || ! app(Permissions::class)->allows($requester, $call->administration, $operation->permission)) {
+        if ($isWrongEntrance || ! app(Permissions::class)->allows($requester, $call->administration, $operation)) {
             throw new Refused(Refused::FORBIDDEN);
         }
 
+        $this->askPerson($run, $call, $requester);
+    }
+
+    /** What the person has to do first, next to having the permission (MCP-3, SEC-3). */
+    private function askPerson(Run $run, Call $call, Requester $requester): void
+    {
+        $operation = $call->definition->operation;
         $isUserOnScreen = $requester->kind === RequesterKind::User && $call->entryPoint === EntryPoint::Screen;
         $isFinal = in_array($operation->permission, [Permission::Post, Permission::Manage], true);
 
@@ -210,6 +217,10 @@ final class ActionRunner implements Runner
 
         if (($operation->needsConfirmation && ! $isAsked) || ($isFinal && $requester->kind === RequesterKind::Ai)) {
             throw new Refused(Refused::NEEDS_CONFIRMATION);
+        }
+
+        if ($operation->needsFreshSignIn && ! app(FreshSignIn::class)->isFresh($requester)) {
+            throw new Refused(Refused::NEEDS_FRESH_SIGN_IN);
         }
     }
 

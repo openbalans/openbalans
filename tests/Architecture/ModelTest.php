@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Openbalans\Platform\Administrations\BelongsToAdministration;
 use Openbalans\Platform\Administrations\UsesSingleTable;
 use Openbalans\Platform\Models\Administration;
+use Openbalans\Platform\Models\User;
 use Tests\Fixtures\MisplacedModel;
 use Tests\Fixtures\Models\ForgottenModel;
 use Tests\Fixtures\Models\HasOwner;
@@ -17,7 +18,7 @@ $root = dirname(__DIR__, 2);
 $packageModels = fn (): array => Models::in((array) glob($root.'/packages/*/src', GLOB_ONLYDIR));
 
 // Models without administration data.
-$exempt = [Administration::class];
+$exempt = [Administration::class, User::class];
 
 it('finds every model in a directory', function (): void {
     expect(Models::in([__DIR__.'/../Fixtures']))->toEqualCanonicalizing([

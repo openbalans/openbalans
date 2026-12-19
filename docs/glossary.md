@@ -11,6 +11,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | amount | bedrag |
 | base amount | bedrag in basisvaluta |
 | base currency | basisvaluta |
+| bookkeeper (role) | boekhouder |
 | clearing account | tussenrekening |
 | closed period | afgesloten periode |
 | confirmation | bevestiging |
@@ -27,18 +28,23 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | exchange rate | wisselkoers |
 | final | definitief |
 | finalize | definitief maken |
+| fresh sign-in | verse aanmelding |
 | general ledger | grootboek |
 | journal | dagboek |
 | journal entry | journaalpost |
 | journal line | journaalregel |
 | manage (permission) | beheren |
+| member | lid |
+| membership | lidmaatschap |
 | minor unit | kleinste munteenheid |
 | minor unit digits | aantal decimalen |
 | on behalf of | namens |
 | open item | openstaande post |
+| owner (role) | eigenaar |
 | period | periode |
 | permission | recht |
 | post (permission) | boeken |
+| preparer (role) | voorbereider |
 | propose (permission) | voorstellen |
 | quoted currency | genoteerde valuta |
 | read (permission) | inzien |
@@ -48,8 +54,12 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | requester | aanvrager |
 | revaluation | herwaardering |
 | reversing entry | tegenboeking |
+| role | rol |
 | rounding | afronding |
 | subject (of an action) | onderwerp |
+| support (purpose of a membership) | ondersteuning |
+| suspended | opgeschort |
 | unit currency | eenheidsvaluta |
 | unit price | stukprijs |
 | VAT | btw |
+| viewer (role) | meekijker |

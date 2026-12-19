@@ -206,7 +206,7 @@ it('has actions that do not know their entry point and reach nothing outside the
     foreach ($files as $file) {
         expect($knowsTheEntrance->violations((string) file_get_contents($file)))->toBe([], $file);
     }
-})->throwsNoExceptions();
+});
 
 it('reports an action that knows its entry point or reaches outside (ARC-2, QUE-1)', function (string $code) use ($knowsTheEntrance): void {
     expect($knowsTheEntrance->violations("<?php {$code}"))->not->toBe([]);

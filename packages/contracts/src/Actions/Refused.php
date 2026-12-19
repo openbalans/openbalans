@@ -16,6 +16,8 @@ final class Refused extends RuntimeException
 
     public const string NEEDS_CONFIRMATION = 'needs_confirmation';
 
+    public const string NEEDS_FRESH_SIGN_IN = 'needs_fresh_sign_in';
+
     /** Nobody asks, or it is unknown through which entry point. */
     public const string NO_REQUESTER = 'no_requester';
 
