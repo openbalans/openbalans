@@ -7,12 +7,14 @@
     },
     "scripts": {
         "build": "vite build",
+        "test:browser": "vite build && playwright test",
         "dev": "vite"
     },
     "dependencies": {
         "htmx.org": "4.0.2"
     },
     "devDependencies": {
+        "@playwright/test": "1.66.0",
         "@tailwindcss/vite": "4.3.5",
         "laravel-vite-plugin": "3.2.1",
         "tailwindcss": "4.3.5",

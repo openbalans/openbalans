@@ -1,0 +1,11 @@
+{
+    "Forbidden": "Geen toegang",
+    "Not Found": "Niet gevonden",
+    "Page Expired": "Deze pagina is verlopen",
+    "Payment Required": "Betaling nodig",
+    "Server Error": "Er ging iets mis op de server",
+    "Service Unavailable": "Even niet beschikbaar",
+    "This action is unauthorized.": "Je mag dit niet doen",
+    "Too Many Requests": "Te veel verzoeken achter elkaar",
+    "Unauthorized": "Je bent niet ingelogd"
+}

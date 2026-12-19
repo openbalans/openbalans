@@ -70,3 +70,26 @@ it('uses no floating point in code that handles amounts (LED-3, LED-4)', functio
 
     expect($violations)->toBe([]);
 });
+
+$printsToken = fn (string $view): bool => preg_match('/@csrf\b|\bcsrf_field\s*\(|\b_token\b/', $view) === 1;
+
+it('keeps the CSRF token out of forms (SEC-6)', function () use ($root, $printsToken): void {
+    $found = [];
+
+    foreach (Finder::create()->files()->name('*.blade.php')->in([$root.'/resources', $root.'/packages', $root.'/extensions'])->exclude('vendor') as $file) {
+        if ($printsToken($file->getContents())) {
+            $found[] = $file->getPathname();
+        }
+    }
+
+    expect($found)->toBe([], 'An injected form around ours would take over the token. Give the form hx-nonce; htmx-security.js adds the token (ADR-0005).');
+});
+
+it('reports a CSRF token in a form (SEC-6)', function (string $view, bool $expected) use ($printsToken): void {
+    expect($printsToken($view))->toBe($expected);
+})->with([
+    ['<form>@csrf</form>', true],
+    ['<form>{{ csrf_field() }}</form>', true],
+    ['<input type="hidden" name="_token">', true],
+    ['<meta name="csrf-token" content="{{ csrf_token() }}">', false],
+]);
