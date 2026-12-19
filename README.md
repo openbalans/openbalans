@@ -35,7 +35,7 @@ Wat Openbalans voor je doet en hoe het zich verhoudt tot andere pakketten, lees 
 | API, MCP en AI | Laravel Passport, `laravel/mcp` en `laravel/ai` |
 | Tests | Pest, Larastan en Playwright |
 
-Zelf draaien kan straks op een server met PHP, een database, cron en een achtergrondproces. Gewone webhosting zonder opdrachtregel is niet genoeg.
+Zelf draaien kan straks op een server met PHP, een database, cron en een achtergrondproces. Eenvoudige webhosting zonder SSH-toegang, of waar geen achtergrondproces mag blijven draaien, is niet genoeg.
 
 ### Opbouw
 
