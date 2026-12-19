@@ -10,7 +10,7 @@ LED-1, LED-2, LED-3, LED-8 and DATA-1 must also hold when code has a bug or some
 
 - Triggers guard `periods`, `journal_entries` and `journal_lines`. An entry starts as a draft; one update makes it final and runs every check. After that the entry and its lines are fixed. MariaDB uses the SQL of MySQL.
 - A line has an `amount` in its own currency (positive is debit) and a `base_amount` in the base currency, never with opposite signs or both zero. A balance with opposite signs needs two lines. Both add up to zero for each currency in the entry, so exchanging currencies runs through a clearing account. An exchange difference has only a base amount.
-- Periods of an administration never overlap, but may have gaps. A closed period, or one with entries, keeps its dates. Closing in order is up to the core.
+- Periods of an administration never overlap, but may have gaps. A closed period, or one with entries, keeps its dates, number and fiscal year. Closing in order is up to the core.
 - There is no period 13: year-end entries go into December, with a purpose of their own. The bookkeeper still has to confirm this.
 - An administration with periods or entries keeps its base currency and cannot be deleted. That trigger is here, because `platform` does not know the ledger.
 - Changes lock what they depend on, so simultaneous ones wait. Some deadlock instead: the figures stay right and the caller tries again.

@@ -4,16 +4,23 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 
 | English (code) | Dutch (screen) |
 | --- | --- |
-| account (of a person) | account |
+| account | rekening |
+| account type | rekeningsoort |
 | action (a user operation) | handeling |
 | action log | logboek |
 | administration | administratie |
 | administrator (of the installation) | beheerder |
 | allocate | verdelen |
 | amount | bedrag |
+| asset | bezitting |
+| balance sheet | balans |
+| bank journal | bankboek |
 | base amount | bedrag in basisvaluta |
 | base currency | basisvaluta |
+| block | blokkeren |
 | bookkeeper (role) | boekhouder |
+| cash journal | kasboek |
+| chart of accounts | rekeningschema |
 | clearing account | tussenrekening |
 | closed period | afgesloten periode |
 | confirmation | bevestiging |
@@ -23,54 +30,80 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | currency | valuta |
 | current administration | huidige administratie |
 | debit | debet |
+| depreciation | afschrijving |
 | draft | concept |
 | entry date | boekdatum |
 | entry point | ingang |
-| exchange difference | koersverschil |
+| equity | eigen vermogen |
+| exchange difference (between the base amounts of an item and its payment) | koersverschil |
 | exchange rate | wisselkoers |
+| exchange result (exchange differences and revaluations together, in profit and loss) | koersresultaat |
+| expense | kosten |
 | expired | verlopen |
 | final | definitief |
 | finalize | definitief maken |
+| fiscal year | boekjaar |
 | fresh sign-in | verse aanmelding |
+| general journal | memoriaal |
 | general ledger | grootboek |
 | guest (somebody not signed in) | gast |
+| input VAT | voorbelasting |
 | installation | installatie |
 | installation right | installatierecht |
 | invitation | uitnodiging |
 | journal | dagboek |
 | journal entry | journaalpost |
 | journal line | journaalregel |
+| legal form | rechtsvorm |
+| liability | schuld |
 | link (of an invitation) | link |
 | manage (permission) | beheren |
 | member | lid |
 | membership | lidmaatschap |
 | minor unit | kleinste munteenheid |
 | minor unit digits | aantal decimalen |
+| normal side | normale kant |
+| offset account (of a journal) | tegenrekening |
 | on behalf of | namens |
 | open item | openstaande post |
+| opening journal | beginbalansboek |
 | owner (role) | eigenaar |
+| payables | crediteuren |
 | period | periode |
 | permission | recht |
 | post (permission) | boeken |
 | preparer (role) | voorbereider |
+| private deposits | privé-stortingen |
+| private limited company | besloten vennootschap (bv) |
+| private withdrawals | privé-opnamen |
+| profit and loss account | winst-en-verliesrekening |
 | propose (permission) | voorstellen |
+| purchase journal | inkoopboek |
 | quoted currency | genoteerde valuta |
 | read (permission) | inzien |
 | reason (for a correction) | reden |
+| receivables | debiteuren |
 | refusal | weigering |
 | reopen | heropenen |
 | requester | aanvrager |
 | revaluation | herwaardering |
+| revenue | opbrengsten |
 | reversing entry | tegenboeking |
+| RGS code | RGS-code |
 | role | rol |
 | rounding | afronding |
+| sales journal | verkoopboek |
 | scope (of an action) | bereik |
 | security log | beveiligingslog |
+| sole trader | eenmanszaak |
 | subject (of an action) | onderwerp |
 | support (purpose of a membership) | ondersteuning |
 | suspended | opgeschort |
+| suspense account | vraagposten |
+| transfers | kruisposten |
 | unit currency | eenheidsvaluta |
 | unit price | stukprijs |
+| user (person who signs in) | gebruiker |
 | VAT | btw |
 | viewer (role) | meekijker |
 | withdraw (an invitation) | intrekken |

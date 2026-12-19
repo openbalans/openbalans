@@ -14,6 +14,7 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->char('base_currency', 3)->default('EUR');
+            $table->string('legal_form', 30)->nullable();
             $table->timestamps();
         });
     }

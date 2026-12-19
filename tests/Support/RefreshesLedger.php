@@ -38,12 +38,12 @@ trait RefreshesLedger
     /** @return list<string> */
     private function statementsToEmptyLedger(Connection $connection): array
     {
-        $tables = ['action_log', 'journal_lines', 'journal_entries', 'periods', 'administrations'];
+        $tables = ['action_log', 'journal_lines', 'journal_entries', 'periods', 'fiscal_years', 'administrations'];
 
         return match ($connection->getDriverName()) {
             'pgsql' => [
                 'set session_replication_role = replica',
-                'truncate action_log, journal_lines, journal_entries, periods, administrations cascade',
+                'truncate action_log, journal_lines, journal_entries, periods, fiscal_years, administrations cascade',
                 'set session_replication_role = origin',
             ],
             'sqlsrv' => [

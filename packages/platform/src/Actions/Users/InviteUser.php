@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Openbalans\Platform\Actions\Accounts;
+namespace Openbalans\Platform\Actions\Users;
 
 use Openbalans\Contracts\Actions\Action;
 use Openbalans\Contracts\Actions\Changes;
@@ -16,19 +16,19 @@ use Openbalans\Platform\Invitations\Invitations;
 /**
  * Gives the same answer whether the address has an account or not.
  *
- * @implements Action<InviteAccountInput, InvitationOutput>
+ * @implements Action<InviteUserInput, InvitationOutput>
  */
 #[Operation(
-    'accounts.invite', Permission::Manage, needsConfirmation: true, needsFreshSignIn: true,
+    'users.invite', Permission::Manage, needsConfirmation: true, needsFreshSignIn: true,
     scope: Scope::Installation, installationRight: InstallationRight::ManageInstallation,
 )]
-final readonly class InviteAccount implements Action
+final readonly class InviteUser implements Action
 {
     public function __construct(private Invitations $invitations) {}
 
-    protected function handle(InviteAccountInput $input, Changes $changes): InvitationOutput
+    protected function handle(InviteUserInput $input, Changes $changes): InvitationOutput
     {
-        $output = $this->invitations->forAccount($input->email, array_keys(array_filter([
+        $output = $this->invitations->forUser($input->email, array_keys(array_filter([
             InstallationRight::CreateAdministrations->value => $input->createAdministrations,
             InstallationRight::ManageInstallation->value => $input->manageInstallation,
         ])));

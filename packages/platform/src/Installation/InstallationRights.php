@@ -6,8 +6,8 @@ namespace Openbalans\Platform\Installation;
 
 use Openbalans\Contracts\Actions\InstallationRight;
 use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Platform\Actions\Accounts\RightOutput;
 use Openbalans\Platform\Actions\Installation\InstallationRefusal;
+use Openbalans\Platform\Actions\Users\RightOutput;
 use Openbalans\Platform\Administrations\WriteAccess;
 use Openbalans\Platform\Members\CurrentUser;
 use Openbalans\Platform\Models\GrantedRight;

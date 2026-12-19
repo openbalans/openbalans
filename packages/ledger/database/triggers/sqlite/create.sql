@@ -56,8 +56,9 @@ begin
     select raise(abort, 'LED-8: a closed period keeps its closing moment until it is reopened')
     where new.closed_at <> old.closed_at;
 
-    select raise(abort, 'LED-8: a closed period, or one with entries, keeps its dates and administration')
-    where (new.administration_id is not old.administration_id or new.starts_on is not old.starts_on or new.ends_on is not old.ends_on)
+    select raise(abort, 'LED-8: a closed period, or one with entries, keeps its dates, number, fiscal year and administration')
+    where (new.administration_id is not old.administration_id or new.fiscal_year_id is not old.fiscal_year_id or new.number is not old.number
+            or new.starts_on is not old.starts_on or new.ends_on is not old.ends_on)
         and (old.closed_at is not null or exists (select 1 from journal_entries where period_id = old.id));
 
     select raise(abort, 'LED-8: period dates are written as YYYY-MM-DD, and the end is not before the start')

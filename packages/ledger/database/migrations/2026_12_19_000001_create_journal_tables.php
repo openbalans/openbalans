@@ -10,15 +10,31 @@ return new class extends Migration
 {
     public function up(): void
     {
+        Schema::create('fiscal_years', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('administration_id')->constrained();
+            $table->char('uuid', 36)->unique();
+            $table->date('starts_on');
+            $table->date('ends_on');
+
+            $table->unique(['id', 'administration_id']);
+            $table->unique(['administration_id', 'starts_on']);
+        });
+
         Schema::create('periods', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('administration_id')->constrained();
+            $table->unsignedBigInteger('fiscal_year_id');
+            $table->smallInteger('number');
             $table->date('starts_on');
             $table->date('ends_on');
             $table->dateTime('closed_at')->nullable();
 
             $table->unique(['id', 'administration_id']);
             $table->index(['administration_id', 'starts_on']);
+            $table->unique(['fiscal_year_id', 'number']);
+            $table->index(['fiscal_year_id', 'administration_id']);
+            $table->foreign(['fiscal_year_id', 'administration_id'])->references(['id', 'administration_id'])->on('fiscal_years');
         });
 
         Schema::create('journal_entries', function (Blueprint $table): void {
@@ -57,5 +73,6 @@ return new class extends Migration
         Schema::dropIfExists('journal_lines');
         Schema::dropIfExists('journal_entries');
         Schema::dropIfExists('periods');
+        Schema::dropIfExists('fiscal_years');
     }
 };

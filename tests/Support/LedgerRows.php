@@ -7,11 +7,14 @@ namespace Tests\Support;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Assert;
 
 /** Writes ledger rows past every application rule, so that only the database can refuse them. */
 final class LedgerRows
 {
+    private static int $number = 0;
+
     public static function driver(): string
     {
         return DB::connection()->getDriverName();
@@ -30,11 +33,33 @@ final class LedgerRows
         return is_numeric($id) ? (int) $id : DB::table('administrations')->insertGetId(['name' => "Administration {$number}"]);
     }
 
+    /** One fiscal year per administration is enough here: its dates are a rule of the core. */
+    public static function fiscalYear(?int $administration = null): int
+    {
+        $administration ??= self::administration();
+        $id = DB::table('fiscal_years')->where('administration_id', $administration)->value('id');
+
+        return is_numeric($id) ? (int) $id : DB::table('fiscal_years')->insertGetId([
+            'administration_id' => $administration, 'uuid' => Str::uuid()->toString(), 'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+        ]);
+    }
+
+    public static function otherFiscalYear(): int
+    {
+        return DB::table('fiscal_years')->insertGetId([
+            'administration_id' => self::administration(), 'uuid' => Str::uuid()->toString(), 'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31',
+        ]);
+    }
+
     /** @param array<string, mixed> $values */
     public static function period(array $values = [], ?string $connection = null): int
     {
+        $administration = $values['administration_id'] ?? self::administration();
+
         return DB::connection($connection)->table('periods')->insertGetId([
-            'administration_id' => $values['administration_id'] ?? self::administration(),
+            'administration_id' => $administration,
+            'fiscal_year_id' => $values['fiscal_year_id'] ?? self::fiscalYear($administration),
+            'number' => ++self::$number % 30_000,
             'starts_on' => '2026-01-01',
             'ends_on' => '2026-01-31',
             ...$values,

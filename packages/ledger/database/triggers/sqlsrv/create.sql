@@ -26,16 +26,20 @@ begin
         throw 50000, 'LED-8: a closed period keeps its closing moment until it is reopened', 1;
 
     -- Only closed or reopened, or nothing at all.
-    if not exists (select id, administration_id, starts_on, ends_on from inserted except select id, administration_id, starts_on, ends_on from deleted)
+    if not exists (
+            select id, administration_id, fiscal_year_id, number, starts_on, ends_on from inserted
+            except select id, administration_id, fiscal_year_id, number, starts_on, ends_on from deleted
+        )
         and not exists (select id from deleted except select id from inserted)
         return;
 
     if exists (
         select 1 from deleted d left join inserted i on i.id = d.id
-        where (i.id is null or i.administration_id <> d.administration_id or i.starts_on <> d.starts_on or i.ends_on <> d.ends_on)
+        where (i.id is null or i.administration_id <> d.administration_id or i.fiscal_year_id <> d.fiscal_year_id or i.number <> d.number
+                or i.starts_on <> d.starts_on or i.ends_on <> d.ends_on)
             and (d.closed_at is not null or exists (select 1 from journal_entries e with (readcommittedlock, forceseek) where e.period_id = d.id))
     )
-        throw 50000, 'LED-8: a closed period, or one with entries, keeps its dates and administration and cannot be deleted', 1;
+        throw 50000, 'LED-8: a closed period, or one with entries, keeps its dates, number, fiscal year and administration and cannot be deleted', 1;
 
     if exists (select 1 from inserted where starts_on > ends_on)
         throw 50000, 'LED-8: a period does not end before it starts', 1;

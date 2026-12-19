@@ -72,7 +72,7 @@ it('marks a suspended owner, and stops when the account changed after the look',
     });
 
     $this->artisan('openbalans:assign-owner', ['administration' => $this->a->id, 'email' => 'cas@example.org', '--reason' => 'Invented', '--force' => true])
-        ->expectsOutputToContain("Anna (number {$this->anna->id}, suspended)")->expectsOutputToContain('other_account')->assertFailed()->run();
+        ->expectsOutputToContain("Anna (number {$this->anna->id}, suspended)")->expectsOutputToContain('other_user')->assertFailed()->run();
 
     expect($this->storedRole($this->bram))->toBe('bookkeeper')->and($this->storedRole($this->cas))->toBe('preparer');
 });

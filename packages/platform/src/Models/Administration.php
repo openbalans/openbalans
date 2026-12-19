@@ -7,6 +7,7 @@ namespace Openbalans\Platform\Models;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
+use Openbalans\Platform\Actions\Administrations\LegalForm;
 use Openbalans\Platform\Administrations\UsesSingleTable;
 
 /**
@@ -14,12 +15,13 @@ use Openbalans\Platform\Administrations\UsesSingleTable;
  * @property string $name
  * @property string $base_currency
  * @property CarbonImmutable|null $first_member_at stays when that member leaves, so nobody gets an administration that was of another
+ * @property LegalForm|null $legal_form known once the ledger is set up
  */
 final class Administration extends Model
 {
     use UsesSingleTable;
 
-    protected $fillable = ['name', 'base_currency'];
+    protected $fillable = ['name', 'base_currency', 'legal_form'];
 
     protected $attributes = ['base_currency' => 'EUR'];
 
@@ -31,6 +33,6 @@ final class Administration extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['first_member_at' => 'immutable_datetime'];
+        return ['first_member_at' => 'immutable_datetime', 'legal_form' => LegalForm::class];
     }
 }

@@ -15,6 +15,6 @@ enum InvitationPurpose: string
     /** A member of one administration, invited by an owner. */
     case Member = 'member';
 
-    /** An account, with or without installation rights. */
-    case Account = 'account';
+    /** Somebody who may sign in, with or without installation rights. */
+    case User = 'user';
 }

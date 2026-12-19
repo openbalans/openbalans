@@ -9,7 +9,13 @@ use Illuminate\Support\Facades\DB;
 use Symfony\Component\Finder\SplFileInfo;
 use Throwable;
 
+use function array_column;
+use function array_filter;
+use function array_values;
+use function explode;
 use function in_array;
+use function preg_match_all;
+use function rescue;
 use function str_replace;
 
 /** The triggers that protect final entries and closed periods, see ADR-0002. For migrations and checks only. */

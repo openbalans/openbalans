@@ -114,7 +114,7 @@ final class InputReader
 
         return match (true) {
             ! $isValid => $this->error($name, 'invalid'),
-            mb_strlen($value) > $limits->max => $this->error($name, 'too_long'),
+            intdiv(strlen(mb_convert_encoding($value, 'UTF-16LE', 'UTF-8')), 2) > $limits->max => $this->error($name, 'too_long'),
             default => $value,
         };
     }

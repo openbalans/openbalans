@@ -32,10 +32,10 @@ create trigger periods_insert before insert on periods for each row
 begin
     declare administration bigint unsigned;
 
-    if new.administration_id is null or new.starts_on is null or new.ends_on is null
+    if new.administration_id is null or new.fiscal_year_id is null or new.number is null or new.starts_on is null or new.ends_on is null
         or new.starts_on < '1000-01-01' or new.starts_on > new.ends_on
         or not (new.starts_on <=> new.starts_on + interval 0 day and new.ends_on <=> new.ends_on + interval 0 day) then
-        signal sqlstate '45000' set message_text = 'LED-8: a period has an administration, a start and an end that is not earlier';
+        signal sqlstate '45000' set message_text = 'LED-8: a period has an administration, fiscal year, number, start and an end that is not earlier';
     end if;
 
     if new.closed_at < '1000-01-01' or not (new.closed_at <=> new.closed_at + interval 0 day) then
@@ -74,15 +74,16 @@ begin
         signal sqlstate '45000' set message_text = 'LED-8: a closed period keeps its closing moment until it is reopened';
     end if;
 
-    if not (new.administration_id <=> old.administration_id and new.starts_on <=> old.starts_on and new.ends_on <=> old.ends_on) then
+    if not (new.administration_id <=> old.administration_id and new.fiscal_year_id <=> old.fiscal_year_id and new.number <=> old.number
+        and new.starts_on <=> old.starts_on and new.ends_on <=> old.ends_on) then
         if old.closed_at is not null or exists (select 1 from journal_entries where period_id = old.id lock in share mode) then
-            signal sqlstate '45000' set message_text = 'LED-8: a closed period, or one with entries, keeps its dates and administration';
+            signal sqlstate '45000' set message_text = 'LED-8: a closed period, or one with entries, keeps its dates, number, fiscal year and administration';
         end if;
 
-        if new.administration_id is null or new.starts_on is null or new.ends_on is null
+        if new.administration_id is null or new.fiscal_year_id is null or new.number is null or new.starts_on is null or new.ends_on is null
             or new.starts_on < '1000-01-01' or new.starts_on > new.ends_on
             or not (new.starts_on <=> new.starts_on + interval 0 day and new.ends_on <=> new.ends_on + interval 0 day) then
-            signal sqlstate '45000' set message_text = 'LED-8: a period has an administration, a start and an end that is not earlier';
+            signal sqlstate '45000' set message_text = 'LED-8: a period has an administration, fiscal year, number, start and an end that is not earlier';
         end if;
 
         -- Locking the administration makes a second new period wait, so that it sees this one.

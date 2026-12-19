@@ -34,6 +34,7 @@ it('refuses wrong input, naming every field (API-4)', function (array $input, ar
     'empty' => [['body' => ''], ['body' => 'required']],
     'blank' => [['body' => " \t\u{00a0}"], ['body' => 'required']],
     'too long' => [['body' => str_repeat('é', 21)], ['body' => 'too_long']],
+    'too long in UTF-16' => [['body' => str_repeat('😀', 11)], ['body' => 'too_long']],
     'not text' => [['body' => 5], ['body' => 'wrong_type']],
     'list' => [['body' => ['x']], ['body' => 'wrong_type']],
     'broken UTF-8' => [['body' => "a\xff"], ['body' => 'invalid']],
@@ -70,6 +71,7 @@ it('reads typed JSON and the text of a form the same way', function (array $inpu
 
 it('uses the defaults, accepts the maximum length and "0"', function (): void {
     expect(InputReader::read(CreateNoteInput::class, ['body' => str_repeat('é', 20), 'views' => '']))->toEqual(new CreateNoteInput(str_repeat('é', 20)))
+        ->and(InputReader::read(CreateNoteInput::class, ['body' => str_repeat('😀', 10)])->body)->toBe(str_repeat('😀', 10))
         ->and(InputReader::read(CreateNoteInput::class, ['body' => '0', 'views' => '0', 'urgent' => '0'])->views)->toBe(0);
 });
 

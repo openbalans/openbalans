@@ -29,14 +29,14 @@ $entryRow = fn (int $id, int $period): array => [
 ];
 
 it('refuses an upsert on final rows and used periods', function () use ($upsert, $entryRow): void {
-    $period = LedgerRows::period();
+    $period = LedgerRows::period(['number' => 1]);
     $entry = LedgerRows::final($period);
     $draft = LedgerRows::draft($period);
     $line = ['id' => LedgerRows::firstLine($entry), ...LedgerRows::line($draft)];
 
     LedgerRows::assertRefused(fn () => $upsert('journal_entries', $entryRow($entry, $period)), 'LED-2:');
     LedgerRows::assertRefused(fn () => $upsert('journal_lines', $line), 'LED-2:');
-    LedgerRows::assertRefused(fn () => $upsert('periods', ['id' => $period, 'administration_id' => LedgerRows::administration(), 'starts_on' => '2026-01-01', 'ends_on' => '2026-01-30']), 'LED-8:');
+    LedgerRows::assertRefused(fn () => $upsert('periods', ['id' => $period, 'administration_id' => LedgerRows::administration(), 'fiscal_year_id' => LedgerRows::fiscalYear(), 'number' => 1, 'starts_on' => '2026-01-01', 'ends_on' => '2026-01-30']), 'LED-8:');
 });
 
 it('refuses REPLACE, which deletes the old row first', function () use ($entryRow): void {
@@ -44,13 +44,13 @@ it('refuses REPLACE, which deletes the old row first', function () use ($entryRo
         "replace into {$table} (".implode(', ', array_keys($row)).') values ('.implode(', ', array_fill(0, count($row), '?')).')',
         array_values($row),
     );
-    $period = LedgerRows::period();
+    $period = LedgerRows::period(['number' => 1]);
     $entry = LedgerRows::final($period);
     $draft = LedgerRows::draft($period);
 
     LedgerRows::assertRefused(fn () => $replace('journal_entries', $entryRow($entry, $period)), 'LED-2:');
     LedgerRows::assertRefused(fn () => $replace('journal_lines', ['id' => LedgerRows::firstLine($entry), ...LedgerRows::line($draft)]), 'LED-2:');
-    LedgerRows::assertRefused(fn () => $replace('periods', ['id' => $period, 'administration_id' => LedgerRows::administration(), 'starts_on' => '2026-01-01', 'ends_on' => '2026-01-30']), 'LED-8:');
+    LedgerRows::assertRefused(fn () => $replace('periods', ['id' => $period, 'administration_id' => LedgerRows::administration(), 'fiscal_year_id' => LedgerRows::fiscalYear(), 'number' => 1, 'starts_on' => '2026-01-01', 'ends_on' => '2026-01-30']), 'LED-8:');
 })->skip(fn (): bool => ! in_array(LedgerRows::driver(), ['sqlite', 'mysql', 'mariadb'], true), 'PostgreSQL and SQL Server have no REPLACE.');
 
 it('never changes a primary key', function (): void {

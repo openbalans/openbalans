@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Openbalans\Platform\Actions\Accounts;
+namespace Openbalans\Platform\Actions\Users;
 
 use Openbalans\Contracts\Actions\Output;
 

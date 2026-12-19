@@ -64,14 +64,14 @@ it('behaves the same through every entry point (ARC-2)', function (): void {
 });
 
 it('creates an administration together with its first owner', function (): void {
-    $output = $this->askOutside($this->eva, CreateAdministration::class, ['name' => 'Cafe C', 'currency' => 'USD']);
+    $output = $this->askOutside($this->eva, CreateAdministration::class, ['name' => 'Cafe C', 'currency' => 'EUR']);
     $row = $this->securityLog()->sole();
 
-    expect(DB::table('administrations')->where('id', $output->administration)->get(['name', 'base_currency'])->map(fn (stdClass $row): array => (array) $row)->all())->toBe([['name' => 'Cafe C', 'base_currency' => 'USD']])
+    expect(DB::table('administrations')->where('id', $output->administration)->get(['name', 'base_currency'])->map(fn (stdClass $row): array => (array) $row)->all())->toBe([['name' => 'Cafe C', 'base_currency' => 'EUR']])
         ->and($this->storedRole($this->eva, $output->administration))->toBe('owner')
         ->and((int) DB::table('memberships')->where('administration_id', $output->administration)->value('granted_by'))->toBe($this->eva->id)
         ->and([$row->action, $row->subject_type, $row->subject_id])->toBe(['administrations.create', 'administration', (string) $output->administration])
-        ->and(json_decode((string) $row->changes, true))->toBe(['base_currency' => ['old' => null, 'new' => 'USD'], 'owner' => ['old' => null, 'new' => $this->eva->id]])
+        ->and(json_decode((string) $row->changes, true))->toBe(['base_currency' => ['old' => null, 'new' => 'EUR'], 'owner' => ['old' => null, 'new' => $this->eva->id]])
         ->and($this->ask($this->eva, ListMembers::class, administration: $output->administration)->members)->toHaveCount(1);
 });
 
@@ -95,7 +95,7 @@ it('gives whoever creates an administration for another no access to it', functi
         ->and(json_encode($this->securityLog()))->not->toContain('frits')->not->toContain($output->token);
 });
 
-it('refuses an unknown currency and an address that is none, and creates nothing', function (string $action, array $input, array $fields): void {
+it('refuses an unknown currency, one that cannot have a ledger yet and an address that is none, and creates nothing', function (string $action, array $input, array $fields): void {
     $refused = $this->refusal(fn () => $this->askOutside($this->eva, $action, ['name' => 'Cafe C', ...$input]));
 
     expect([$refused->refusal, $refused->fields])->toBe([Refused::INVALID_INPUT, $fields])
@@ -103,6 +103,8 @@ it('refuses an unknown currency and an address that is none, and creates nothing
 })->with([
     'currency' => [CreateAdministration::class, ['currency' => 'XQQ'], ['currency' => 'invalid']],
     'currency for another' => [CreateForOwner::class, ['ownerEmail' => 'frits@example.org', 'currency' => 'XQQ'], ['currency' => 'invalid']],
+    'other currency than the euro' => [CreateAdministration::class, ['currency' => 'USD'], ['currency' => 'not_supported']],
+    'other currency for another' => [CreateForOwner::class, ['ownerEmail' => 'frits@example.org', 'currency' => 'USD'], ['currency' => 'not_supported']],
     'address' => [CreateForOwner::class, ['ownerEmail' => 'nobody'], ['ownerEmail' => 'invalid']],
     'no address' => [CreateForOwner::class, [], ['ownerEmail' => 'required']],
 ]);
@@ -200,7 +202,7 @@ it('shows suspended owners too, marked, before and in the log (AUD-1)', function
 it('refuses to assign an owner when the address belongs to another account by now', function (): void {
     $input = ['administration' => $this->a->id, 'email' => 'bram@example.org', 'user' => $this->cas->id];
 
-    expect($this->refusal(fn () => $this->askOutside($this->command(), AssignOwner::class, $input, EntryPoint::Command, 'Invented'))->refusal)->toBe(InstallationRefusal::OTHER_ACCOUNT)
+    expect($this->refusal(fn () => $this->askOutside($this->command(), AssignOwner::class, $input, EntryPoint::Command, 'Invented'))->refusal)->toBe(InstallationRefusal::OTHER_USER)
         ->and($this->storedRole($this->bram))->toBe('bookkeeper')->and($this->storedRole($this->cas))->toBe('preparer');
 });
 

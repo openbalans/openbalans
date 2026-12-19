@@ -49,7 +49,8 @@ begin
             raise exception 'LED-8: a closed period keeps its closing moment until it is reopened';
         end if;
 
-        if (new.administration_id, new.starts_on, new.ends_on) is not distinct from (old.administration_id, old.starts_on, old.ends_on) then
+        if (new.administration_id, new.fiscal_year_id, new.number, new.starts_on, new.ends_on)
+            is not distinct from (old.administration_id, old.fiscal_year_id, old.number, old.starts_on, old.ends_on) then
             return new;
         end if;
     end if;
@@ -60,7 +61,7 @@ begin
 
     if tg_op <> 'INSERT' then
         if old.closed_at is not null or exists (select 1 from public.journal_entries where period_id = old.id) then
-            raise exception 'LED-8: a closed period, or one with entries, keeps its dates and administration and cannot be deleted';
+            raise exception 'LED-8: a closed period, or one with entries, keeps its dates, number, fiscal year and administration and cannot be deleted';
         end if;
 
         if tg_op = 'DELETE' then

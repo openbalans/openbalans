@@ -35,8 +35,7 @@ final readonly class ActionLog
         $this->write($call, 'succeeded', [
             'subject_type' => $type,
             'subject_id' => $id,
-            'changes' => $changes->values() ?: null,
-            'reason' => $reason,
+            ...BankAccountMask::in(['changes' => $changes->values() ?: null, 'reason' => $reason]),
         ]);
     }
 

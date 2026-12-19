@@ -7,7 +7,7 @@ namespace Openbalans\Contracts\Actions;
 use InvalidArgumentException;
 use LogicException;
 
-/** What an action tells the log (AUD-1). Nothing else is logged, so leave out secrets and shorten personal data (SEC-12). */
+/** What an action tells the log (AUD-1). Nothing else is logged, so leave out secrets and shorten personal data, also bank account numbers (SEC-12). */
 final class Changes
 {
     private ?string $type = null;

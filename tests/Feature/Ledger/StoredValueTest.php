@@ -13,7 +13,7 @@ pest()->use(RefreshesLedger::class);
 $notNull = '(?i)not null|be null|null value|value null|identity|datatype mismatch|LED-|DATA-1';
 
 $columns = [
-    ['periods', 'id'], ['periods', 'administration_id'], ['periods', 'starts_on'], ['periods', 'ends_on'],
+    ['periods', 'id'], ['periods', 'administration_id'], ['periods', 'fiscal_year_id'], ['periods', 'number'], ['periods', 'starts_on'], ['periods', 'ends_on'],
     ['journal_entries', 'id'], ['journal_entries', 'administration_id'], ['journal_entries', 'period_id'],
     ['journal_entries', 'entry_date'], ['journal_entries', 'status'],
     ['journal_lines', 'id'], ['journal_lines', 'administration_id'], ['journal_lines', 'journal_entry_id'],
@@ -57,7 +57,7 @@ it('refuses a new row with an empty column (LED-2, LED-3, LED-8)', function (str
     $entry = LedgerRows::draft(LedgerRows::period());
     $administration = LedgerRows::administration();
     $rows = [
-        'periods' => ['administration_id' => $administration, 'starts_on' => '2026-02-01', 'ends_on' => '2026-02-28'],
+        'periods' => ['administration_id' => $administration, 'fiscal_year_id' => LedgerRows::fiscalYear(), 'number' => 2, 'starts_on' => '2026-02-01', 'ends_on' => '2026-02-28'],
         'journal_entries' => ['administration_id' => $administration, 'period_id' => DB::table('periods')->value('id'), 'entry_date' => '2026-01-15', 'description' => 'x', 'status' => 'draft'],
         'journal_lines' => LedgerRows::line($entry),
     ];

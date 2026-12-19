@@ -19,18 +19,24 @@ it('keeps a period with entries in place (LED-8)', function (Closure $attempt, a
     'delete' => [fn (Builder $period): int => $period->delete(), ['sqlsrv' => 'REFERENCE constraint']],
     'start' => [fn (Builder $period): int => $period->update(['starts_on' => '2026-01-02'])],
     'end' => [fn (Builder $period): int => $period->update(['ends_on' => '2026-01-30'])],
-    'administration' => [fn (Builder $period): int => $period->update(['administration_id' => LedgerRows::administration(2)]), ['sqlsrv' => 'REFERENCE constraint']],
+    'fiscal year' => [fn (Builder $period): int => $period->update(['fiscal_year_id' => LedgerRows::otherFiscalYear()])],
+    'number' => [fn (Builder $period): int => $period->update(['number' => 31_000])],
+    'only the administration' => [fn (Builder $period): int => $period->update(['administration_id' => LedgerRows::administration(2)]), ['sqlsrv' => 'constraint']],
+    'administration' => [fn (Builder $period): int => $period->update(['administration_id' => LedgerRows::administration(2), 'fiscal_year_id' => LedgerRows::fiscalYear(LedgerRows::administration(2))]), ['sqlsrv' => 'REFERENCE constraint']],
 ]);
 
-it('keeps a closed period in place, also without entries (LED-8)', function (Closure $attempt): void {
+it('keeps a closed period in place, also without entries (LED-8)', function (Closure $attempt, array $reasons = []): void {
     $period = LedgerRows::period(['closed_at' => '2026-02-01 12:00:00']);
 
-    LedgerRows::assertRefused(fn () => $attempt(DB::table('periods')->where('id', $period)), 'LED-8:');
+    LedgerRows::assertRefused(fn () => $attempt(DB::table('periods')->where('id', $period)), 'LED-8:', $reasons);
 })->with([
     'delete' => [fn (Builder $period): int => $period->delete()],
     'start' => [fn (Builder $period): int => $period->update(['starts_on' => '2026-01-02'])],
     'end' => [fn (Builder $period): int => $period->update(['ends_on' => '2026-01-30'])],
-    'administration' => [fn (Builder $period): int => $period->update(['administration_id' => LedgerRows::administration(2)])],
+    'fiscal year' => [fn (Builder $period): int => $period->update(['fiscal_year_id' => LedgerRows::otherFiscalYear()])],
+    'number' => [fn (Builder $period): int => $period->update(['number' => 31_000])],
+    'only the administration' => [fn (Builder $period): int => $period->update(['administration_id' => LedgerRows::administration(2)]), ['sqlsrv' => 'constraint']],
+    'administration' => [fn (Builder $period): int => $period->update(['administration_id' => LedgerRows::administration(2), 'fiscal_year_id' => LedgerRows::fiscalYear(LedgerRows::administration(2))])],
     'reopen and change together' => [fn (Builder $period): int => $period->update(['closed_at' => null, 'ends_on' => '2026-01-30'])],
 ]);
 
@@ -91,9 +97,9 @@ it('refuses periods that overlap (LED-8)', function (string $start, string $end)
 ]);
 
 it('refuses overlap within one statement (LED-8)', function (): void {
-    $row = ['administration_id' => LedgerRows::administration(), 'starts_on' => '2026-01-01', 'ends_on' => '2026-01-31'];
+    $row = ['administration_id' => LedgerRows::administration(), 'fiscal_year_id' => LedgerRows::fiscalYear(), 'number' => 1, 'starts_on' => '2026-01-01', 'ends_on' => '2026-01-31'];
 
-    LedgerRows::assertRefused(fn () => DB::table('periods')->insert([$row, [...$row, 'starts_on' => '2026-01-31']]), 'LED-8:');
+    LedgerRows::assertRefused(fn () => DB::table('periods')->insert([$row, [...$row, 'number' => 2, 'starts_on' => '2026-01-31']]), 'LED-8:');
 });
 
 it('accepts periods that touch, and the same dates in another administration (LED-8)', function (): void {
@@ -103,7 +109,7 @@ it('accepts periods that touch, and the same dates in another administration (LE
     LedgerRows::period(['administration_id' => $administration]);
 
     LedgerRows::assertRefused(fn () => DB::table('periods')->where('administration_id', $administration)
-        ->update(['administration_id' => LedgerRows::administration()]), 'LED-8:');
+        ->update(['administration_id' => LedgerRows::administration(), 'fiscal_year_id' => LedgerRows::fiscalYear()]), 'LED-8:');
     expect(DB::table('periods')->count())->toBe(3);
 });
 
@@ -114,5 +120,5 @@ it('refuses a period that ends before it starts (LED-8)', function (): void {
 });
 
 it('belongs to an existing administration (DATA-1)', function (): void {
-    LedgerRows::assertRefused(fn (): int => LedgerRows::period(['administration_id' => 999999]), 'DATA-1:', ['sqlsrv' => 'FOREIGN KEY constraint']);
+    LedgerRows::assertRefused(fn (): int => LedgerRows::period(['administration_id' => 999999, 'fiscal_year_id' => 999999]), 'DATA-1:', ['sqlsrv' => 'FOREIGN KEY constraint']);
 });

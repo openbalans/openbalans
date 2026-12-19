@@ -43,10 +43,10 @@ final readonly class Invitations
     }
 
     /** @param  list<string>  $rights  values of InstallationRight */
-    public function forAccount(#[SensitiveParameter] string $email, array $rights): InvitationOutput
+    public function forUser(#[SensitiveParameter] string $email, array $rights): InvitationOutput
     {
         return $this->make($rights === [] ? Date::now()->toImmutable()->addDays(7) : Date::now()->toImmutable()->addDay(), [
-            'purpose' => InvitationPurpose::Account, 'installation_rights' => $rights, 'email' => $this->address($email, 'email'),
+            'purpose' => InvitationPurpose::User, 'installation_rights' => $rights, 'email' => $this->address($email, 'email'),
         ]);
     }
 
@@ -71,9 +71,9 @@ final readonly class Invitations
         return $this->withdrawOne($invitation, ['administration_id' => $administration]);
     }
 
-    public function withdrawForAccount(int $invitation): Invitation
+    public function withdrawForUser(int $invitation): Invitation
     {
-        return $this->withdrawOne($invitation, ['purpose' => InvitationPurpose::Account]);
+        return $this->withdrawOne($invitation, ['purpose' => InvitationPurpose::User]);
     }
 
     public function withdrawForFirstOwner(int $invitation, int $invitedBy): Invitation
@@ -91,7 +91,7 @@ final readonly class Invitations
     {
         $purpose = match ($right) {
             InstallationRight::CreateAdministrations => InvitationPurpose::FirstOwner,
-            InstallationRight::ManageInstallation => InvitationPurpose::Account,
+            InstallationRight::ManageInstallation => InvitationPurpose::User,
         };
         $this->withdrawOpen(['purpose' => $purpose, 'invited_by' => $user], $changes);
     }

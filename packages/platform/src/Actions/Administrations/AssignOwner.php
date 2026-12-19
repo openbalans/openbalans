@@ -34,7 +34,7 @@ final readonly class AssignOwner implements Action
         $changes->of('administration', $administration->id);
 
         if ($user->id !== $input->user) {
-            throw new Refused(InstallationRefusal::OTHER_ACCOUNT);
+            throw new Refused(InstallationRefusal::OTHER_USER);
         }
 
         $this->access->lock($administration->id, $user->id);

@@ -6,8 +6,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Openbalans\Contracts\Actions\InstallationRight;
 use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Platform\Actions\Accounts\InviteAccount;
-use Openbalans\Platform\Actions\Accounts\WithdrawAccountInvitation;
 use Openbalans\Platform\Actions\Administrations\CreateForOwner;
 use Openbalans\Platform\Actions\Administrations\InviteOwner;
 use Openbalans\Platform\Actions\Administrations\WithdrawOwnerInvitation;
@@ -21,6 +19,8 @@ use Openbalans\Platform\Actions\Members\Role;
 use Openbalans\Platform\Actions\Members\WithdrawInvitation;
 use Openbalans\Platform\Actions\Requester;
 use Openbalans\Platform\Actions\RequesterKind;
+use Openbalans\Platform\Actions\Users\InviteUser;
+use Openbalans\Platform\Actions\Users\WithdrawUserInvitation;
 use Openbalans\Platform\Administrations\CurrentAdministration;
 use Openbalans\Platform\Models\Administration;
 use Openbalans\Platform\Models\GrantedRight;
@@ -40,12 +40,12 @@ it('behaves the same through every entry point (ARC-2)', function (): void {
     $anna = new Requester(RequesterKind::User, (string) $this->anna->id);
     $generated = ['invitation', 'token'];
     $invitation = $this->ask($this->anna, InviteMember::class, ['email' => 'frits@example.org', 'role' => 'viewer'])->invitation;
-    $account = $this->askOutside($this->eva, InviteAccount::class, ['email' => 'frits@example.org'])->invitation;
+    $account = $this->askOutside($this->eva, InviteUser::class, ['email' => 'frits@example.org'])->invitation;
     $cafe = $this->askOutside($this->eva, CreateForOwner::class, ['name' => 'Cafe C', 'ownerEmail' => 'frits@example.org']);
-    SameEverywhere::prove(InviteAccount::class, ['email' => 'frits@example.org'], new InvitationOutput(0, '', '2026-12-26T12:00:00Z'), generated: $generated, requester: new Requester(RequesterKind::User, (string) $this->eva->id));
+    SameEverywhere::prove(InviteUser::class, ['email' => 'frits@example.org'], new InvitationOutput(0, '', '2026-12-26T12:00:00Z'), generated: $generated, requester: new Requester(RequesterKind::User, (string) $this->eva->id));
 
     $eva = new Requester(RequesterKind::User, (string) $this->eva->id);
-    SameEverywhere::prove(WithdrawAccountInvitation::class, ['invitation' => $account], new WithdrawnInvitation($account), requester: $eva);
+    SameEverywhere::prove(WithdrawUserInvitation::class, ['invitation' => $account], new WithdrawnInvitation($account), requester: $eva);
     SameEverywhere::prove(WithdrawOwnerInvitation::class, ['invitation' => $cafe->invitation], new WithdrawnInvitation($cafe->invitation), requester: $eva);
     SameEverywhere::prove(InviteOwner::class, ['administration' => $cafe->administration, 'email' => 'greet@example.org'], new InvitationOutput(0, '', '2026-12-20T12:00:00Z'), generated: $generated, requester: $eva);
 
@@ -87,15 +87,16 @@ it('keeps a link shorter when it gives more', function (string $action, array $i
 })->with([
     'bookkeeper' => [InviteMember::class, ['role' => 'bookkeeper'], '2026-12-26T12:00:00Z'],
     'owner' => [InviteMember::class, ['role' => 'owner'], '2026-12-20T12:00:00Z'],
-    'account' => [InviteAccount::class, [], '2026-12-26T12:00:00Z'],
-    'account with a right' => [InviteAccount::class, ['createAdministrations' => true], '2026-12-20T12:00:00Z'],
+    'account' => [InviteUser::class, [], '2026-12-26T12:00:00Z'],
+    'account with a right' => [InviteUser::class, ['createAdministrations' => true], '2026-12-20T12:00:00Z'],
 ]);
 
 it('invites an account with rights, and logs which ones', function (): void {
-    $output = $this->askOutside($this->eva, InviteAccount::class, ['email' => 'frits@example.org', 'manageInstallation' => true]);
+    $output = $this->askOutside($this->eva, InviteUser::class, ['email' => 'frits@example.org', 'manageInstallation' => true]);
     $row = $this->securityLog()->sole();
 
     expect(json_decode((string) ($this->stored)($output->invitation)['installation_rights'], true))->toBe(['manage_installation'])
+        ->and(($this->stored)($output->invitation)['purpose'])->toBe('user')
         ->and(json_decode((string) $row->changes, true))->toBe([
             'create_administrations' => ['old' => null, 'new' => false], 'manage_installation' => ['old' => null, 'new' => true], 'expires_at' => ['old' => null, 'new' => '2026-12-20T12:00:00Z'],
         ])
@@ -113,7 +114,7 @@ it('gives the same answer for an address with and without an account', function 
 
     // Eva has an account, Bram is a member already, and nobody knows Frits.
     expect($answer('eva@example.org'))->toBe($answer('frits@example.org'))->toBe($answer('bram@example.org'));
-})->with(['member' => [InviteMember::class, ['role' => 'viewer']], 'account' => [InviteAccount::class, []]]);
+})->with(['member' => [InviteMember::class, ['role' => 'viewer']], 'account' => [InviteUser::class, []]]);
 
 it('refuses an address that is none, without repeating it (SEC-12)', function (): void {
     $refused = $this->refusal(fn () => $this->ask($this->anna, InviteMember::class, ['email' => 'nobody', 'role' => 'viewer']));
@@ -141,7 +142,7 @@ it('withdraws an invitation once', function (): void {
 it('cannot see or withdraw an invitation of another administration (DATA-1)', function (): void {
     $this->enroll($this->b, $this->bram, Role::Owner);
     $id = $this->ask($this->anna, InviteMember::class, ['email' => 'frits@example.org', 'role' => 'viewer'])->invitation;
-    $account = $this->askOutside($this->eva, InviteAccount::class, ['email' => 'frits@example.org'])->invitation;
+    $account = $this->askOutside($this->eva, InviteUser::class, ['email' => 'frits@example.org'])->invitation;
     $answer = function (int $invitation): array {
         $refused = $this->refusal(fn () => $this->ask($this->bram, WithdrawInvitation::class, ['invitation' => $invitation], administration: $this->b->id));
 
@@ -154,8 +155,8 @@ it('cannot see or withdraw an invitation of another administration (DATA-1)', fu
 });
 
 it('withdraws an invitation for an account, and nothing else', function (): void {
-    $id = $this->askOutside($this->eva, InviteAccount::class, ['email' => 'frits@example.org'])->invitation;
-    $withdraw = fn (int $invitation) => $this->askOutside($this->eva, WithdrawAccountInvitation::class, ['invitation' => $invitation]);
+    $id = $this->askOutside($this->eva, InviteUser::class, ['email' => 'frits@example.org'])->invitation;
+    $withdraw = fn (int $invitation) => $this->askOutside($this->eva, WithdrawUserInvitation::class, ['invitation' => $invitation]);
     $member = $this->ask($this->anna, InviteMember::class, ['email' => 'frits@example.org', 'role' => 'viewer'])->invitation;
     $owner = $this->askOutside($this->eva, CreateForOwner::class, ['name' => 'Cafe C', 'ownerEmail' => 'frits@example.org'])->invitation;
     $withdraw($id);
@@ -167,7 +168,7 @@ it('withdraws an invitation for an account, and nothing else', function (): void
     }
 
     expect(($this->stored)($member)['revoked_at'])->toBeNull()->and(($this->stored)($owner)['revoked_at'])->toBeNull()
-        ->and($this->refusal(fn () => $this->askOutside($this->anna, WithdrawAccountInvitation::class, ['invitation' => $id]))->refusal)->toBe(Refused::FORBIDDEN);
+        ->and($this->refusal(fn () => $this->askOutside($this->anna, WithdrawUserInvitation::class, ['invitation' => $id]))->refusal)->toBe(Refused::FORBIDDEN);
 });
 
 it('lets only the maker withdraw the invitation of the first owner, and make a new one', function (): void {

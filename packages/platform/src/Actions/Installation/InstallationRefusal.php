@@ -8,7 +8,7 @@ namespace Openbalans\Platform\Actions\Installation;
 final class InstallationRefusal
 {
     /** The address belongs to somebody else than the person who was confirmed. */
-    public const string OTHER_ACCOUNT = 'other_account';
+    public const string OTHER_USER = 'other_user';
 
     public const string HAS_ADMINISTRATOR = 'has_administrator';
 

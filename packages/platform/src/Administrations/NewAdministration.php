@@ -27,9 +27,16 @@ final readonly class NewAdministration
     private function currency(string $code): string
     {
         try {
-            return Currency::of($code)->code;
+            $currency = Currency::of($code)->code;
         } catch (InvalidArgumentException) {
             throw new Refused(Refused::INVALID_INPUT, ['currency' => 'invalid']);
         }
+
+        // The ledger takes no other base currency (ADR-0008), so the administration could never be used.
+        if ($currency !== 'EUR') {
+            throw new Refused(Refused::INVALID_INPUT, ['currency' => 'not_supported']);
+        }
+
+        return $currency;
     }
 }

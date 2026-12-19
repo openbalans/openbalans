@@ -6,14 +6,14 @@ use Illuminate\Support\Facades\DB;
 use Openbalans\Contracts\Actions\Changes;
 use Openbalans\Contracts\Actions\InstallationRight;
 use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Platform\Actions\Accounts\GrantRight;
-use Openbalans\Platform\Actions\Accounts\RevokeRight;
-use Openbalans\Platform\Actions\Accounts\RightOutput;
 use Openbalans\Platform\Actions\EntryPoint;
 use Openbalans\Platform\Actions\Installation\InstallationRefusal;
 use Openbalans\Platform\Actions\Probes\InstallationProbe;
 use Openbalans\Platform\Actions\Requester;
 use Openbalans\Platform\Actions\RequesterKind;
+use Openbalans\Platform\Actions\Users\GrantRight;
+use Openbalans\Platform\Actions\Users\RevokeRight;
+use Openbalans\Platform\Actions\Users\RightOutput;
 use Openbalans\Platform\Installation\InstallationRights;
 use Openbalans\Platform\Runner\FreshSignIn;
 use Openbalans\Platform\Runner\NoFreshSignIn;
@@ -46,9 +46,9 @@ it('grants a right once, with who granted it, and revokes it (AUD-1)', function 
     $this->askOutside($this->eva, RevokeRight::class, $input);
     expect(($this->rightsOf)($this->bram->id))->toBe([])
         ->and($this->securityLog()->map(fn (stdClass $row): array => [$row->action, $row->subject_type, $row->subject_id, json_decode((string) $row->changes, true)['create_administrations']])->all())->toBe([
-            ['accounts.grant_right', 'user', (string) $this->bram->id, ['old' => false, 'new' => true]],
-            ['accounts.grant_right', 'user', (string) $this->bram->id, ['old' => true, 'new' => true]],
-            ['accounts.revoke_right', 'user', (string) $this->bram->id, ['old' => true, 'new' => false]],
+            ['users.grant_right', 'user', (string) $this->bram->id, ['old' => false, 'new' => true]],
+            ['users.grant_right', 'user', (string) $this->bram->id, ['old' => true, 'new' => true]],
+            ['users.revoke_right', 'user', (string) $this->bram->id, ['old' => true, 'new' => false]],
         ]);
 });
 

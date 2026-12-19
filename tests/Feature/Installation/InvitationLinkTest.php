@@ -5,9 +5,6 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Openbalans\Contracts\Actions\InstallationRight;
 use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Platform\Actions\Accounts\GrantRight;
-use Openbalans\Platform\Actions\Accounts\InviteAccount;
-use Openbalans\Platform\Actions\Accounts\RevokeRight;
 use Openbalans\Platform\Actions\Administrations\AssignOwner;
 use Openbalans\Platform\Actions\Administrations\CreateForOwner;
 use Openbalans\Platform\Actions\Administrations\InviteOwner;
@@ -22,6 +19,9 @@ use Openbalans\Platform\Actions\Members\Role;
 use Openbalans\Platform\Actions\Members\WithdrawInvitation;
 use Openbalans\Platform\Actions\Probes\GuestProbe;
 use Openbalans\Platform\Actions\Probes\UseLink;
+use Openbalans\Platform\Actions\Users\GrantRight;
+use Openbalans\Platform\Actions\Users\InviteUser;
+use Openbalans\Platform\Actions\Users\RevokeRight;
 use Openbalans\Platform\Invitations\InvitationLinks;
 use Openbalans\Platform\Invitations\Invitations;
 use Openbalans\Platform\Models\Administration;
@@ -91,7 +91,7 @@ it('looks without locks, and locks nothing for a link that does not exist', func
         return collect(DB::getQueryLog())->pluck('query')->filter(fn (string $query): bool => preg_match('/for (no key )?update|updlock|administrations["`\\]]/', $query) === 1)->count();
     };
     $member = ($this->invite)()->token;
-    $account = $this->askOutside($this->eva, InviteAccount::class, ['email' => 'frits@example.org'])->token;
+    $account = $this->askOutside($this->eva, InviteUser::class, ['email' => 'frits@example.org'])->token;
 
     expect($locks(fn () => app(InvitationLinks::class)->open($member)))->toBe(0)
         ->and($locks(fn () => app(InvitationLinks::class)->open($account)))->toBe(0)
@@ -160,7 +160,7 @@ it('refuses as long as the inviter is suspended', function (): void {
 
 it('withdraws for good what somebody invited with a right, when that is revoked', function (string $right): void {
     $this->give($this->bram, InstallationRight::ManageInstallation);
-    $account = $this->askOutside($this->eva, InviteAccount::class, ['email' => 'frits@example.org'])->token;
+    $account = $this->askOutside($this->eva, InviteUser::class, ['email' => 'frits@example.org'])->token;
     $owner = $this->askOutside($this->eva, CreateForOwner::class, ['name' => 'Cafe C', 'ownerEmail' => 'frits@example.org'])->token;
     [$lost, $kept] = $right === 'manage_installation' ? [$account, $owner] : [$owner, $account];
 
@@ -177,7 +177,7 @@ it('refuses as soon as the inviter has no right, withdrawn or not (SEC-5)', func
 
     expect(($this->isRefused)($token))->toBeTrue()->and(DB::table('invitations')->value('revoked_at'))->toBeNull();
 })->with([
-    'account' => ['manage_installation', InviteAccount::class, ['email' => 'frits@example.org']],
+    'account' => ['manage_installation', InviteUser::class, ['email' => 'frits@example.org']],
     'first owner' => ['create_administrations', CreateForOwner::class, ['name' => 'Cafe C', 'ownerEmail' => 'frits@example.org']],
 ]);
 

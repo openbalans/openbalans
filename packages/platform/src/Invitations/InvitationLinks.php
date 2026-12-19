@@ -34,7 +34,7 @@ final readonly class InvitationLinks
         $isGiven = $invitation->isOpen() && match ($invitation->purpose) {
             InvitationPurpose::FirstOwner => $this->hadNoMember(Administration::query()->find($administration)) && $this->mayInvite($invitation, false),
             InvitationPurpose::Member => $this->isOwner($this->access->find($administration, (int) $invitation->invited_by)),
-            InvitationPurpose::Install, InvitationPurpose::Account => $this->mayInvite($invitation, false),
+            InvitationPurpose::Install, InvitationPurpose::User => $this->mayInvite($invitation, false),
         };
 
         return $isGiven ? $invitation : throw new Refused(self::INVALID_LINK);
@@ -89,7 +89,7 @@ final readonly class InvitationLinks
 
         return match ($invitation->purpose) {
             InvitationPurpose::Install => ! $this->rights->hasAdministrator(isFinal: $isFinal),
-            InvitationPurpose::Account => $this->rights->holds($inviter, InstallationRight::ManageInstallation, $isFinal),
+            InvitationPurpose::User => $this->rights->holds($inviter, InstallationRight::ManageInstallation, $isFinal),
             InvitationPurpose::FirstOwner => $this->rights->holds($inviter, InstallationRight::CreateAdministrations, $isFinal),
             InvitationPurpose::Member => false,
         };
