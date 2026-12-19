@@ -8,10 +8,11 @@ SEC-6 asks for a content security policy without `unsafe-inline` and `unsafe-eva
 
 ## Decision
 
-- `SecurityHeaders` in `platform` gives every response that passes the middleware the policy, next to any policy it already has. A prerendered maintenance page, fatal PHP errors and files from the web server do not get it. It starts at `default-src 'none'`; scripts and styles need a nonce that is new per request.
+- `SecurityHeaders` in `platform` gives every response that passes the middleware the policy, next to any policy it already has. A prerendered maintenance page, fatal PHP errors, the error for an invalid `HSTS_MAX_AGE` and files from the web server do not get it. It starts at `default-src 'none'`; scripts and styles need a nonce that is new per request.
 - A policy does not stop injected `hx-*` attributes. `hx-csp`, part of the htmx package, and our `htmx-security.js` ignore them on every element without `hx-nonce="{{ Vite::cspNonce() }}"`, and never run code in attributes. If the protection cannot start, htmx does nothing.
 - Every write on the `web` group needs the CSRF token, also from our own origin. The token is never in the HTML of a form, because an injected form around ours would take it over. The script adds it at submit, only to a form with the nonce.
 - Of the responses with status 400 or higher only 422 is swapped, so typed input stays.
+- `Strict-Transport-Security` lasts one year, or `HSTS_MAX_AGE`. It leaves out `includeSubDomains`, because other subdomains are up to whoever hosts this. Behind a proxy that ends TLS it is missing until that proxy is trusted; a setting for that comes with hosting.
 - A custom element wraps a normal field and adds behaviour only. `<ob-amount-input>` submits Dutch notation as a plain decimal, as text; `DutchAmount` reads both on the server. Both stay, but a screen may use them only with an approved design (DS-0, DS-8).
 
 | Package | Why | Maintainer | Alternative |

@@ -11,6 +11,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
+use function Pest\Laravel\withoutExceptionHandling;
 
 /** @param TestResponse<Response> $response */
 function nonceOf(TestResponse $response): string
@@ -103,6 +104,31 @@ it('adds to a policy that the response already has (SEC-6)', function (): void {
         ->and($policies[0])->toBe('sandbox')
         ->and($policies[1])->toStartWith("default-src 'none'; script-src 'nonce-");
 });
+
+it('asks for HTTPS only on an HTTPS request', function (): void {
+    config(['app.hsts_max_age' => '31536000']);
+
+    get('https://localhost/up')->assertHeader('Strict-Transport-Security', 'max-age=31536000');
+    get('http://localhost/up')->assertHeaderMissing('Strict-Transport-Security');
+});
+
+it('sends the configured maximum age, and zero to withdraw it', function (int|string $seconds): void {
+    config(['app.hsts_max_age' => $seconds]);
+
+    get('https://localhost/up')->assertHeader('Strict-Transport-Security', "max-age={$seconds}");
+})->with([300, 0, '300', '0']);
+
+it('refuses an invalid maximum age before the request does anything', function (mixed $value): void {
+    $handled = false;
+    Route::get('/handled', function () use (&$handled): void {
+        $handled = true;
+    });
+    config(['app.hsts_max_age' => $value]);
+    withoutExceptionHandling();
+
+    expect(fn (): TestResponse => get('http://localhost/handled'))->toThrow(InvalidArgumentException::class, 'HSTS_MAX_AGE')
+        ->and($handled)->toBeFalse();
+})->with(['1 year', '-1', '1.5', '', true, false, null]);
 
 it('shows error pages in the language of the page', function (string $locale, string $text): void {
     app()->setLocale($locale);
