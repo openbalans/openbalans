@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Openbalans\Platform\Queue;
+
+use Closure;
+use Illuminate\Contracts\Queue\Job;
+use Openbalans\Platform\Administrations\CurrentAdministration;
+use Openbalans\Platform\Trace;
+use WeakMap;
+
+/** Carries the administration, requester and correlation id from the dispatcher to the job (DATA-2, QUE-2). */
+final class JobContext
+{
+    private const string KEY = 'openbalans';
+
+    /** @var WeakMap<Job, array{?int, ?string, ?string}> */
+    private WeakMap $previous;
+
+    public function __construct(private readonly CurrentAdministration $administration, private readonly Trace $trace)
+    {
+        $this->previous = new WeakMap;
+    }
+
+    /** @return array<string, array<string, int|string|null>> */
+    public function payload(): array
+    {
+        return [self::KEY => [
+            'administration' => $this->administration->find(),
+            'requester' => $this->trace->requester(),
+            'correlation' => $this->trace->correlationId(),
+        ]];
+    }
+
+    public function capture(): string
+    {
+        return json_encode($this->payload(), JSON_THROW_ON_ERROR);
+    }
+
+    public function enter(Job $job): void
+    {
+        $this->previous[$job] = $this->snapshot();
+        $this->restore($job->getRawBody());
+    }
+
+    /** A synchronous job gives its caller the previous context back; a worker had none. */
+    public function leave(Job $job): void
+    {
+        $this->apply(...$this->previous[$job] ?? [null, null, null]);
+    }
+
+    /**
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function during(string $payload, Closure $callback): mixed
+    {
+        $previous = $this->snapshot();
+        $this->restore($payload);
+
+        try {
+            return $callback();
+        } finally {
+            $this->apply(...$previous);
+        }
+    }
+
+    /** @return array{?int, ?string, ?string} */
+    private function snapshot(): array
+    {
+        return [$this->administration->find(), ...$this->trace->snapshot()];
+    }
+
+    private function restore(string $payload): void
+    {
+        $payload = json_decode($payload, true);
+        $context = is_array($payload) && is_array($payload[self::KEY] ?? null) ? $payload[self::KEY] : [];
+        $administration = $context['administration'] ?? null;
+        $requester = $context['requester'] ?? null;
+        $correlation = $context['correlation'] ?? null;
+
+        $this->apply(
+            is_int($administration) ? $administration : null,
+            is_string($requester) ? $requester : null,
+            is_string($correlation) ? $correlation : null,
+        );
+    }
+
+    private function apply(?int $administration, ?string $requester, ?string $correlation): void
+    {
+        $this->administration->set($administration);
+        $this->trace->set($requester, $correlation);
+    }
+}

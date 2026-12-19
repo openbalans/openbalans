@@ -57,4 +57,18 @@ final class Models
             fn (string $model): bool => ! new ReflectionClass($model)->isAbstract() && ! (new $model)->hasGlobalScope($scope),
         ));
     }
+
+    /**
+     * @param  class-string  $trait
+     * @param  list<class-string<Model>>  $models
+     * @param  list<class-string<Model>>  $exempt
+     * @return list<class-string<Model>>
+     */
+    public static function withoutTrait(string $trait, array $models, array $exempt = []): array
+    {
+        return array_values(array_filter(
+            array_diff($models, $exempt),
+            fn (string $model): bool => ! in_array($trait, class_uses_recursive($model), true),
+        ));
+    }
 }

@@ -6,11 +6,10 @@ use Illuminate\Support\Collection;
 use Openbalans\Contracts\ContractsServiceProvider;
 use Pest\Arch\Contracts\ArchExpectation;
 use PHPUnit\Framework\ExpectationFailedException;
-use Symfony\Component\Finder\Finder;
+use Tests\Support\SourceCode;
 
-// Reads the source instead of using arch(), which skips files without a class, such as routes.
-$violations = function (string $code): array {
-    $class = <<<'REGEX'
+$wayAround = new SourceCode(
+    name: <<<'REGEX'
         ~^\\?Openbalans$
         |^\\?Openbalans\\(Ledger|Platform)(?!\\Actions(\\|$))
         |(^|\\)(DB|Database|Eloquent)(\\|$)
@@ -18,47 +17,19 @@ $violations = function (string $code): array {
         |^\\?(PDO$|Pdo\\)
         |(^|Rules\\)(Exists|Unique)$
         |^(withoutGlobalScope|newQueryWithoutScope)~x
-        REGEX;
-    $text = '~^db(\.[\w.]+)?$|(^|\|)(exists|unique):~';
-    $found = [];
-    $before = '';
+        REGEX,
+    text: '~^db(\.[\w.]+)?$|(^|\|)(exists|unique):~',
+    code: '~Rule::(exists|unique)$~',
+);
 
-    foreach (PhpToken::tokenize($code) as $token) {
-        if ($token->isIgnorable()) {
-            continue;
-        }
-
-        $isText = $token->is([T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE]);
-        $value = $isText ? str_replace('\\\\', '\\', trim($token->text, '\'"')) : $token->text;
-        $isClass = $isText ? str_contains($value, '\\') : $token->is([T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NAME_RELATIVE]);
-
-        if (($isClass && preg_match($class, $value) === 1)
-            || ($isText && preg_match($text, $value) === 1)
-            || preg_match('~Rule::(exists|unique)$~', $before.$value) === 1) {
-            $found[] = "{$token->line} {$token->text}";
-        }
-
-        $before = substr($before.$value, -20);
-    }
-
-    return $found;
-};
-
-it('lets api and mcp reach the core through actions only (ARC-2)', function () use ($violations): void {
+it('lets api and mcp reach the core through actions only (ARC-2)', function () use ($wayAround): void {
     $packages = dirname(__DIR__, 2).'/packages';
-    $found = [];
 
-    foreach (Finder::create()->files()->name('*.php')->in([$packages.'/api', $packages.'/mcp'])->exclude('vendor') as $file) {
-        foreach ($violations($file->getContents()) as $violation) {
-            $found[] = "{$file->getPathname()}:{$violation}";
-        }
-    }
-
-    expect($found)->toBe([]);
+    expect($wayAround->in([$packages.'/api', $packages.'/mcp']))->toBe([]);
 });
 
-it('reports a way around the actions (ARC-2)', function (string $code) use ($violations): void {
-    expect($violations("<?php {$code}"))->not->toBe([]);
+it('reports a way around the actions (ARC-2)', function (string $code) use ($wayAround): void {
+    expect($wayAround->violations("<?php {$code}"))->not->toBe([]);
 })->with([
     'ledger model' => 'use Openbalans\Ledger\Models\Entry;',
     'platform model, inline' => '\Openbalans\Platform\Models\User::find(1);',
@@ -101,8 +72,8 @@ it('reports a way around the actions (ARC-2)', function (string $code) use ($vio
     'query without scopes' => '$model->newQueryWithoutScopes();',
 ]);
 
-it('accepts actions and unrelated code (ARC-2)', function (string $code) use ($violations): void {
-    expect($violations("<?php {$code}"))->toBe([]);
+it('accepts actions and unrelated code (ARC-2)', function (string $code) use ($wayAround): void {
+    expect($wayAround->violations("<?php {$code}"))->toBe([]);
 })->with([
     'ledger action' => 'use Openbalans\Ledger\Actions\PostEntry;',
     'actions namespace' => 'use Openbalans\Platform\Actions;',

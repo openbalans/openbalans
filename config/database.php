@@ -43,7 +43,8 @@ return [
             'busy_timeout' => null,
             'journal_mode' => null,
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // A second writer waits for the first, instead of failing halfway.
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [

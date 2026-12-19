@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use Openbalans\Platform\Administrations\BelongsToAdministration;
+use Openbalans\Platform\Administrations\UsesSingleTable;
+use Openbalans\Platform\Models\Administration;
 use Tests\Fixtures\MisplacedModel;
 use Tests\Fixtures\Models\ForgottenModel;
+use Tests\Fixtures\Models\HasOwner;
 use Tests\Fixtures\Models\OverriddenModel;
 use Tests\Fixtures\Models\ScopedModel;
 use Tests\Fixtures\Models\SoftDeletedModel;
@@ -11,6 +15,9 @@ use Tests\Support\Models;
 
 $root = dirname(__DIR__, 2);
 $packageModels = fn (): array => Models::in((array) glob($root.'/packages/*/src', GLOB_ONLYDIR));
+
+// Models without administration data.
+$exempt = [Administration::class];
 
 it('finds every model in a directory', function (): void {
     expect(Models::in([__DIR__.'/../Fixtures']))->toEqualCanonicalizing([
@@ -30,8 +37,17 @@ it('reports a model outside the Models namespace (ARC-2)', function (): void {
     expect(Models::misplaced([MisplacedModel::class, ScopedModel::class]))->toBe([MisplacedModel::class]);
 });
 
-it('scopes every model to its administration unless it is exempt (DATA-1)', function () use ($packageModels): void {
-    expect(Models::withoutScope('administration', $packageModels(), exempt: []))->toBe([]);
+it('scopes every model to its administration unless it is exempt (DATA-1)', function () use ($packageModels, $exempt): void {
+    expect(Models::withoutScope('administration', $packageModels(), exempt: $exempt))->toBe([]);
+});
+
+it('limits every query of those models, also without the scope (DATA-1)', function () use ($packageModels, $exempt): void {
+    expect(Models::withoutTrait(BelongsToAdministration::class, $packageModels(), $exempt))->toBe([])
+        ->and(Models::withoutTrait(HasOwner::class, [ForgottenModel::class, ScopedModel::class]))->toBe([ForgottenModel::class]);
+});
+
+it('keeps every exempt model in its own table (DATA-1)', function () use ($exempt): void {
+    expect(Models::withoutTrait(UsesSingleTable::class, $exempt))->toBe([]);
 });
 
 it('reports every model without the named scope (DATA-1)', function (): void {

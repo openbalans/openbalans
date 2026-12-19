@@ -5,10 +5,14 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | English (code) | Dutch (screen) |
 | --- | --- |
 | administration | administratie |
+| base currency | basisvaluta |
+| correlation id | correlatienummer |
+| current administration | huidige administratie |
 | general ledger | grootboek |
 | journal | dagboek |
 | journal entry | journaalpost |
 | open item | openstaande post |
 | period | periode |
+| requester | aanvrager |
 | reversing entry | tegenboeking |
 | VAT | btw |

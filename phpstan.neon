@@ -9,3 +9,5 @@ parameters:
         - database
         - packages
         - routes
+        # Traits are only analysed where they are used.
+        - tests/Support/Administrations/Note.php
