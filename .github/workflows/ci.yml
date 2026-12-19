@@ -51,7 +51,7 @@ jobs:
           extensions: gmp
           coverage: xdebug
       - run: composer install --no-interaction --prefer-dist
-      - run: vendor/bin/pest --branch-coverage --coverage-clover=coverage.xml
+      - run: php -d auto_prepend_file=bin/coverage-filter.php vendor/bin/pest --branch-coverage --coverage-clover=coverage.xml
       - run: bin/check-coverage coverage.xml
       - run: bin/check-mutations
 

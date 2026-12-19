@@ -54,7 +54,7 @@ bin/check-assets        # size limits, after npm run build
 Coverage and mutation tests need Xdebug:
 
 ```bash
-XDEBUG_MODE=coverage vendor/bin/pest --branch-coverage --coverage-clover=coverage.xml && bin/check-coverage coverage.xml
+XDEBUG_MODE=coverage php -d auto_prepend_file=bin/coverage-filter.php vendor/bin/pest --branch-coverage --coverage-clover=coverage.xml && bin/check-coverage coverage.xml
 XDEBUG_MODE=coverage bin/check-mutations
 ```
 

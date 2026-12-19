@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 // Minimum line and branch coverage per directory, from the quality chapter of the technical framework.
-// Usage: bin/check-coverage <clover.xml>, made with: pest --branch-coverage --coverage-clover=<clover.xml>
+// Usage: bin/check-coverage <clover.xml>. CLAUDE.md has the command that makes the report.
 
 const MINIMUMS = [
     'packages/ledger' => 100,
