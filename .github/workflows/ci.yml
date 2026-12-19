@@ -67,7 +67,7 @@ jobs:
           - { name: PostgreSQL 19, connection: pgsql, image: 'postgres:19', port: 5432, username: postgres, database: openbalans }
           - { name: MySQL 8.4, connection: mysql, image: 'mysql:8.4', port: 3306, username: root, database: openbalans }
           - { name: MariaDB 11.8, connection: mariadb, image: 'mariadb:11.8', port: 3306, username: root, database: openbalans }
-          - { name: SQL Server 2022, connection: sqlsrv, image: 'mcr.microsoft.com/mssql/server:2022-latest', port: 1433, username: sa, database: tempdb }
+          - { name: SQL Server 2022, connection: sqlsrv, image: 'mcr.microsoft.com/mssql/server:2022-latest', port: 1433, username: sa, database: openbalans }
     env:
       DB_CONNECTION: ${{ matrix.connection }}
       DB_HOST: 127.0.0.1
@@ -84,7 +84,7 @@ jobs:
       - name: Start database
         if: matrix.image
         run: >-
-          docker run --detach --publish ${{ matrix.port }}:${{ matrix.port }}
+          docker run --detach --name database --publish ${{ matrix.port }}:${{ matrix.port }}
           --env POSTGRES_PASSWORD="$DB_PASSWORD" --env POSTGRES_DB=openbalans
           --env MYSQL_ROOT_PASSWORD="$DB_PASSWORD" --env MYSQL_DATABASE=openbalans
           --env MARIADB_ROOT_PASSWORD="$DB_PASSWORD" --env MARIADB_DATABASE=openbalans
@@ -103,6 +103,13 @@ jobs:
           sudo dpkg --force-confnew -i /tmp/microsoft.deb
           sudo apt-get update
           sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18
+      # The image cannot create one itself, and Laravel cannot rebuild the tables in tempdb.
+      - name: Create database
+        if: matrix.connection == 'sqlsrv'
+        run: |
+          create() { docker exec database /opt/mssql-tools18/bin/sqlcmd -C -b -U sa -P "$DB_PASSWORD" -Q "if db_id('openbalans') is null create database openbalans"; }
+          for _ in $(seq 30); do create > /dev/null 2>&1 && exit 0; sleep 2; done
+          create
       - run: composer install --no-interaction --prefer-dist
       - name: Wait for database
         if: matrix.image
