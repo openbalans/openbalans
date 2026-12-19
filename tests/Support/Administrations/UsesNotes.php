@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Openbalans\Platform\Administrations\CurrentAdministration;
+use Openbalans\Platform\Administrations\WriteAccess;
 use Openbalans\Platform\Models\Administration;
 
 /** Two administrations with one note each, on a table that exists in tests only. */
@@ -40,8 +41,16 @@ trait UsesNotes
     {
         $this->a = Administration::query()->create(['name' => 'Bakkerij A']);
         $this->b = Administration::query()->create(['name' => 'Garage B']);
-        $this->noteOfA = $this->in($this->a, fn (): Note => Note::query()->create(['body' => 'from A']));
-        $this->noteOfB = $this->in($this->b, fn (): Note => Note::query()->create(['body' => 'from B']));
+        $create = fn (string $body): Note => app(WriteAccess::class)->during(true, fn (): Note => Note::query()->create(['body' => $body]));
+        $this->noteOfA = $this->in($this->a, fn (): Note => $create('from A'));
+        $this->noteOfB = $this->in($this->b, fn (): Note => $create('from B'));
+    }
+
+    /** For a test that writes without an action, because the models themselves are its subject. */
+    protected function allowWrites(): void
+    {
+        $access = app(WriteAccess::class);
+        Closure::bind(fn (): bool => $access->isAllowed = true, null, WriteAccess::class)();
     }
 
     /**

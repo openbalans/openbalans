@@ -71,3 +71,16 @@ it('broadcasts an event returned by a closure before the administration is resto
 
     expect($result)->toBeNull()->and($seen)->toBe([1]);
 });
+
+it('stays locked until the outermost lock ends', function (): void {
+    $current = app(CurrentAdministration::class);
+
+    $current->lock(function () use ($current): void {
+        $current->lock(fn (): null => null);
+
+        expect(fn () => $current->set(1))->toThrow(LogicException::class);
+    });
+    $current->set(1);
+
+    expect($current->id())->toBe(1);
+});

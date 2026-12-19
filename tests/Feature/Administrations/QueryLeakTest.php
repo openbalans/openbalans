@@ -14,7 +14,10 @@ use Tests\Support\Administrations\UsesNotes;
 // A tries to write a condition that gets around the administration.
 pest()->use(UsesNotes::class);
 
-beforeEach(fn () => app(CurrentAdministration::class)->set($this->a->id));
+beforeEach(function (): void {
+    app(CurrentAdministration::class)->set($this->a->id);
+    $this->allowWrites();
+});
 afterEach(fn () => $this->assertNoteOfBIsUntouched());
 
 dataset('escapes', [

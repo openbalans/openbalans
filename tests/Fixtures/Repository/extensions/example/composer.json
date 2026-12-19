@@ -1,0 +1,8 @@
+{
+    "name": "example/ping",
+    "autoload": {
+        "psr-4": {
+            "Example\\Ping\\": "src/"
+        }
+    }
+}

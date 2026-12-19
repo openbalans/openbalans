@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Contracts\Database\ConcurrencyErrorDetector;
+use Illuminate\Contracts\Database\LostConnectionDetector;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
@@ -32,7 +34,7 @@ $rawQueries = new SourceCode(
 $allowed = [
     'app/Providers/AppServiceProvider.php' => [DB::class => 1, 'DB::prohibitDestructiveCommands' => 1],
     'packages/platform/src/Administrations/AdministrationQuery.php' => [
-        Builder::class => 1, Expression::class => 1, 'connection' => 1, 'from' => 2,
+        ConnectionInterface::class => 1, Builder::class => 1, Expression::class => 1, 'connection' => 1, 'from' => 2,
     ],
     'packages/platform/src/Administrations/BelongsToAdministration.php' => ['newBaseQueryBuilder' => 1, 'getConnection' => 1],
     'packages/platform/src/Administrations/SingleTableQuery.php' => [
@@ -40,7 +42,8 @@ $allowed = [
     ],
     'packages/platform/src/Administrations/UsesSingleTable.php' => ['newBaseQueryBuilder' => 1, 'getConnection' => 1],
     'packages/platform/src/Queue/SyncInAdministration.php' => ["'db.transactions'" => 1],
-    'packages/platform/src/Transaction.php' => [DB::class => 1, 'DB::transaction' => 1],
+    'packages/platform/src/Transaction.php' => [ConcurrencyErrorDetector::class => 1, LostConnectionDetector::class => 1, DB::class => 1, 'DB::transaction' => 1,
+        'DB::transactionLevel' => 1, 'DB::getPdo' => 2, 'getPdo' => 2, 'DB::disconnect' => 1],
 ];
 
 /** @param array<string, list<string>> $found */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Openbalans\Platform\Administrations;
 
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Collection;
@@ -19,6 +20,11 @@ final class AdministrationQuery extends Builder
 
     /** @var array{string, int, array<mixed>}|null the conditions as this class left them */
     private ?array $restricted = null;
+
+    public function __construct(ConnectionInterface $connection, private readonly bool $isAppendOnly = false)
+    {
+        parent::__construct($connection);
+    }
 
     public static function toId(mixed $value): ?int
     {
@@ -60,9 +66,17 @@ final class AdministrationQuery extends Builder
     /** @param  array<string, mixed>  $values */
     public function update(array $values): int
     {
+        $this->checkChange();
         $this->verify($values);
 
         return parent::update($values);
+    }
+
+    public function delete($id = null): int
+    {
+        $this->checkChange();
+
+        return parent::delete($id);
     }
 
     /** @param  array<mixed>  $values */
@@ -126,6 +140,15 @@ final class AdministrationQuery extends Builder
         $this->refuse('truncate');
     }
 
+    private function checkChange(): void
+    {
+        app(WriteAccess::class)->check();
+
+        if ($this->isAppendOnly) {
+            throw new LogicException('Rows of this table are never changed or removed.');
+        }
+    }
+
     private function refuse(string $method): never
     {
         throw new LogicException("{$method}() cannot be limited to one administration.");
@@ -168,6 +191,7 @@ final class AdministrationQuery extends Builder
      */
     private function claim(array $values): array
     {
+        app(WriteAccess::class)->check();
         $id = app(CurrentAdministration::class)->id();
 
         if ($values === []) {

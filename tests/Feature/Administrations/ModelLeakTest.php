@@ -19,7 +19,10 @@ use function Pest\Laravel\get;
 // A attacks B: everything below runs as administration A, unless a test says otherwise.
 pest()->use(UsesNotes::class);
 
-beforeEach(fn () => app(CurrentAdministration::class)->set($this->a->id));
+beforeEach(function (): void {
+    app(CurrentAdministration::class)->set($this->a->id);
+    $this->allowWrites();
+});
 afterEach(fn () => $this->assertNoteOfBIsUntouched());
 
 it('stores an administration in euros by default', function (): void {

@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Openbalans\Platform\Runner;
+
+use BackedEnum;
+use Illuminate\Support\Str;
+use Openbalans\Contracts\Actions\Input;
+use Openbalans\Contracts\Actions\Refused;
+use Openbalans\Contracts\Actions\Text;
+use ReflectionClass;
+use ReflectionParameter;
+
+/**
+ * Makes typed input from what an entry point received. Forms send only text, HTTP trims and other entry points do not,
+ * so the differences are removed here instead of in each of them.
+ */
+final class InputReader
+{
+    private const int MAX_UNKNOWN = 10;
+
+    /**
+     * Control characters, line separators, and characters that are invisible or change the direction of the text around
+     * them. The joiners U+200C and U+200D are allowed, because Persian, Hindi and emoji need them.
+     */
+    private const string UNSAFE = '/[\x{00}-\x{08}\x{0B}-\x{1F}\x{7F}-\x{9F}\x{AD}\x{061C}\x{180E}\x{200B}\x{200E}\x{200F}\x{2028}-\x{202E}\x{2060}-\x{2069}\x{3164}\x{FEFF}\x{E0000}-\x{E007F}]/u';
+
+    /** @var array<string, string> */
+    private array $errors = [];
+
+    /** @param  array<mixed>  $values */
+    private function __construct(private readonly array $values) {}
+
+    /**
+     * @param  class-string<Input>  $class
+     * @param  array<mixed>  $values
+     */
+    public static function read(string $class, array $values): Input
+    {
+        $reader = new self($values);
+        $arguments = [];
+
+        foreach (new ReflectionClass($class)->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $arguments[$parameter->getName()] = $reader->value($parameter);
+        }
+
+        // The names come from outside, so the answer holds a few of them, shortened and as valid UTF-8.
+        foreach (array_slice(array_keys(array_diff_key($values, $arguments)), 0, self::MAX_UNKNOWN) as $name) {
+            $reader->errors[mb_substr(mb_scrub((string) $name), 0, 50)] = 'unknown';
+        }
+
+        return $reader->errors === [] ? new $class(...$arguments) : throw new Refused(Refused::INVALID_INPUT, $reader->errors);
+    }
+
+    /** The reason of an action, with the same treatment as a text field. */
+    public static function reason(?string $reason, bool $isRequired): ?string
+    {
+        $reader = new self([]);
+        $reason = self::clean($reason);
+        $reason = is_string($reason) ? $reader->text('reason', $reason, new Text(max: 1000, newlines: true)) : null;
+
+        if ($reason === null && $isRequired) {
+            $reader->errors += ['reason' => 'required'];
+        }
+
+        return $reader->errors === [] ? $reason : throw new Refused(Refused::INVALID_INPUT, $reader->errors);
+    }
+
+    private function value(ReflectionParameter $parameter): mixed
+    {
+        $name = $parameter->getName();
+        $isGiven = array_key_exists($name, $this->values);
+
+        if (! $isGiven && $parameter->isDefaultValueAvailable()) {
+            return $parameter->getDefaultValue();
+        }
+
+        $value = self::clean($this->values[$name] ?? null);
+
+        if ($value === null) {
+            return $isGiven && $parameter->allowsNull() ? null : $this->error($name, 'required');
+        }
+
+        $type = PlainData::name($parameter->getType());
+
+        return match (true) {
+            $type === 'int' => $this->integer($value) ?? $this->error($name, 'wrong_type'),
+            $type === 'bool' => $this->boolean($value) ?? $this->error($name, 'wrong_type'),
+            is_subclass_of($type, BackedEnum::class) => $this->option($name, $value, $type),
+            default => is_string($value)
+                ? $this->text($name, $value, $parameter->getAttributes(Text::class)[0]->newInstance())
+                : $this->error($name, 'wrong_type'),
+        };
+    }
+
+    /** Empty text is no value, as in Laravel's own middleware. Browsers send line ends as CRLF. */
+    private static function clean(mixed $value): mixed
+    {
+        if (! is_string($value) || ! mb_check_encoding($value, 'UTF-8')) {
+            return $value;
+        }
+
+        $value = str_replace("\r\n", "\n", Str::trim($value));
+
+        return $value === '' ? null : $value;
+    }
+
+    private function text(string $name, string $value, Text $limits): ?string
+    {
+        $isValid = mb_check_encoding($value, 'UTF-8')
+            && preg_match(self::UNSAFE, $value) !== 1
+            && ($limits->newlines || ! str_contains($value, "\n"));
+
+        return match (true) {
+            ! $isValid => $this->error($name, 'invalid'),
+            mb_strlen($value) > $limits->max => $this->error($name, 'too_long'),
+            default => $value,
+        };
+    }
+
+    private function integer(mixed $value): ?int
+    {
+        return is_int($value) || (is_string($value) && (string) (int) $value === $value) ? (int) $value : null;
+    }
+
+    private function boolean(mixed $value): ?bool
+    {
+        return match ($value) {
+            true, '1' => true,
+            false, '0' => false,
+            default => null,
+        };
+    }
+
+    /** @param  class-string<BackedEnum>  $enum */
+    private function option(string $name, mixed $value, string $enum): ?BackedEnum
+    {
+        if ($value instanceof $enum) {
+            return $value;
+        }
+
+        return is_string($value)
+            ? $enum::tryFrom($value) ?? $this->error($name, 'invalid')
+            : $this->error($name, 'wrong_type');
+    }
+
+    private function error(string $name, string $code): null
+    {
+        $this->errors[$name] = $code;
+
+        return null;
+    }
+}

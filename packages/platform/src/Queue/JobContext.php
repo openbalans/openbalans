@@ -6,6 +6,7 @@ namespace Openbalans\Platform\Queue;
 
 use Closure;
 use Illuminate\Contracts\Queue\Job;
+use Openbalans\Platform\Actions\EntryPoint;
 use Openbalans\Platform\Administrations\CurrentAdministration;
 use Openbalans\Platform\Trace;
 use WeakMap;
@@ -15,7 +16,7 @@ final class JobContext
 {
     private const string KEY = 'openbalans';
 
-    /** @var WeakMap<Job, array{?int, ?string, ?string}> */
+    /** @var WeakMap<Job, array{?int, ?string, ?string, ?string, ?EntryPoint}> */
     private WeakMap $previous;
 
     public function __construct(private readonly CurrentAdministration $administration, private readonly Trace $trace)
@@ -29,6 +30,7 @@ final class JobContext
         return [self::KEY => [
             'administration' => $this->administration->find(),
             'requester' => $this->trace->requester(),
+            'on_behalf_of' => $this->trace->onBehalfOf(),
             'correlation' => $this->trace->correlationId(),
         ]];
     }
@@ -47,7 +49,7 @@ final class JobContext
     /** A synchronous job gives its caller the previous context back; a worker had none. */
     public function leave(Job $job): void
     {
-        $this->apply(...$this->previous[$job] ?? [null, null, null]);
+        $this->apply(...$this->previous[$job] ?? [null, null, null, null, null]);
     }
 
     /**
@@ -68,7 +70,7 @@ final class JobContext
         }
     }
 
-    /** @return array{?int, ?string, ?string} */
+    /** @return array{?int, ?string, ?string, ?string, ?EntryPoint} */
     private function snapshot(): array
     {
         return [$this->administration->find(), ...$this->trace->snapshot()];
@@ -81,17 +83,20 @@ final class JobContext
         $administration = $context['administration'] ?? null;
         $requester = $context['requester'] ?? null;
         $correlation = $context['correlation'] ?? null;
+        $onBehalfOf = $context['on_behalf_of'] ?? null;
 
         $this->apply(
             is_int($administration) ? $administration : null,
             is_string($requester) ? $requester : null,
             is_string($correlation) ? $correlation : null,
+            is_string($onBehalfOf) ? $onBehalfOf : null,
+            EntryPoint::Job,
         );
     }
 
-    private function apply(?int $administration, ?string $requester, ?string $correlation): void
+    private function apply(?int $administration, ?string $requester, ?string $correlation, ?string $onBehalfOf, ?EntryPoint $entryPoint): void
     {
         $this->administration->set($administration);
-        $this->trace->set($requester, $correlation);
+        $this->trace->set($requester, $correlation, $onBehalfOf, $entryPoint);
     }
 }

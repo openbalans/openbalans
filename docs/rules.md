@@ -68,7 +68,7 @@ This is a working copy for contributors, CI and review agents. The framework doc
 - **API-5** Outgoing webhooks are signed, retried, and can be inspected and resent by the customer.
 - **API-6** A deprecated version keeps working for at least twelve months.
 - **MCP-1** Tools come from the same actions, with a description in plain language.
-- **MCP-2** Access is read-only by default. The owner enables proposing and posting separately.
+- **MCP-2** Access is read-only by default. The owner enables proposing and posting separately. For what posting means here, see ADR-0006.
 - **MCP-3** Filing a return, preparing payments, closing a period and changing permissions always need confirmation in the app.
 - **MCP-4** Answers contain totals and the source reference.
 - **MCP-5** Text from invoices, emails and descriptions is marked as untrusted and can never start an action.

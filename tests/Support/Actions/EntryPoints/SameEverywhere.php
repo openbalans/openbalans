@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Actions\EntryPoints;
+
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Openbalans\Contracts\Actions\Action;
+use Openbalans\Contracts\Actions\Input;
+use Openbalans\Contracts\Actions\Output;
+use Openbalans\Contracts\Actions\Permission;
+use Openbalans\Contracts\Actions\Refused;
+use Openbalans\Platform\Actions\EntryPoint;
+use Openbalans\Platform\Actions\Requester;
+use Openbalans\Platform\Actions\RequesterKind;
+use Openbalans\Platform\Administrations\CurrentAdministration;
+use Openbalans\Platform\Runner\Definition;
+use Openbalans\Platform\Runner\Permissions;
+use Openbalans\Platform\Trace;
+use Tests\Support\Actions\FixedPermissions;
+
+/** Proves that an action behaves the same through every entry point (ARC-2). Every action in the packages needs it. */
+final class SameEverywhere
+{
+    /**
+     * @param  class-string<Action<Input, Output>>  $action
+     * @param  array<mixed>  $input
+     * @param  Output|Refused  $expected  what a person has to do is expected to be refused elsewhere
+     * @param  list<string>  $generated  output fields that differ per run, such as a new id
+     */
+    public static function prove(
+        string $action,
+        array $input,
+        Output|Refused $expected,
+        ?string $reason = null,
+        array $generated = [],
+        Requester $requester = new Requester(RequesterKind::User, '1'),
+    ): void {
+        self::through([new ScreenFixture, new ApiFixture, new McpFixture, new JobFixture, new CommandFixture], $action, $input, $expected, $reason, $generated, $requester);
+    }
+
+    /**
+     * Only for the tests of this class: an action needs the proof through every entry point.
+     *
+     * @param  list<EntryPointFixture>  $through
+     * @param  class-string<Action<Input, Output>>  $action
+     * @param  array<mixed>  $input
+     * @param  list<string>  $generated
+     */
+    public static function through(
+        array $through,
+        string $action,
+        array $input,
+        Output|Refused $expected,
+        ?string $reason = null,
+        array $generated = [],
+        Requester $requester = new Requester(RequesterKind::User, '1'),
+    ): void {
+        $call = new ProvenCall($action, $input, $reason, $requester, app(CurrentAdministration::class)->id());
+
+        self::compare($call, $through, Permission::cases(), $expected, $generated);
+        self::compare($call, $through, [], new Refused(Refused::FORBIDDEN), []);
+    }
+
+    /**
+     * @param  list<EntryPointFixture>  $through
+     * @param  list<Permission>  $granted
+     * @param  list<string>  $generated
+     */
+    private static function compare(ProvenCall $call, array $through, array $granted, Output|Refused $expected, array $generated): void
+    {
+        app()->instance(Permissions::class, new FixedPermissions($granted));
+        $first = [];
+
+        foreach ($through as $fixture) {
+            $entryPoint = $fixture->entryPoint();
+            $own = $call->by(self::requester($entryPoint, $call->requester));
+            $outcome = $granted !== [] && self::needsPerson($own, $entryPoint) ? new Refused(Refused::NEEDS_CONFIRMATION) : $expected;
+            [$answer, $log] = self::observe($fixture, $own, $generated);
+            $name = "{$call->action} through {$entryPoint->value}";
+            $last = array_last($log) ?? [];
+
+            $wanted = ProvenCall::describe(fn (): Output => $outcome instanceof Refused ? throw $outcome : $outcome);
+            expect($answer)->toBe(self::hide($wanted, $generated), "{$name}: another answer than expected.")
+                ->and($log)->not->toBe([], "{$name}: the log entry is missing.")
+                ->and(array_unique(array_column($log, 'entry_point')))->toBe([$entryPoint->value], "{$name}: another entry point in the log.")
+                ->and(array_unique(array_column($log, 'requester')))->toBe([(string) $own->requester], "{$name}: another requester in the log.")
+                ->and(array_unique(array_column($log, 'on_behalf_of')))->toBe([$own->requester->onBehalfOf?->__toString()], "{$name}: on behalf of another in the log.")
+                ->and([$last['result'], $last['refusal']])->toBe($outcome instanceof Refused ? ['refused', $outcome->refusal] : ['succeeded', null], "{$name}: another result in the log.");
+
+            $entries = Arr::map($log, fn (array $entry): array => Arr::except($entry, ['entry_point', 'requester', 'on_behalf_of']));
+            $group = $outcome instanceof Refused ? $outcome->refusal : 'output';
+            $first[$group] ??= $entries;
+            expect($entries)->toBe($first[$group], "{$name}: another log entry than the first entry point.");
+        }
+    }
+
+    /** MCP is for AI only, so there the AI asks on behalf of the person. */
+    private static function requester(EntryPoint $entryPoint, Requester $requester): Requester
+    {
+        return $entryPoint === EntryPoint::Mcp && $requester->kind !== RequesterKind::Ai
+            ? new Requester(RequesterKind::Ai, 'assistant', $requester->onBehalfOf ?? $requester)
+            : $requester;
+    }
+
+    private static function needsPerson(ProvenCall $call, EntryPoint $entryPoint): bool
+    {
+        $operation = Definition::of($call->action)->operation;
+
+        return $call->requester->kind === RequesterKind::Ai && in_array($operation->permission, [Permission::Post, Permission::Manage], true)
+            || $operation->needsConfirmation && ($entryPoint !== EntryPoint::Screen || $call->requester->kind !== RequesterKind::User);
+    }
+
+    /**
+     * Every entry point starts from the same data, because its changes are rolled back.
+     *
+     * @param  list<string>  $generated
+     * @return array{array<string, mixed>, list<array<string, string|null>>}
+     */
+    private static function observe(EntryPointFixture $fixture, ProvenCall $call, array $generated): array
+    {
+        $administration = app(CurrentAdministration::class);
+        app(Trace::class)->set(null, null);
+        $administration->set(null);
+        DB::beginTransaction();
+
+        try {
+            $last = (int) DB::table('action_log')->max('id');
+            $answer = $fixture->send($call);
+            $rows = DB::table('action_log')->where('id', '>', $last)->orderBy('id')->get();
+        } finally {
+            DB::rollBack();
+            $administration->set($call->administration);
+        }
+
+        $made = array_map(strval(...), Arr::only((array) ($answer['output'] ?? []), $generated));
+        $log = $rows->map(function (object $row) use ($made): array {
+            $entry = Arr::except((array) $row, ['id', 'call_id', 'occurred_at', 'correlation_id']);
+            $entry['subject_id'] = in_array($entry['subject_id'], $made, true) ? '(generated)' : $entry['subject_id'];
+
+            return Arr::map($entry, fn (mixed $value): ?string => $value === null ? null : (string) $value);
+        })->all();
+
+        expect($rows->pluck('correlation_id')->unique()->count())->toBeLessThanOrEqual(1, 'One call has one correlation id.');
+
+        return [self::hide($answer, $generated), $log];
+    }
+
+    /**
+     * @param  array<string, mixed>  $answer
+     * @param  list<string>  $generated
+     * @return array<string, mixed>
+     */
+    private static function hide(array $answer, array $generated): array
+    {
+        if (isset($answer['output'])) {
+            $answer['output'] = Arr::map((array) $answer['output'], fn (mixed $value, string $field): mixed => in_array($field, $generated, true) ? get_debug_type($value) : $value);
+        }
+
+        return $answer;
+    }
+}

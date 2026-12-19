@@ -10,10 +10,15 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
+use Openbalans\Contracts\Actions\Runner;
 use Openbalans\Platform\Administrations\CurrentAdministration;
+use Openbalans\Platform\Administrations\WriteAccess;
 use Openbalans\Platform\Queue\JobContext;
 use Openbalans\Platform\Queue\RetryInAdministration;
 use Openbalans\Platform\Queue\SyncInAdministration;
+use Openbalans\Platform\Runner\ActionRunner;
+use Openbalans\Platform\Runner\Permissions;
+use Openbalans\Platform\Runner\RefuseEverything;
 
 final class PlatformServiceProvider extends ServiceProvider
 {
@@ -21,7 +26,10 @@ final class PlatformServiceProvider extends ServiceProvider
     {
         $this->app->scoped(CurrentAdministration::class);
         $this->app->scoped(Trace::class);
+        $this->app->scoped(WriteAccess::class);
         $this->app->scoped(JobContext::class);
+        $this->app->scoped(Runner::class, ActionRunner::class);
+        $this->app->bind(Permissions::class, RefuseEverything::class);
         $this->app->extend(RetryCommand::class, fn (): RetryCommand => new RetryInAdministration);
     }
 

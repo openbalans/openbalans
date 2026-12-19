@@ -7,6 +7,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
+use Openbalans\Contracts\Actions\OutcomeUnknown;
 use Openbalans\Platform\Http\Middleware\RequireCsrfToken;
 use Openbalans\Platform\Http\Middleware\SecurityHeaders;
 
@@ -21,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(replace: [PreventRequestForgery::class => RequireCsrfToken::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // The work may have been done, so a job must not do it again (QUE-1).
+        $exceptions->dontRetry(OutcomeUnknown::class);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request): bool => $request->is('api/*') || $request->expectsJson(),
         );

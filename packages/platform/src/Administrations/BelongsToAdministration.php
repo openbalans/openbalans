@@ -29,7 +29,13 @@ trait BelongsToAdministration
     /** Every query of the model starts here, also without scopes or events. */
     protected function newBaseQueryBuilder(): AdministrationQuery
     {
-        return new AdministrationQuery($this->getConnection());
+        return new AdministrationQuery($this->getConnection(), isAppendOnly: $this->isAppendOnly());
+    }
+
+    /** A model that returns true refuses every update and delete. */
+    protected function isAppendOnly(): bool
+    {
+        return false;
     }
 
     /** @return array<mixed> */
