@@ -8,7 +8,9 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Openbalans\Contracts\Actions\OutcomeUnknown;
+use Openbalans\Platform\Http\Middleware\IdentifyVisitor;
 use Openbalans\Platform\Http\Middleware\RequireCsrfToken;
+use Openbalans\Platform\Http\Middleware\RequireHttps;
 use Openbalans\Platform\Http\Middleware\SecurityHeaders;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -19,7 +21,13 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // First, so error pages from every later step get the headers too.
         $middleware->prepend(SecurityHeaders::class);
-        $middleware->web(replace: [PreventRequestForgery::class => RequireCsrfToken::class]);
+        // Not the host name, which links and redirects use. Which proxies: TRUSTED_PROXIES.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PORT);
+        $middleware->web(
+            append: [IdentifyVisitor::class],
+            prepend: [RequireHttps::class],
+            replace: [PreventRequestForgery::class => RequireCsrfToken::class],
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // The work may have been done, so a job must not do it again (QUE-1).

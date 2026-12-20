@@ -65,6 +65,14 @@ it('keeps the first old value when a field changes twice', function (): void {
         ->toBe(['body' => ['old' => 'a', 'new' => 'c']]);
 });
 
+it('has no room for an outcome, so nobody thinks it was logged', function (): void {
+    $this->grant(Permission::Post);
+    $this->probe(fn (Changes $changes): Changes => $changes->of('note', 1)->concluded('wrong_password'));
+
+    expect(fn () => $this->act(Probe::class, ['id' => 1]))->toThrow(LogicException::class, 'no room for an outcome')
+        ->and($this->logged()->last()->result)->toBe('failed');
+});
+
 it('has one subject per action', function (): void {
     new Changes()->of('note', 1)->of('note', 2);
 })->throws(LogicException::class);

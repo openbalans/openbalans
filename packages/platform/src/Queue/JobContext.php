@@ -8,6 +8,8 @@ use Closure;
 use Illuminate\Contracts\Queue\Job;
 use Openbalans\Platform\Actions\EntryPoint;
 use Openbalans\Platform\Administrations\CurrentAdministration;
+use Openbalans\Platform\Models\SignIn;
+use Openbalans\Platform\SignIns\Visitor;
 use Openbalans\Platform\Trace;
 use WeakMap;
 
@@ -16,10 +18,10 @@ final class JobContext
 {
     private const string KEY = 'openbalans';
 
-    /** @var WeakMap<Job, array{?int, ?string, ?string, ?string, ?EntryPoint}> */
+    /** @var WeakMap<Job, array{array{?int, ?string, ?string, ?string, ?EntryPoint}, array{?string, ?string, ?SignIn}}> */
     private WeakMap $previous;
 
-    public function __construct(private readonly CurrentAdministration $administration, private readonly Trace $trace)
+    public function __construct(private readonly CurrentAdministration $administration, private readonly Trace $trace, private readonly Visitor $visitor)
     {
         $this->previous = new WeakMap;
     }
@@ -42,14 +44,16 @@ final class JobContext
 
     public function enter(Job $job): void
     {
-        $this->previous[$job] = $this->snapshot();
+        $this->previous[$job] = [$this->snapshot(), $this->visitor->snapshot()];
         $this->restore($job->getRawBody());
     }
 
     /** A synchronous job gives its caller the previous context back; a worker had none. */
     public function leave(Job $job): void
     {
-        $this->apply(...$this->previous[$job] ?? [null, null, null, null, null]);
+        [$context, $visitor] = $this->previous[$job] ?? [[null, null, null, null, null], [null, null, null]];
+        $this->apply(...$context);
+        $this->visitor->arrive(...$visitor);
     }
 
     /**
@@ -61,12 +65,14 @@ final class JobContext
     public function during(string $payload, Closure $callback): mixed
     {
         $previous = $this->snapshot();
+        $visitor = $this->visitor->snapshot();
         $this->restore($payload);
 
         try {
             return $callback();
         } finally {
             $this->apply(...$previous);
+            $this->visitor->arrive(...$visitor);
         }
     }
 
@@ -76,8 +82,10 @@ final class JobContext
         return [$this->administration->find(), ...$this->trace->snapshot()];
     }
 
+    /** Without the visitor: a job has none, also when it runs inside the request (QUE-2). */
     private function restore(string $payload): void
     {
+        $this->visitor->arrive(null, null);
         $payload = json_decode($payload, true);
         $context = is_array($payload) && is_array($payload[self::KEY] ?? null) ? $payload[self::KEY] : [];
         $administration = $context['administration'] ?? null;

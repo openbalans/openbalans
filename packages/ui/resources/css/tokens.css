@@ -1,0 +1,32 @@
+/* Names and values from the design system. Only what a screen uses. */
+:root {
+    color-scheme: light dark;
+    --bg: light-dark(#ffffff, #111c2e);
+    --bg-raised: light-dark(#ffffff, #1b2a3e);
+    --bg-cream: light-dark(#fff8e1, #2a2614);
+    --bg-tile: light-dark(#f3fbf9, #16283a);
+    --ink: light-dark(#111c2e, #ffffff);
+    --text: light-dark(#33414f, #d2dbe5);
+    --text-strong: light-dark(#22303d, #e6ecf2);
+    --text-muted: light-dark(#4a5868, #a9b8c8);
+    --primary: light-dark(#077a73, #2de0cf);
+    --on-primary: light-dark(#ffffff, #111c2e);
+    --link: light-dark(#0b5f59, #7ff0e3);
+    --line-control: light-dark(#6b7785, #8a9bb0);
+    --focus: light-dark(#077a73, #7ff0e3);
+    --night: #111c2e;
+
+    --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+    --font-sans: 'Inter Variable', system-ui, sans-serif;
+    --font-wordmark: 'Manrope', system-ui, sans-serif;
+
+    --radius-sm: 10px;
+    --radius-lg: 24px;
+    --radius-pill: 999px;
+    --tap-min: 44px;
+    --button-h: 52px;
+
+    --shadow-sticker: 0 4px 0 light-dark(#111c2e, #7ff0e3), inset 0 0 0 2px #111c2e;
+    --shadow-outline: inset 0 0 0 2px var(--ink);
+    --focus-ring: 0 0 0 3px var(--bg), 0 0 0 5px var(--focus);
+}

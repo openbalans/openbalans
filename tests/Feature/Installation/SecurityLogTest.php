@@ -14,6 +14,7 @@ use Openbalans\Platform\Actions\Probes\InstallationProbe;
 use Openbalans\Platform\Actions\Probes\InstallationReadProbe;
 use Openbalans\Platform\Models\SecurityEvent;
 use Openbalans\Platform\Models\User;
+use Openbalans\Platform\SignIns\Visitor;
 use Openbalans\Platform\Trace;
 use Tests\Support\Installation\HasInstallation;
 
@@ -101,6 +102,22 @@ it('keeps what changed, and viewing and refusals for a year', function (): void 
     $until = $this->securityLog()->map(fn (stdClass $row): ?string => $row->delete_after === null ? null : substr((string) $row->delete_after, 0, 19))->all();
 
     expect($until)->toBe([null, '2027-12-19 12:00:00', '2027-12-19 12:00:00']);
+});
+
+it('does not keep a failed outcome for good, whatever the kind', function (string $outcome, ?string $until): void {
+    $this->probe(fn (Changes $changes): Changes => $changes->of('installation', 1)->concluded($outcome));
+    $this->askOutside($this->eva, InstallationProbe::class, ['id' => 1]);
+    $stored = $this->securityLog()->sole()->delete_after;
+
+    expect($stored === null ? null : substr((string) $stored, 0, 19))->toBe($until);
+})->with([['accepted', null], ['wrong_code', '2027-12-19 12:00:00']]);
+
+it('logs the IP address and device with every action on the screen', function (): void {
+    app(Visitor::class)->arrive('192.0.2.1', 'Invented browser');
+    $this->askOutside($this->eva, InstallationProbe::class, ['id' => 1]);
+    $this->refusal(fn () => $this->askOutside($this->anna, InstallationProbe::class, ['id' => 1]));
+
+    expect($this->securityLog()->map(fn (stdClass $row): array => [$row->kind, $row->ip, $row->device])->all())->toBe(array_fill(0, 2, ['access', '192.0.2.1', 'Invented browser']));
 });
 
 it('cleans up only what expired, and addresses of people after a year', function (): void {

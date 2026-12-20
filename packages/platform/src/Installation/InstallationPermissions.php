@@ -19,8 +19,8 @@ final readonly class InstallationPermissions
     /** For whoever can reach the server, because nobody in the app may do this. */
     private const array SYSTEM = ['administrations.assign_owner', 'administrations.preview_owner', 'installation.start'];
 
-    /** @param  list<string>  $guest  names of the only actions without signing in; there are none */
-    public function __construct(private InstallationRights $rights, private array $guest = []) {}
+    /** @param  list<string>  $guest  names of the only actions without signing in */
+    public function __construct(private InstallationRights $rights, private array $guest = ['sign_in.start_passkey', 'sign_in.with_passkey', 'sign_in.with_password']) {}
 
     public function allows(Requester $requester, Operation $operation): bool
     {
@@ -38,8 +38,12 @@ final readonly class InstallationPermissions
 
     private function allowsUser(?int $user, Operation $operation): bool
     {
-        if ($user === null || $operation->scope === Scope::Account) {
-            return $user !== null && User::query()->whereKey($user)->exists();
+        if ($user === null || ! User::mayAct($user)) {
+            return false;
+        }
+
+        if ($operation->scope === Scope::Account) {
+            return true;
         }
 
         $right = $operation->installationRight;

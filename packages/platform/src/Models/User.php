@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Openbalans\Platform\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -20,12 +21,36 @@ use SensitiveParameter;
  * @property string $name
  * @property string $email
  * @property CarbonImmutable $created_at
+ * @property string|null $password a hash, see Passwords
+ * @property string|null $totp_secret encrypted in the database
+ * @property CarbonImmutable|null $totp_confirmed_at the app only counts after one right code
+ * @property int|null $totp_last_window the last time window of which a code was used, see Totp
+ * @property int $password_failures in a row
+ * @property int $code_failures in a row, each after the right password
+ * @property CarbonImmutable|null $password_wait_until
+ * @property CarbonImmutable|null $blocked_at
  */
 final class User extends Model
 {
     use UsesSingleTable;
 
     protected $fillable = ['name', 'email'];
+
+    protected $hidden = ['password', 'totp_secret'];
+
+    /** Asked for every action and every request, so blocking somebody works at once (SEC-5). */
+    public static function mayAct(int $user): bool
+    {
+        return self::query()->whereKey($user)->whereNull('blocked_at')->exists();
+    }
+
+    /** @throws DecryptException when it is damaged or its key is gone */
+    public function appSecret(): ?string
+    {
+        $secret = $this->getAttributeValue('totp_secret');
+
+        return is_string($secret) ? $secret : null;
+    }
 
     /**
      * Databases repeat the address in their message when it is taken, so that message is left out (SEC-12).
@@ -65,6 +90,9 @@ final class User extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['created_at' => 'immutable_datetime'];
+        return [
+            'created_at' => 'immutable_datetime', 'totp_secret' => 'encrypted', 'totp_confirmed_at' => 'immutable_datetime', 'totp_last_window' => 'integer',
+            'password_failures' => 'integer', 'code_failures' => 'integer', 'password_wait_until' => 'immutable_datetime', 'blocked_at' => 'immutable_datetime',
+        ];
     }
 }

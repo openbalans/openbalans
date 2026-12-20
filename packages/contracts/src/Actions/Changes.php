@@ -17,6 +17,10 @@ final class Changes
     /** @var array<string, array{old: string|int|bool|null, new: string|int|bool|null}> */
     private array $values = [];
 
+    private ?string $outcome = null;
+
+    private bool $isRepeat = false;
+
     public function of(string $type, int|string $id): self
     {
         if ($this->type !== null) {
@@ -38,6 +42,35 @@ final class Changes
         $this->values[$field] = ['old' => array_key_exists($field, $this->values) ? $this->values[$field]['old'] : $old, 'new' => $new];
 
         return $this;
+    }
+
+    /**
+     * For the core only: what really happened, as a fixed code, when the caller is told less. Only the security log has room for it.
+     *
+     * @param  bool  $isRepeat  the log has this already, for a stranger who goes on while waiting
+     */
+    public function concluded(string $outcome, bool $isRepeat = false): self
+    {
+        if (preg_match('/^[a-z][a-z_]{0,49}$/D', $outcome) !== 1) {
+            throw new InvalidArgumentException('The code of an outcome has only lowercase letters and underscores, at most 50.');
+        }
+
+        $this->outcome = $outcome;
+        $this->isRepeat = $isRepeat;
+
+        return $this;
+    }
+
+    /** @internal for the runner */
+    public function outcome(): ?string
+    {
+        return $this->outcome;
+    }
+
+    /** @internal for the runner */
+    public function isRepeat(): bool
+    {
+        return $this->isRepeat;
     }
 
     /**

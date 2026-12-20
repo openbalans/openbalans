@@ -43,7 +43,10 @@ it('never asks for whom an action on the own account is (SEC-5)', function () us
     ksort($fields);
 
     // Exact, so every new field gets a look: none may name the person whose account it is.
-    expect($fields)->toBe(['administrations.list_mine' => [], 'members.leave' => ['administration']]);
+    expect($fields)->toBe([
+        'administrations.list_mine' => [], 'members.leave' => ['administration'],
+        'sign_in.confirm' => ['password', 'code'], 'sign_in.list' => [], 'sign_in.revoke' => ['signIn'], 'sign_in.sign_out' => [],
+    ]);
 });
 
 arch('only the runner writes the security log, and one action shows it (AUD-1)')

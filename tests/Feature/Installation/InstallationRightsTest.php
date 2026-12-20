@@ -16,9 +16,9 @@ use Openbalans\Platform\Actions\Users\RevokeRight;
 use Openbalans\Platform\Actions\Users\RightOutput;
 use Openbalans\Platform\Installation\InstallationRights;
 use Openbalans\Platform\Runner\FreshSignIn;
-use Openbalans\Platform\Runner\NoFreshSignIn;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\Installation\HasInstallation;
+use Tests\Support\Members\NoFreshSignIn;
 
 pest()->use(HasInstallation::class);
 

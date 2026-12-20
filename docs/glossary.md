@@ -12,14 +12,18 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | administrator (of the installation) | beheerder |
 | allocate | verdelen |
 | amount | bedrag |
+| app code (of an authenticator app) | app-code |
 | asset | bezitting |
+| authenticator app | authenticator-app |
 | balance sheet | balans |
 | bank journal | bankboek |
 | base amount | bedrag in basisvaluta |
 | base currency | basisvaluta |
 | block | blokkeren |
+| blocked (user) | geblokkeerd |
 | bookkeeper (role) | boekhouder |
 | cash journal | kasboek |
+| challenge (that a passkey signs) | opgave |
 | chart of accounts | rekeningschema |
 | clearing account | tussenrekening |
 | closed period | afgesloten periode |
@@ -31,6 +35,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | current administration | huidige administratie |
 | debit | debet |
 | depreciation | afschrijving |
+| device | apparaat |
 | draft | concept |
 | entry date | boekdatum |
 | entry point | ingang |
@@ -54,6 +59,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | journal | dagboek |
 | journal entry | journaalpost |
 | journal line | journaalregel |
+| leaked password | gelekt wachtwoord |
 | legal form | rechtsvorm |
 | liability | schuld |
 | link (of an invitation) | link |
@@ -68,6 +74,8 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | open item | openstaande post |
 | opening journal | beginbalansboek |
 | owner (role) | eigenaar |
+| passkey | passkey |
+| password | wachtwoord |
 | payables | crediteuren |
 | period | periode |
 | permission | recht |
@@ -89,21 +97,27 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | revaluation | herwaardering |
 | revenue | opbrengsten |
 | reversing entry | tegenboeking |
+| revoke (a sign-in) | intrekken |
 | RGS code | RGS-code |
 | role | rol |
 | rounding | afronding |
 | sales journal | verkoopboek |
 | scope (of an action) | bereik |
 | security log | beveiligingslog |
+| sign in, sign out | inloggen, uitloggen |
+| sign-in (one browser in which somebody signed in) | aanmelding |
 | sole trader | eenmanszaak |
 | subject (of an action) | onderwerp |
 | support (purpose of a membership) | ondersteuning |
 | suspended | opgeschort |
 | suspense account | vraagposten |
+| time window (of an app code) | tijdvak |
 | transfers | kruisposten |
 | unit currency | eenheidsvaluta |
 | unit price | stukprijs |
 | user (person who signs in) | gebruiker |
 | VAT | btw |
 | viewer (role) | meekijker |
+| visitor | bezoeker |
+| wait (after failed sign-ins) | wachttijd |
 | withdraw (an invitation) | intrekken |

@@ -145,7 +145,7 @@ it('changes members on the screen only (MCP-3)', function (string $action, array
     'resume' => [ResumeMember::class, []],
 ])->with([EntryPoint::Api, EntryPoint::Command, EntryPoint::Job]);
 
-it('asks for a fresh sign-in, which nobody has until signing in exists (SEC-3)', function (string $action, array $input): void {
+it('asks for a fresh sign-in (SEC-3)', function (string $action, array $input): void {
     expect($this->refusal(fn () => $this->ask($this->anna, $action, ['user' => $this->cas->id, ...$input]))->refusal)->toBe(Refused::NEEDS_FRESH_SIGN_IN)
         ->and($this->logged()->sole()->refusal)->toBe('needs_fresh_sign_in')
         ->and($this->storedRole($this->cas))->toBe('preparer');

@@ -45,6 +45,9 @@ $allowed = [
     'packages/platform/src/Administrations/UsesSingleTable.php' => ['newBaseQueryBuilder' => 1, 'getConnection' => 1],
     // Deletes rows that expired, and the addresses of people after a year. The log has no administration data.
     'packages/platform/src/Console/CleanSecurityLog.php' => [Illuminate\Contracts\Database\Query\Builder::class => 1, DB::class => 1, 'DB::table' => 2],
+    // Only the type of a query that a command made.
+    'packages/platform/src/Console/CleanSignIns.php' => [Illuminate\Contracts\Database\Query\Builder::class => 1],
+    'packages/platform/src/Console/CleansInPortions.php' => [Illuminate\Contracts\Database\Query\Builder::class => 1],
     // The only class that looks outside the administration. Each method takes one user or one administration, except the overview.
     'packages/platform/src/Members/Access.php' => [Builder::class => 1, DB::class => 1, 'selectRaw' => 1, 'DB::table' => 1],
     'packages/platform/src/Queue/SyncInAdministration.php' => ["'db.transactions'" => 1],

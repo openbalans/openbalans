@@ -65,7 +65,7 @@ trait HasInstallation
         return new Requester(RequesterKind::Guest, 'guest');
     }
 
-    /** The list of actions for a guest is empty until signing in exists. */
+    /** These instead of the real list. */
     protected function allowGuests(): void
     {
         GuestActions::allow(app(), ['probes.guest', 'probes.use_link']);

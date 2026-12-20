@@ -14,14 +14,14 @@ ADR-0006 refuses everything until roles exist. An entrepreneur, a bookkeeper wit
 - The least of all grants counts: what the access was given, what the person behind it may do now, the limit that the owner set, and the fixed limit of its kind. Only the role exists now, so API keys, AI and the system are always refused, as is a user on behalf of another.
 - An owner, suspended or not, cannot be demoted or removed when no other active owner remains. An owner has no end date. Support is a viewer with an end date.
 - For `needsOwner` the role is checked, the administration locked, and the role checked again. So two owners cannot leave at the same time, and nobody can undo their own demotion. Lock the administration before inserting or locking anything else, otherwise two actions can wait for each other.
-- `needsFreshSignIn` (SEC-3) is refused with `needs_fresh_sign_in` until signing in exists. `FreshSignIn` is the only place that answers it.
+- `needsFreshSignIn` (SEC-3) is refused with `needs_fresh_sign_in` without a fresh sign-in. `FreshSignIn` is the only place that answers it, see ADR-0010.
 - `Access` is the only class that looks outside the current administration: which administrations one given user has, as plain values.
 - Email addresses are lowercase ASCII. The column compares case and accents on every database, but some ignore a space at the end, so `User::normalizeEmail()` is used for storing and looking up.
 
 ## Consequences
 
 - Every combination of role, permission and `needsOwner` is tested. A new role is one case and one line of permissions.
-- Until signing in exists, only tests can change members.
+- Changing members needs a screen and a sign-in (ADR-0010).
 - An action without `needsOwner` takes no lock. Somebody who is demoted at that very moment can still finish that one action.
 - All viewing stays logged, for every role (AUD-4).
 - A preparer reads everything, including profit and private withdrawals. A role for own receipts only can follow once documents exist.

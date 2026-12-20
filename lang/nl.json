@@ -6,6 +6,7 @@
     "Server Error": "Er ging iets mis op de server",
     "Service Unavailable": "Even niet beschikbaar",
     "This action is unauthorized.": "Je mag dit niet doen",
+    "This only works over HTTPS.": "Dit werkt alleen via https",
     "Too Many Requests": "Te veel verzoeken achter elkaar",
     "Unauthorized": "Je bent niet ingelogd"
 }

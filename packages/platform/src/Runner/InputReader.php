@@ -8,9 +8,12 @@ use BackedEnum;
 use Illuminate\Support\Str;
 use Openbalans\Contracts\Actions\Input;
 use Openbalans\Contracts\Actions\Refused;
+use Openbalans\Contracts\Actions\Secret;
 use Openbalans\Contracts\Actions\Text;
+use Openbalans\Platform\Utf16;
 use ReflectionClass;
 use ReflectionParameter;
+use SensitiveParameter;
 
 /**
  * Makes typed input from what an entry point received. Forms send only text, HTTP trims and other entry points do not,
@@ -30,13 +33,13 @@ final class InputReader
     private array $errors = [];
 
     /** @param  array<mixed>  $values */
-    private function __construct(private readonly array $values) {}
+    private function __construct(#[SensitiveParameter] private readonly array $values) {}
 
     /**
      * @param  class-string<Input>  $class
      * @param  array<mixed>  $values
      */
-    public static function read(string $class, array $values): Input
+    public static function read(string $class, #[SensitiveParameter] array $values): Input
     {
         $reader = new self($values);
         $arguments = [];
@@ -76,6 +79,12 @@ final class InputReader
             return $parameter->getDefaultValue();
         }
 
+        $secret = ($parameter->getAttributes(Secret::class)[0] ?? null)?->newInstance();
+
+        if ($secret instanceof Secret) {
+            return $this->secret($name, $this->values[$name] ?? null, $secret);
+        }
+
         $value = self::clean($this->values[$name] ?? null);
 
         if ($value === null) {
@@ -94,8 +103,19 @@ final class InputReader
         };
     }
 
+    /** Nothing is trimmed, translated or refused in it: what somebody typed is what counts (ASVS 6.2.5 and 6.2.8). */
+    private function secret(string $name, #[SensitiveParameter] mixed $value, Secret $limits): ?string
+    {
+        return match (true) {
+            $value === null, $value === '' => $this->error($name, 'required'),
+            ! is_string($value) => $this->error($name, 'wrong_type'),
+            mb_strlen($value) > $limits->max => $this->error($name, 'too_long'),
+            default => $value,
+        };
+    }
+
     /** Empty text is no value, as in Laravel's own middleware. Browsers send line ends as CRLF. */
-    private static function clean(mixed $value): mixed
+    private static function clean(#[SensitiveParameter] mixed $value): mixed
     {
         if (! is_string($value) || ! mb_check_encoding($value, 'UTF-8')) {
             return $value;
@@ -106,7 +126,7 @@ final class InputReader
         return $value === '' ? null : $value;
     }
 
-    private function text(string $name, string $value, Text $limits): ?string
+    private function text(string $name, #[SensitiveParameter] string $value, Text $limits): ?string
     {
         $isValid = mb_check_encoding($value, 'UTF-8')
             && preg_match(self::UNSAFE, $value) !== 1
@@ -114,17 +134,17 @@ final class InputReader
 
         return match (true) {
             ! $isValid => $this->error($name, 'invalid'),
-            intdiv(strlen(mb_convert_encoding($value, 'UTF-16LE', 'UTF-8')), 2) > $limits->max => $this->error($name, 'too_long'),
+            Utf16::length($value) > $limits->max => $this->error($name, 'too_long'),
             default => $value,
         };
     }
 
-    private function integer(mixed $value): ?int
+    private function integer(#[SensitiveParameter] mixed $value): ?int
     {
         return is_int($value) || (is_string($value) && (string) (int) $value === $value) ? (int) $value : null;
     }
 
-    private function boolean(mixed $value): ?bool
+    private function boolean(#[SensitiveParameter] mixed $value): ?bool
     {
         return match ($value) {
             true, '1' => true,
@@ -134,7 +154,7 @@ final class InputReader
     }
 
     /** @param  class-string<BackedEnum>  $enum */
-    private function option(string $name, mixed $value, string $enum): ?BackedEnum
+    private function option(string $name, #[SensitiveParameter] mixed $value, string $enum): ?BackedEnum
     {
         if ($value instanceof $enum) {
             return $value;

@@ -13,14 +13,14 @@ final readonly class Settings
     /** "*" is the default connection. */
     private const array VALUES = [
         'APP_NAME' => 'app.name', 'APP_ENV' => 'app.env', 'APP_DEBUG' => 'app.debug', 'APP_URL' => 'app.url', 'HSTS_MAX_AGE' => 'app.hsts_max_age',
+        'TRUSTED_PROXIES' => 'trustedproxy.proxies',
         'APP_LOCALE' => 'app.locale', 'APP_FALLBACK_LOCALE' => 'app.fallback_locale',
         'APP_MAINTENANCE_DRIVER' => 'app.maintenance.driver', 'APP_MAINTENANCE_STORE' => 'app.maintenance.store',
         'LOG_CHANNEL' => 'logging.default', 'LOG_STACK' => 'logging.channels.stack.channels',
         'LOG_DEPRECATIONS_CHANNEL' => 'logging.deprecations.channel', 'LOG_LEVEL' => 'logging.channels.single.level',
         'DB_CONNECTION' => 'database.default', 'DB_HOST' => 'database.connections.*.host', 'DB_PORT' => 'database.connections.*.port',
         'DB_DATABASE' => 'database.connections.*.database', 'DB_USERNAME' => 'database.connections.*.username',
-        'SESSION_DRIVER' => 'session.driver', 'SESSION_LIFETIME' => 'session.lifetime', 'SESSION_ENCRYPT' => 'session.encrypt',
-        'SESSION_PATH' => 'session.path', 'SESSION_DOMAIN' => 'session.domain',
+        'SESSION_DRIVER' => 'session.driver', 'SESSION_LIFETIME' => 'session.lifetime',
         'BROADCAST_CONNECTION' => 'broadcasting.default', 'FILESYSTEM_DISK' => 'filesystems.default', 'QUEUE_CONNECTION' => 'queue.default',
         'CACHE_STORE' => 'cache.default', 'CACHE_PREFIX' => 'cache.prefix',
         'REDIS_CLIENT' => 'database.redis.client', 'REDIS_HOST' => 'database.redis.default.host', 'REDIS_PORT' => 'database.redis.default.port',

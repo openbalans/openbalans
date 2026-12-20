@@ -79,6 +79,13 @@
             "@php artisan package:discover --ansi"
         ]
     },
+    "extra": {
+        "laravel": {
+            "dont-discover": [
+                "laravel/passkeys"
+            ]
+        }
+    },
     "config": {
         "allow-plugins": {
             "pestphp/pest-plugin": true

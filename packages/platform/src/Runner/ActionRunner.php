@@ -25,6 +25,7 @@ use Openbalans\Platform\Administrations\NoCurrentAdministration;
 use Openbalans\Platform\Administrations\WriteAccess;
 use Openbalans\Platform\Trace;
 use Openbalans\Platform\Transaction;
+use SensitiveParameter;
 use Throwable;
 
 /** The only way to run an action: permission, input, work and log entry in one transaction (ARC-2, AUD-1). */
@@ -49,7 +50,7 @@ final class ActionRunner implements Runner
      * @param  TInput|array<mixed>  $input
      * @return TOutput
      */
-    public function run(string $action, Input|array $input, ?string $reason = null): Output
+    public function run(string $action, #[SensitiveParameter] Input|array $input, ?string $reason = null): Output
     {
         $call = new Call(
             Str::uuid()->toString(),

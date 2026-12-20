@@ -7,12 +7,14 @@ namespace Openbalans\Platform\Runner;
 use BackedEnum;
 use Openbalans\Contracts\Actions\Input;
 use Openbalans\Contracts\Actions\Output;
+use Openbalans\Contracts\Actions\Secret;
 use Openbalans\Contracts\Actions\Text;
 use ReflectionClass;
 use ReflectionEnum;
 use ReflectionNamedType;
 use ReflectionProperty;
 use ReflectionType;
+use SensitiveParameter;
 
 /** Keeps models and other objects out of the input and output of actions. */
 final class PlainData
@@ -30,8 +32,15 @@ final class PlainData
         foreach ($fields as $field) {
             self::check($field, ['int', 'bool', 'string'], [BackedEnum::class]);
 
-            if (self::name($field->getType()) === 'string' && $field->getAttributes(Text::class) === []) {
-                throw new InvalidAction($class, "needs the attribute Text with a maximum on \${$field->getName()}.");
+            if (self::name($field->getType()) === 'string' && [...$field->getAttributes(Text::class), ...$field->getAttributes(Secret::class)] === []) {
+                throw new InvalidAction($class, "needs the attribute Text or Secret with a maximum on \${$field->getName()}.");
+            }
+        }
+
+        // PHP keeps this attribute on the parameter only.
+        foreach ($parameters as $parameter) {
+            if ($parameter->getAttributes(Secret::class) !== [] && $parameter->getAttributes(SensitiveParameter::class) === []) {
+                throw new InvalidAction($class, "needs the attribute SensitiveParameter on the secret \${$parameter->getName()}.");
             }
         }
     }

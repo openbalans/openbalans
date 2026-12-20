@@ -29,7 +29,7 @@ function expectSecurityHeaders(TestResponse $response): void
     expect($nonce)->toMatch('/^[A-Za-z0-9]{40}$/');
 
     $response
-        ->assertHeader('Content-Security-Policy', "default-src 'none'; script-src 'nonce-{$nonce}'; style-src 'nonce-{$nonce}'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'")
+        ->assertHeader('Content-Security-Policy', "default-src 'none'; script-src 'nonce-{$nonce}'; style-src 'nonce-{$nonce}'; img-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'")
         ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin')
         ->assertHeader('X-Content-Type-Options', 'nosniff')
         ->assertHeader('Referrer-Policy', 'same-origin');

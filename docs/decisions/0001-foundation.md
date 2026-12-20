@@ -5,7 +5,7 @@ Date: 2026-12-18. Status: proposed.
 ## Decision
 
 - One monorepo. The root is a thin Laravel application; the core lives in Composer packages under `packages/`, loaded as path repositories. Own extensions go in `extensions/`.
-- Dependencies between packages point one way: `contracts` and `ui` depend on nothing, `platform` on `contracts`, `ledger` on `platform`, `api` and `mcp` on `ledger`. Architecture tests enforce this.
+- Dependencies between packages point one way: `contracts` and `ui` depend on nothing, `platform` on `contracts` and, for its screens, `ui`, `ledger` on `platform`, `api` and `mcp` on `ledger`. Architecture tests enforce this.
 - Shared operations live in `Actions`, Eloquent models in `Models`. Actions take and return plain data, never models.
 - Input, output and exceptions for callers live under `Actions` or in `contracts`. `api` and `mcp` use only those, never the database (ARC-2).
 - `contracts` uses only PHP and `Illuminate\Contracts`, apart from its service provider.

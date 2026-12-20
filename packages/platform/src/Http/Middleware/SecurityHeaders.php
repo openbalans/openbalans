@@ -28,6 +28,7 @@ final readonly class SecurityHeaders
             "script-src 'nonce-{$nonce}'",
             "style-src 'nonce-{$nonce}'",
             "img-src 'self'",
+            "font-src 'self'",
             "connect-src 'self'",
             "form-action 'self'",
             "base-uri 'none'",

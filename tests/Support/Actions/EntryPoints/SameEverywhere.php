@@ -18,11 +18,11 @@ use Openbalans\Platform\Actions\RequesterKind;
 use Openbalans\Platform\Administrations\CurrentAdministration;
 use Openbalans\Platform\Runner\Definition;
 use Openbalans\Platform\Runner\FreshSignIn;
-use Openbalans\Platform\Runner\NoFreshSignIn;
 use Openbalans\Platform\Runner\Permissions;
 use Openbalans\Platform\Trace;
 use Tests\Support\Actions\FixedPermissions;
 use Tests\Support\Members\AlwaysFresh;
+use Tests\Support\Members\NoFreshSignIn;
 
 /** Proves that an action behaves the same through every entry point (ARC-2). Every action in the packages needs it. */
 final class SameEverywhere
@@ -32,6 +32,7 @@ final class SameEverywhere
      * @param  array<mixed>  $input
      * @param  Output|Refused  $expected  what a person has to do is expected to be refused elsewhere
      * @param  list<string>  $generated  output fields that differ per run, such as a new id
+     * @param  bool  $isLogged  false for an action that may leave no entry when it succeeds, as its ADR explains; then there must be none
      */
     public static function prove(
         string $action,
@@ -40,8 +41,9 @@ final class SameEverywhere
         ?string $reason = null,
         array $generated = [],
         Requester $requester = new Requester(RequesterKind::User, '1'),
+        bool $isLogged = true,
     ): void {
-        self::through([new ScreenFixture, new ApiFixture, new McpFixture, new JobFixture, new CommandFixture], $action, $input, $expected, $reason, $generated, $requester);
+        self::through([new ScreenFixture, new ApiFixture, new McpFixture, new JobFixture, new CommandFixture], $action, $input, $expected, $reason, $generated, $requester, $isLogged);
     }
 
     /**
@@ -60,6 +62,7 @@ final class SameEverywhere
         ?string $reason = null,
         array $generated = [],
         Requester $requester = new Requester(RequesterKind::User, '1'),
+        bool $isLogged = true,
     ): void {
         $call = new ProvenCall(
             $action, $input, $reason, $requester,
@@ -67,7 +70,7 @@ final class SameEverywhere
         );
 
         app()->instance(FreshSignIn::class, new AlwaysFresh);
-        self::compare($call, $through, Permission::cases(), $expected, $generated);
+        self::compare($call, $through, Permission::cases(), $expected, $generated, $isLogged);
         self::compare($call, $through, [], new Refused(Refused::FORBIDDEN), []);
         app()->instance(FreshSignIn::class, new NoFreshSignIn);
 
@@ -81,7 +84,7 @@ final class SameEverywhere
      * @param  list<Permission>  $granted
      * @param  list<string>  $generated
      */
-    private static function compare(ProvenCall $call, array $through, array $granted, Output|Refused $expected, array $generated): void
+    private static function compare(ProvenCall $call, array $through, array $granted, Output|Refused $expected, array $generated, bool $isLogged = true): void
     {
         app()->instance(Permissions::class, new FixedPermissions($granted));
         $first = [];
@@ -99,8 +102,15 @@ final class SameEverywhere
             $last = array_last($log) ?? [];
 
             $wanted = ProvenCall::describe(fn (): Output => $outcome instanceof Refused ? throw $outcome : $outcome);
-            expect($answer)->toBe(self::hide($wanted, $generated), "{$name}: another answer than expected.")
-                ->and($log)->not->toBe([], "{$name}: the log entry is missing.")
+            expect($answer)->toBe(self::hide($wanted, $generated), "{$name}: another answer than expected.");
+
+            if (! $isLogged && $outcome instanceof Output) {
+                expect($log)->toBe([], "{$name}: a log entry that should not be there.");
+
+                continue;
+            }
+
+            expect($log)->not->toBe([], "{$name}: the log entry is missing.")
                 ->and(array_unique(array_column($log, 'entry_point')))->toBe([$entryPoint->value], "{$name}: another entry point in the log.")
                 ->and(array_unique(array_column($log, 'requester')))->toBe([(string) $own->requester], "{$name}: another requester in the log.")
                 ->and(array_unique(array_column($log, 'on_behalf_of')))->toBe([$own->requester->onBehalfOf?->__toString()], "{$name}: on behalf of another in the log.")

@@ -1,0 +1,74 @@
+@layer components {
+    body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.5 var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+    /* The transparent outline shows in forced colours, where shadows disappear. */
+    :focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--focus-ring); }
+
+    .ob-btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: var(--button-h); padding: 8px 24px; border: 0; border-radius: var(--radius-pill); font: 700 17px/1.2 var(--font-sans); text-align: center; text-decoration: none; cursor: pointer; }
+    .ob-btn-primary { background: var(--primary); color: var(--on-primary); }
+    .ob-btn-primary:hover { filter: brightness(1.08); }
+    .ob-btn-outline { background: var(--bg-raised); color: var(--ink); box-shadow: var(--shadow-outline); }
+    .ob-btn-outline:hover { background: var(--bg-tile); }
+    .ob-btn-outline:focus-visible { box-shadow: var(--shadow-outline), var(--focus-ring); }
+    .ob-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    .ob-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .ob-field label { font-weight: 600; font-size: 15px; color: var(--ink); }
+    .ob-field input { box-sizing: border-box; width: 100%; min-height: var(--button-h); padding: 0 16px; border: 0; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1.5px var(--line-control); background: var(--bg-raised); color: var(--ink); font: 400 17px/1.4 var(--font-sans); }
+    .ob-field input:focus-visible { box-shadow: inset 0 0 0 2px var(--focus), var(--focus-ring); }
+    .ob-field .ob-hint { font-size: 14px; line-height: 1.45; color: var(--text-muted); }
+    .ob-field-code input { min-height: 60px; font-weight: 600; font-size: 28px; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+
+    .ob-alert { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; margin-bottom: 4px; padding: 18px; border-radius: var(--radius-lg); background: var(--bg-cream); color: var(--text-strong); box-shadow: var(--shadow-sticker); font-size: 15px; }
+    .ob-alert-head { display: flex; gap: 10px; align-items: flex-start; }
+    .ob-alert-head span { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #b42318; color: #ffffff; font-weight: 800; }
+    .ob-alert h2 { margin: 0; font: 800 20px/1.2 var(--font-display); letter-spacing: -.02em; color: var(--ink); }
+    .ob-alert b { display: block; font-size: 13px; color: var(--ink); }
+    .ob-alert p { margin: 0; }
+
+    .ob-lockup { display: flex; align-items: center; gap: 10px; font: 800 19px/1 var(--font-wordmark); letter-spacing: -.035em; color: var(--ink); }
+    .ob-lockup img { display: block; width: 38px; height: 26px; }
+    .ob-lockup b { font-weight: inherit; color: var(--primary); }
+
+    /* Before signing in: one column on a phone, and next to a night panel on a large screen. */
+    .ob-gate { box-sizing: border-box; display: flex; flex-direction: column; min-height: 100dvh; }
+    .ob-gate-side { padding: 20px 20px 0; }
+    .ob-gate-side > p { display: none; }
+    .ob-gate-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .ob-gate-main > *, .ob-gate-main form, .ob-gate-step { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .ob-gate-main fieldset { display: contents; }
+    .ob-gate-step { box-sizing: border-box; padding: 24px 20px 20px; gap: 20px; }
+    .ob-gate h1 { margin: 0; font: 800 32px/1.1 var(--font-display); letter-spacing: -.03em; color: var(--ink); text-wrap: balance; }
+    .ob-gate-step > p { margin: 0; font-size: 16px; }
+    .ob-gate-actions { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+    .ob-gate-welcome h1 { margin-top: auto; font-size: 40px; }
+    .ob-gate-welcome > p { font-size: 17px; }
+    .ob-gate-result { display: flex; flex-direction: column; gap: 20px; }
+    .ob-gate-result:empty { display: none; }
+    .ob-only-large { display: none; }
+
+    @media (min-width: 900px) {
+        .ob-gate { flex-direction: row; }
+        .ob-gate-side { flex: 1 1 420px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; padding: 48px; background: var(--night); color: #d2dbe5; }
+        .ob-gate-side > p { display: block; margin: 0; font-size: 15px; }
+        .ob-gate-side > p.ob-gate-slogan { max-width: 460px; font: 800 52px/1.02 var(--font-display); letter-spacing: -.035em; color: #ffffff; }
+        .ob-gate-side .ob-lockup { font-size: 25px; color: #ffffff; }
+        .ob-gate-side .ob-lockup b { color: #2de0cf; }
+        .ob-gate-side .ob-lockup img { width: 49px; height: 34px; }
+        .ob-gate-main { flex: 1 1 480px; box-sizing: border-box; align-items: center; justify-content: center; padding: 48px; }
+        .ob-gate-main > * { flex: none; width: 100%; max-width: 420px; }
+        .ob-gate-step { padding: 0; gap: 24px; }
+        .ob-gate h1 { margin-top: 0; font-size: 48px; }
+        .ob-gate-step > p { font-size: 17px; }
+        .ob-gate-actions { gap: 12px; margin-top: 0; }
+        .ob-only-large { display: inline; }
+        .ob-only-small { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, ::before, ::after { transition: none !important; animation: none !important; }
+    }
+}
+
+/* Outside the layers, so it wins from every display above. */
+[hidden] { display: none !important; }

@@ -11,6 +11,7 @@ use Openbalans\Platform\Actions\Requester;
 use Openbalans\Platform\Administrations\CurrentAdministration;
 use Openbalans\Platform\Installation\InstallationPermissions;
 use Openbalans\Platform\Models\Membership;
+use Openbalans\Platform\Models\User;
 use Openbalans\Platform\Runner\Permissions;
 
 /** Reads the role again for every action, so a change applies from the next call on (SEC-5). */
@@ -27,7 +28,7 @@ final readonly class RolePermissions implements Permissions
         // Only people who ask for themselves. API keys, AI and the system get nothing until they have limits of their own (MCP-2).
         $user = $requester->user();
 
-        if ($user === null) {
+        if ($user === null || ! User::mayAct($user)) {
             return false;
         }
 

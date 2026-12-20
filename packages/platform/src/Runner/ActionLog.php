@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace Openbalans\Platform\Runner;
 
 use Carbon\CarbonImmutable;
+use LogicException;
 use Openbalans\Contracts\Actions\Changes;
 use Openbalans\Contracts\Actions\Permission;
 use Openbalans\Contracts\Actions\Refused;
 use Openbalans\Platform\Actions\Installation\SecurityEventKind;
+use Openbalans\Platform\Actions\RequesterKind;
+use Openbalans\Platform\Actions\SignIns\StartPasskey;
 use Openbalans\Platform\Administrations\CurrentAdministration;
 use Openbalans\Platform\Administrations\WriteAccess;
 use Openbalans\Platform\Models\Administration;
 use Openbalans\Platform\Models\LoggedAction;
 use Openbalans\Platform\Models\SecurityEvent;
+use Openbalans\Platform\SignIns\SignInResult;
+use Openbalans\Platform\SignIns\Visitor;
 use Openbalans\Platform\Transaction;
 use RuntimeException;
 use Throwable;
@@ -26,16 +31,26 @@ final readonly class ActionLog
 {
     private const string UNKNOWN_ADMINISTRATION = 'unknown_administration';
 
-    public function __construct(private CurrentAdministration $administration, private WriteAccess $access) {}
+    public function __construct(private CurrentAdministration $administration, private WriteAccess $access, private Visitor $visitor) {}
 
     public function succeeded(Call $call, Changes $changes, ?string $reason): void
     {
         [$type, $id] = $changes->subject();
+        $outcome = $changes->outcome();
+
+        if ($outcome !== null && $call->administration !== null) {
+            throw new LogicException('The action log has no room for an outcome, only the security log.');
+        }
+
+        if ($changes->isRepeat()) {
+            return;
+        }
 
         $this->write($call, 'succeeded', [
             'subject_type' => $type,
             'subject_id' => $id,
             ...BankAccountMask::in(['changes' => $changes->values() ?: null, 'reason' => $reason]),
+            ...($outcome === null ? [] : ['outcome' => $outcome]),
         ]);
     }
 
@@ -46,6 +61,11 @@ final readonly class ActionLog
     public function problems(array $problems, bool $isUnknown = false): void
     {
         foreach ($problems as [$call, $problem]) {
+            // It did nothing, nobody knows who it was, and a stranger could fill the log with it (ADR-0010).
+            if ($call->requester?->kind === RequesterKind::Guest && $problem instanceof Refused && in_array($problem->refusal, [Refused::INVALID_INPUT, StartPasskey::UNAVAILABLE], true)) {
+                continue;
+            }
+
             $this->write($call, $problem instanceof Refused ? 'refused' : 'failed', [
                 'refusal' => $problem instanceof Refused ? $problem->refusal : null,
                 ...($isUnknown ? ['subject_type' => 'administration', 'subject_id' => (string) $call->administration, 'outcome' => self::UNKNOWN_ADMINISTRATION] : []),
@@ -109,6 +129,7 @@ final readonly class ActionLog
         // Otherwise the entry could be stored on its own, as proof of work that was undone.
         Transaction::ensureIntact();
         $action = $call->definition->operation->name;
+        $kind = SecurityEventKind::of($action);
         $values = [
             'call_id' => $call->id,
             'correlation_id' => $call->correlationId,
@@ -123,7 +144,9 @@ final readonly class ActionLog
 
         try {
             $call->administration === null || isset($values['outcome'])
-                ? SecurityEvent::query()->create([...$values, 'kind' => SecurityEventKind::Access, 'delete_after' => $this->deleteAfter($call, $result)])
+                ? SecurityEvent::query()->create([
+                    ...$values, 'ip' => $this->visitor->ip(), 'device' => $this->visitor->device(), 'kind' => $kind, 'delete_after' => $this->deleteAfter($call, $values, $kind),
+                ])
                 : $this->administration->run($call->administration, fn (): LoggedAction => $this->access->during(true, fn (): LoggedAction => LoggedAction::query()->create($values)));
         } catch (Throwable $exception) {
             // Databases repeat values in their messages, so only a lock, which is tried again, passes unchanged (SEC-12).
@@ -133,10 +156,15 @@ final readonly class ActionLog
         }
     }
 
-    /** What changed shows later who had access, so it stays until somebody knows when that ended. The rest goes after a year. */
-    private function deleteAfter(Call $call, string $result): ?CarbonImmutable
+    /**
+     * What changed shows later who had access, so it stays until somebody knows when that ended. The rest goes after a year.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function deleteAfter(Call $call, array $values, SecurityEventKind $kind): ?CarbonImmutable
     {
-        $hasChanged = $result === 'succeeded' && $call->definition->operation->permission !== Permission::Read;
+        $hasChanged = $kind === SecurityEventKind::Access && $values['result'] === 'succeeded' && $call->definition->operation->permission !== Permission::Read
+            && in_array($values['outcome'] ?? null, [null, SignInResult::Accepted->value], true);
 
         return $hasChanged ? null : $call->at->addYear();
     }

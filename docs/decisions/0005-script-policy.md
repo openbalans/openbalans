@@ -17,6 +17,7 @@ SEC-6 asks for a content security policy without `unsafe-inline` and `unsafe-eva
 
 | Package | Why | Maintainer | Alternative |
 | --- | --- | --- | --- |
+| `@fontsource-variable/bricolage-grotesque`, `@fontsource-variable/inter`, `@fontsource/manrope` | The fonts of the design system, from our own server (OFL-1.1) | Fontsource | Files in the repository: no updates |
 | `@playwright/test` | Only a real browser shows that a policy blocks | Microsoft | Laravel Dusk: needs ChromeDriver |
 
 ## Consequences
@@ -24,7 +25,8 @@ SEC-6 asks for a content security policy without `unsafe-inline` and `unsafe-eva
 - Forms that post need JavaScript and the nonce. `@vite` goes in the head before variable content.
 - Still possible after a missed escape: extra fields in a trusted form, a form that catches typed input but is refused, a meta refresh, and misleading text or links.
 - Pushed messages (SSE) and cached HTML carry no `hx-*`, because their nonce differs.
-- Still blocked: frames, fonts, workers, a web app manifest, and `blob:` and `data:` images. Extensions cannot open them yet; that will go through `contracts`.
+- Fonts may come from our own origin only. Vite never turns files into `data:` addresses, because the policy blocks those.
+- Still blocked: frames, workers, a web app manifest, and `blob:` and `data:` images. Extensions cannot open them yet; that will go through `contracts`.
 - A redirect to another site after a POST, such as a payment or OAuth consent, needs a page with a link in between because of `form-action 'self'`. Not tested.
 - No inline styles or handlers. Laravel's debug page loses its styling, and live reload of `npm run dev` is blocked.
 - Open: `Cache-Control: no-store` for administration data, and a visible message after an error, which needs a design.

@@ -32,9 +32,9 @@ use Openbalans\Platform\Actions\RequesterKind;
 use Openbalans\Platform\Administrations\CurrentAdministration;
 use Openbalans\Platform\Models\SecurityEvent;
 use Openbalans\Platform\Runner\FreshSignIn;
-use Openbalans\Platform\Runner\NoFreshSignIn;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\Installation\HasInstallation;
+use Tests\Support\Members\NoFreshSignIn;
 
 pest()->use(HasInstallation::class);
 
