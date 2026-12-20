@@ -38,9 +38,10 @@ jobs:
       - run: npm run build
       - run: bin/check-assets
 
+  # In one process: the branches that Xdebug reports depend on what is loaded, so merging several processes counts some twice.
   coverage:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,6 +54,20 @@ jobs:
       - run: composer install --no-interaction --prefer-dist
       - run: php -d auto_prepend_file=bin/coverage-filter.php vendor/bin/pest --branch-coverage --coverage-clover=coverage.xml
       - run: bin/check-coverage coverage.xml
+
+  mutations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: gmp
+          coverage: xdebug
+      - run: composer install --no-interaction --prefer-dist
       - run: bin/check-mutations
 
   # Uses the Chrome of the runner image, so nothing is downloaded.
