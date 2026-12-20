@@ -99,29 +99,11 @@
                         "constraint": "3.6.2",
                         "reason": "Security update"
                     },
-                    "symfony/error-handler": {
-                        "constraint": "8.2.2",
-                        "reason": "Security update"
+                    "laravel/*": {
+                        "reason": "Maintained by the Laravel team; fixes should not wait"
                     },
-                    "symfony/http-foundation": {
-                        "constraint": "8.2.2",
-                        "reason": "Security update"
-                    },
-                    "symfony/http-kernel": {
-                        "constraint": "8.2.2",
-                        "reason": "Security update"
-                    },
-                    "symfony/mailer": {
-                        "constraint": "8.2.2",
-                        "reason": "Security update"
-                    },
-                    "symfony/mime": {
-                        "constraint": "8.2.2",
-                        "reason": "Security update"
-                    },
-                    "symfony/routing": {
-                        "constraint": "8.2.2",
-                        "reason": "Security update"
+                    "symfony/*": {
+                        "reason": "Maintained by the Symfony team; fixes should not wait"
                     }
                 }
             }

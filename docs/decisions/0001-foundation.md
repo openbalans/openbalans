@@ -11,7 +11,7 @@ Date: 2026-12-18. Status: proposed.
 - `contracts` uses only PHP and `Illuminate\Contracts`, apart from its service provider.
 - Only what is needed now is installed. Passport, `laravel/mcp`, `laravel/ai` and others follow with the task that needs them, each with its own ADR (SUP-3).
 - CI runs every test on SQLite, PostgreSQL 17 and 19, MySQL 8.4, MariaDB 11.8 and SQL Server 2022 (DB-1).
-- New releases wait seven days (SUP-2). npm enforces this through `.npmrc`, Composer 2.11 or newer through its cooldown policy in `composer.json`. Reviewed security updates are listed there by exact version.
+- New releases wait seven days (SUP-2). npm enforces this through `.npmrc`, Composer 2.11 or newer through its cooldown policy in `composer.json`. Reviewed security updates are listed there by exact version. `laravel/*` and `symfony/*` do not wait: known teams maintain them, and their fixes should arrive soon. Advisories and malware still block them.
 
 ## Dependencies
 

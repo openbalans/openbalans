@@ -99,7 +99,7 @@ The standard is OWASP ASVS 5.0 level 2, and level 3 for login, permissions, ledg
 - **SEC-11** Support can only watch along with temporary permission from the customer, visible and logged.
 - **SEC-12** Logs contain no passwords, keys, full bank account numbers or document contents.
 - **SUP-1** Composer 2.10 or newer with the malware filter on, and pinned versions.
-- **SUP-2** New versions wait at least seven days, except reviewed security updates.
+- **SUP-2** New versions wait at least seven days, except reviewed security updates and packages of the Laravel and Symfony teams.
 - **SUP-3** A new package in the core needs an ADR: why, who maintains it, what the alternative is.
 - **SUP-4** CI actions are pinned to an exact version and read-only unless needed.
 - **SUP-5** Every release has an SBOM, a signature and a reproducible build.
