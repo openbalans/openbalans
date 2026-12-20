@@ -24,7 +24,7 @@ final readonly class ResumeMember implements Action
     {
         $membership = $this->members->change($input->user);
         $changes->of('user', $membership->user_id)->changed('suspended', $membership->suspended_at !== null, false);
-        $membership->update(['suspended_at' => null]);
+        $membership->update(['suspended_at' => null, 'suspended_by_recovery' => false]);
 
         return $this->members->describe($membership);
     }

@@ -23,4 +23,17 @@ enum SignInResult: string
     case NoChallenge = 'no_challenge';
     case UnknownPasskey = 'unknown_passkey';
     case WrongPasskey = 'wrong_passkey';
+
+    /** Somebody registers one that is in use already. */
+    case KnownPasskey = 'known_passkey';
+
+    /** Unknown, expired, used or withdrawn, or the inviter may not give this any more. */
+    case InvalidLink = 'invalid_link';
+    case WrongAddress = 'wrong_address';
+
+    /** With a recovery link, which ends after five. */
+    case WrongProof = 'wrong_proof';
+
+    /** Somebody tries an address that has an account, with a link that names none. */
+    case TakenAddress = 'taken_address';
 }

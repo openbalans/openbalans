@@ -10,6 +10,7 @@ use Openbalans\Platform\Models\Installation;
 use Openbalans\Platform\Models\Invitation;
 use Openbalans\Platform\Models\Passkey;
 use Openbalans\Platform\Models\PasskeyChallenge;
+use Openbalans\Platform\Models\RecoveryCode;
 use Openbalans\Platform\Models\SecurityEvent;
 use Openbalans\Platform\Models\SignIn;
 use Openbalans\Platform\Models\SignInBrake;
@@ -27,7 +28,7 @@ $packageModels = fn (): array => Models::in((array) glob($root.'/packages/*/src'
 
 // Models without administration data.
 $exempt = [
-    Administration::class, GrantedRight::class, Installation::class, Passkey::class, PasskeyChallenge::class, SecurityEvent::class, SignIn::class, SignInBrake::class, User::class,
+    Administration::class, GrantedRight::class, Installation::class, Passkey::class, PasskeyChallenge::class, RecoveryCode::class, SecurityEvent::class, SignIn::class, SignInBrake::class, User::class,
     // Whoever opens the link has no administration yet, so Invitations itself filters on it.
     Invitation::class,
 ];

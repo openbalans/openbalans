@@ -10,6 +10,7 @@ use Openbalans\Platform\Actions\Administrations\CreateForOwner;
 use Openbalans\Platform\Actions\Administrations\InviteOwner;
 use Openbalans\Platform\Actions\EntryPoint;
 use Openbalans\Platform\Actions\Installation\StartInstallation;
+use Openbalans\Platform\Actions\Invitations\LinkFailure;
 use Openbalans\Platform\Actions\Members\ChangeRole;
 use Openbalans\Platform\Actions\Members\InviteMember;
 use Openbalans\Platform\Actions\Members\LeaveAdministration;
@@ -42,8 +43,8 @@ beforeEach(function (): void {
 
         return Invitation::query()->where('token_hash', hash('sha256', $token))->sole();
     };
-    $this->isRefused = fn (string $token): bool => $this->refusal(fn () => ($this->consume)($token))->refusal === InvitationLinks::INVALID_LINK
-        && $this->refusal(fn () => app(InvitationLinks::class)->open($token))->refusal === InvitationLinks::INVALID_LINK;
+    $this->isRefused = fn (string $token): bool => $this->refusal(fn () => ($this->consume)($token))->refusal === LinkFailure::INVALID_LINK
+        && $this->refusal(fn () => app(InvitationLinks::class)->open($token))->refusal === LinkFailure::INVALID_LINK;
     $this->invite = fn (string $role = 'viewer', ?User $by = null) => $this->ask($by ?? $this->anna, InviteMember::class, ['email' => 'frits@example.org', 'role' => $role]);
 });
 
@@ -60,7 +61,7 @@ it('works once, and opening does not use it up', function (): void {
 it('works only for the address that was invited', function (): void {
     $token = ($this->invite)()->token;
 
-    expect($this->refusal(fn () => ($this->consume)($token, 'bram@example.org'))->refusal)->toBe(InvitationLinks::INVALID_LINK)
+    expect($this->refusal(fn () => ($this->consume)($token, 'bram@example.org'))->refusal)->toBe(LinkFailure::INVALID_LINK)
         ->and($this->refusal(fn () => ($this->consume)($token, 'nobody'))->fields)->toBe(['email' => 'invalid'])
         ->and(($this->consume)($token, ' Frits@Example.org ')->used_at)->not->toBeNull();
 });
@@ -78,7 +79,7 @@ it('stays usable when the action that used it fails', function (): void {
 });
 
 it('refuses an empty link', function (): void {
-    expect($this->refusal(fn () => app(InvitationLinks::class)->open(''))->refusal)->toBe(InvitationLinks::INVALID_LINK);
+    expect($this->refusal(fn () => app(InvitationLinks::class)->open(''))->refusal)->toBe(LinkFailure::INVALID_LINK);
 });
 
 it('looks without locks, and locks nothing for a link that does not exist', function (): void {
@@ -110,7 +111,7 @@ it('refuses every link that was not given out, with one code and no account (SEC
     $users = DB::table('users')->count();
 
     expect(($this->isRefused)($token->call($this)))->toBeTrue()->and(DB::table('users')->count())->toBe($users)
-        ->and($this->securityLog()->last()->refusal)->toBe(InvitationLinks::INVALID_LINK);
+        ->and($this->securityLog()->last()->refusal)->toBe(LinkFailure::INVALID_LINK);
 })->with([
     'unknown' => [fn (): string => str_repeat('a', 64)],
     'the hash from a stolen database' => [fn (): string => Invitation::query()->findOrFail(($this->invite)()->invitation)->token_hash],

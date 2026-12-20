@@ -5,21 +5,25 @@ declare(strict_types=1);
 namespace Openbalans\Platform\Invitations;
 
 use Carbon\CarbonImmutable;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;
 use Openbalans\Contracts\Actions\Changes;
 use Openbalans\Contracts\Actions\InstallationRight;
 use Openbalans\Contracts\Actions\Refused;
+use Openbalans\Platform\Actions\Installation\InstallationRefusal;
 use Openbalans\Platform\Actions\Invitations\InvitationOutput;
 use Openbalans\Platform\Actions\Members\Role;
 use Openbalans\Platform\Administrations\WriteAccess;
 use Openbalans\Platform\Members\CurrentUser;
 use Openbalans\Platform\Models\Administration;
+use Openbalans\Platform\Models\Installation;
 use Openbalans\Platform\Models\Invitation;
 use Openbalans\Platform\Models\User;
 use SensitiveParameter;
 
-/** Makes and withdraws invitations. The link is shown once, and only its hash is stored (SEC-12). InvitationLinks uses them. */
+/** Makes and withdraws invitations and recovery links. The link is shown once, and only its hash is stored (SEC-12). InvitationLinks and RecoveryLinks use them. */
 final readonly class Invitations
 {
     public function __construct(private CurrentUser $user, private WriteAccess $writes) {}
@@ -58,6 +62,20 @@ final readonly class Invitations
         return $this->make(Date::now()->toImmutable()->addHour(), ['purpose' => InvitationPurpose::Install, 'installation_rights' => array_column(InstallationRight::cases(), 'value')]);
     }
 
+    /** To get in again, for an hour. Every earlier link for this person stops working. */
+    public function forRecovery(int $user): InvitationOutput
+    {
+        Installation::lock();
+
+        if (User::query()->findOrFail($user)->blocked_at !== null) {
+            throw new Refused(InstallationRefusal::USER_BLOCKED);
+        }
+
+        $this->withdrawOpen(['purpose' => InvitationPurpose::Recovery, 'user_id' => $user]);
+
+        return $this->make(Date::now()->toImmutable()->addHour(), ['purpose' => InvitationPurpose::Recovery, 'user_id' => $user]);
+    }
+
     /** Whether this person made the administration for another, which nobody has had yet. */
     public function canInviteFirstOwner(int $administration, int $user): bool
     {
@@ -89,11 +107,17 @@ final readonly class Invitations
 
     public function withdrawOfRight(InstallationRight $right, int $user, Changes $changes): void
     {
-        $purpose = match ($right) {
-            InstallationRight::CreateAdministrations => InvitationPurpose::FirstOwner,
-            InstallationRight::ManageInstallation => InvitationPurpose::User,
+        $purposes = match ($right) {
+            InstallationRight::CreateAdministrations => [InvitationPurpose::FirstOwner],
+            InstallationRight::ManageInstallation => [InvitationPurpose::User, InvitationPurpose::Recovery],
         };
-        $this->withdrawOpen(['purpose' => $purpose, 'invited_by' => $user], $changes);
+        $this->withdrawOpen(fn (Builder $query): Builder => $query->whereIn('purpose', $purposes)->where('invited_by', $user), $changes);
+    }
+
+    /** Every link that this person made, and those to recover their account. */
+    public function withdrawOfUser(int $user, Changes $changes): void
+    {
+        $this->withdrawOpen(fn (Builder $query): Builder => $query->where('invited_by', $user)->orWhere('user_id', $user), $changes);
     }
 
     public function withdrawOfAdministration(int $administration, Changes $changes): void
@@ -111,8 +135,8 @@ final readonly class Invitations
         return $found;
     }
 
-    /** @param  array<string, mixed>  $where */
-    private function withdrawOpen(array $where, ?Changes $changes = null): void
+    /** @param  array<string, mixed>|Closure(Builder<Invitation>): Builder<Invitation>  $where */
+    private function withdrawOpen(array|Closure $where, ?Changes $changes = null): void
     {
         $this->writes->check();
         $withdrawn = Invitation::query()->where($where)->whereNull('used_at')->whereNull('revoked_at')->where('expires_at', '>', Date::now())->update(['revoked_at' => Date::now()]);

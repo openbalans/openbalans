@@ -55,7 +55,7 @@ it('behaves the same through every entry point (ARC-2)', function (): void {
         new AdministrationSummary($this->a->id, 'Bakkerij A', ['Anna'], 4), new AdministrationSummary($this->b->id, 'Garage B', [], 0),
     ], null), requester: $eva);
     SameEverywhere::prove(PreviewOwner::class, ['administration' => $this->a->id, 'email' => 'bram@example.org'], new OwnerPreview(
-        'Bakkerij A', [new CurrentOwner($this->anna->id, 'Anna', false)], new Person($this->bram->id, 'Bram'), '2026-12-19',
+        'Bakkerij A', [new CurrentOwner($this->anna->id, 'Anna', false)], new Person($this->bram->id, 'Bram'), '2026-12-19', null,
     ), requester: $this->command());
     SameEverywhere::prove(AssignOwner::class, ['administration' => $this->a->id, 'email' => 'bram@example.org', 'user' => $this->bram->id], new AdministrationOutput($this->a->id, 'Bakkerij A'), 'Owner cannot be reached', requester: $this->command());
 

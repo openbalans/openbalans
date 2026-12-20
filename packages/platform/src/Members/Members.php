@@ -48,10 +48,16 @@ final readonly class Members
         return $this->access->lock($this->administration(), $user) ?? throw new Refused(Refused::NOT_FOUND);
     }
 
-    /** Call it after Access::lock(), before this membership stops being an owner. A suspended one counts too, or the administration would be of nobody. */
+    /** Call it after Access::lock(), before this membership stops being an owner. A suspended one counts too, or the administration would be of nobody. Others who are suspended or blocked do not help. */
     public function refuseLastOwner(Membership $membership): void
     {
-        if ($membership->role === Role::Owner && array_diff(array_keys(array_filter($this->access->owners($membership->administration_id))), [$membership->user_id]) === []) {
+        if ($membership->role !== Role::Owner) {
+            return;
+        }
+
+        $others = array_diff(array_keys(array_filter($this->access->owners($membership->administration_id))), [$membership->user_id]);
+
+        if (! User::query()->whereKey($others)->whereNull('blocked_at')->exists()) {
             throw new Refused(MemberRefusal::LAST_OWNER);
         }
     }
@@ -75,6 +81,7 @@ final readonly class Members
             $membership->purpose,
             $membership->expires_at?->toIso8601ZuluString(),
             $membership->suspended_at !== null,
+            $membership->suspended_by_recovery,
         );
     }
 }

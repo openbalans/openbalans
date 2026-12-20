@@ -25,7 +25,7 @@ final readonly class SignInWithPasskey implements Action
     protected function handle(PasskeyInput $input, Changes $changes): SignInOutcome
     {
         $try = $this->route->try($input->answer);
-        $changes->of($try->user === null ? 'installation' : 'user', $try->user ?? 1)->concluded($try->result->value, $try->isRepeat);
+        $try->describe($changes->of($try->user === null ? 'installation' : 'user', $try->user ?? 1));
 
         return $try->isAccepted() && $try->user !== null ? new SignInOutcome($this->signIns->open($try->user, 'passkey'), null, null) : $try->failure();
     }

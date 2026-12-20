@@ -8,12 +8,13 @@ use Carbon\CarbonInterface;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Date;
+use Openbalans\Platform\Models\RecoveryCode;
 use Openbalans\Platform\Models\User;
 use RuntimeException;
 use SensitiveParameter;
 
 /**
- * A password together with an app code, and the brakes on guessing them (ASVS 6.1.1). For signing in and for confirming.
+ * A password together with an app code or a recovery code, and the brakes on guessing them (ASVS 6.1.1). For signing in and for confirming.
  * A failure is an outcome and not an exception, because the counters have to stay.
  */
 final readonly class PasswordRoute
@@ -22,9 +23,9 @@ final readonly class PasswordRoute
 
     private const int MAX_WAIT_MINUTES = 15;
 
-    private const int MAX_CODE_FAILURES = 10;
+    public const int MAX_CODE_FAILURES = 10;
 
-    public function __construct(private Brakes $brakes, private Passwords $passwords, private Totp $totp) {}
+    public function __construct(private Brakes $brakes, private Passwords $passwords, private Totp $totp, private RecoveryCodes $recoveryCodes) {}
 
     /**
      * Locks the IP address, the email address and then the user, so two tries at the same time cannot pass a limit together.
@@ -48,19 +49,21 @@ final readonly class PasswordRoute
         $secret = $this->secretOf($user);
         $isPassword = $this->passwords->check($password, $user?->password);
         $window = $this->totp->window($secret, $code, $user?->totp_last_window);
-        $result = $this->judge($user, $secret !== null, $isPassword, $window !== null, $isConfirming);
+        $recoveryCode = $this->recoveryCodes->find($user->id ?? 0, $code);
+        $result = $this->judge($user, $secret !== null, $isPassword, $window !== null, $recoveryCode instanceof RecoveryCode, $isConfirming);
         $changes = $this->counters($user, $result);
         $changes = $isConfirming ? ['code_failures' => $changes['code_failures']] : $changes;
 
         if ($result === SignInResult::Accepted) {
-            $changes = [...$changes, 'totp_last_window' => $window, ...$this->renewed($user, $password, $secret)];
+            $changes = [...$changes, 'totp_last_window' => $window ?? $user?->totp_last_window, ...$this->renewed($user, $password, $secret)];
+            $this->recoveryCodes->use($recoveryCode);
         } else {
             $this->brakes->countFailure($limit, $brake);
         }
 
         User::query()->whereKey($user->id ?? 0)->update($changes);
 
-        return new SignInTry($result, $user?->id);
+        return new SignInTry($result, $user?->id, usedRecoveryCode: $recoveryCode?->used_at !== null);
     }
 
     /** Null when there is none, or when it is damaged or its key is gone. */
@@ -81,16 +84,17 @@ final readonly class PasswordRoute
         return null;
     }
 
-    private function judge(?User $user, bool $hasSecret, bool $isPassword, bool $isCode, bool $isConfirming): SignInResult
+    /** A recovery code is for whoever lost the app, so it also works without its secret or after too many wrong codes. */
+    private function judge(?User $user, bool $hasSecret, bool $isPassword, bool $isCode, bool $isRecoveryCode, bool $isConfirming): SignInResult
     {
         return match (true) {
             ! $user instanceof User => SignInResult::UnknownEmail,
             $user->blocked_at !== null => SignInResult::Blocked,
-            $user->password === null || ! $hasSecret || $user->totp_confirmed_at === null => SignInResult::NoMethod,
-            $user->code_failures >= self::MAX_CODE_FAILURES => SignInResult::TooManyCodes,
+            $user->password === null || $user->totp_confirmed_at === null || (! $hasSecret && ! $isRecoveryCode) => SignInResult::NoMethod,
+            $user->code_failures >= self::MAX_CODE_FAILURES && ! $isRecoveryCode => SignInResult::TooManyCodes,
             ! $isConfirming && $user->password_wait_until?->isFuture() === true => SignInResult::UserWaits,
             ! $isPassword => SignInResult::WrongPassword,
-            ! $isCode => SignInResult::WrongCode,
+            ! $isCode && ! $isRecoveryCode => SignInResult::WrongCode,
             default => SignInResult::Accepted,
         };
     }
@@ -118,7 +122,7 @@ final readonly class PasswordRoute
     {
         return array_filter([
             'password' => $this->passwords->renewed($password, (string) $user?->password),
-            'totp_secret' => Crypt::encryptString((string) $secret),
+            'totp_secret' => $secret === null ? null : Crypt::encryptString($secret),
         ]);
     }
 

@@ -47,7 +47,7 @@ final class Install extends Command
             );
         } catch (Refused $refused) {
             $this->components->error($refused->refusal === InstallationRefusal::HAS_ADMINISTRATOR
-                ? 'This installation already has an administrator.'
+                ? 'This installation already has an administrator. Run php artisan openbalans:recover when they cannot sign in.'
                 : "Nothing has changed ({$refused->refusal}).");
 
             return self::FAILURE;

@@ -13,7 +13,7 @@ use Openbalans\Platform\Invitations\Invitations;
 use Openbalans\Platform\Members\Members;
 
 /**
- * Gives the same answer whether the address has an account or not.
+ * Gives the same answer whether the address has an account or not. The link tells it, to whoever has that (ADR-0012).
  *
  * @implements Action<InviteMemberInput, InvitationOutput>
  */

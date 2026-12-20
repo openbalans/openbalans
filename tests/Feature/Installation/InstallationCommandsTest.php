@@ -15,6 +15,7 @@ use Openbalans\Platform\Actions\Requester;
 use Openbalans\Platform\Actions\RequesterKind;
 use Openbalans\Platform\Installation\Settings;
 use Openbalans\Platform\Invitations\InvitationLinks;
+use Openbalans\Platform\Invitations\RecoveryLinks;
 use Openbalans\Platform\Models\GrantedRight;
 use Openbalans\Platform\Models\SecurityEvent;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
@@ -45,7 +46,7 @@ it('makes a link for the first administrator', function (): void {
 });
 
 it('makes no link when there is an administrator', function (): void {
-    $this->artisan('openbalans:install')->expectsOutputToContain('has an administrator')->assertFailed();
+    $this->artisan('openbalans:install')->expectsOutputToContain('openbalans:recover')->assertFailed();
 
     expect(DB::table('invitations')->count())->toBe(0);
 });
@@ -76,6 +77,34 @@ it('marks a suspended owner, and stops when the account changed after the look',
 
     expect($this->storedRole($this->bram))->toBe('bookkeeper')->and($this->storedRole($this->cas))->toBe('preparer');
 });
+
+it('makes a recovery link after a yes, and shows whose account it is', function (string $answer): void {
+    $this->cas->forceFill(['invited_by' => $this->anna->id])->save();
+    $command = $this->artisan('openbalans:recover', ['email' => 'cas@example.org', '--reason' => 'Lost the phone']);
+    $command->expectsOutputToContain("Cas (number {$this->cas->id}), account made on ".date('Y-m-d'))
+        ->expectsOutputToContain("invited by Anna (number {$this->anna->id})")->expectsConfirmation('Make a recovery link for Cas?', $answer);
+    ($answer === 'yes' ? $command->assertSuccessful() : $command->assertFailed())->run();
+
+    expect(DB::table('invitations')->where('purpose', 'recovery')->where('user_id', $this->cas->id)->count())->toBe($answer === 'yes' ? 1 : 0)
+        ->and($this->securityLog()->pluck('reason', 'action')->all())->toBe(['users.preview_recovery' => null, ...$answer === 'yes' ? ['users.start_recovery' => 'Lost the phone'] : []]);
+})->with(['yes', 'no']);
+
+it('prints a recovery link with the token after the #', function (): void {
+    expect(Artisan::call('openbalans:recover', ['email' => 'cas@example.org', '--reason' => 'Invented', '--force' => true, '--no-interaction' => true]))->toBe(0);
+    preg_match('~https://books\.example\.org/recover#([0-9a-f]{64})~', Artisan::output(), $link);
+
+    expect(app(RecoveryLinks::class)->open($link[1] ?? '')->user_id)->toBe($this->cas->id);
+});
+
+it('says why it made no recovery link', function (array $arguments, string $message): void {
+    $this->bram->forceFill(['blocked_at' => now()])->save();
+    $exitCode = Artisan::call('openbalans:recover', ['email' => 'cas@example.org', '--reason' => 'Invented', '--force' => true, '--no-interaction' => true, ...$arguments]);
+
+    expect($exitCode)->toBe(1)->and(Artisan::output())->toContain($message)->and(DB::table('invitations')->count())->toBe(0);
+})->with([
+    'no reason' => [['--reason' => null], 'reason: required'], 'nobody' => [['email' => 'nobody@example.org'], 'not_found'],
+    'blocked' => [['email' => 'bram@example.org'], 'user_blocked'], 'not confirmed' => [['--force' => false], '--force'],
+]);
 
 it('checks the server first', function (array $config, string $message): void {
     GrantedRight::query()->delete();
@@ -130,6 +159,15 @@ it('shows what will happen, and assigns an owner only after a yes', function (st
     expect($this->storedRole($this->cas))->toBe($role)
         ->and($this->securityLog()->pluck('action')->all())->toBe($answer === 'yes' ? ['administrations.preview_owner', 'administrations.assign_owner'] : ['administrations.preview_owner']);
 })->with([['yes', 'owner'], ['no', 'preparer']]);
+
+it('shows who invited the new owner, because nobody checked the address', function (?string $inviter, string $shown): void {
+    $this->cas->forceFill(['invited_by' => $inviter === null ? null : $this->anna->id])->save();
+
+    $this->artisan('openbalans:assign-owner', ['administration' => $this->a->id, 'email' => 'cas@example.org', '--reason' => 'Invented'])
+        ->expectsOutputToContain(str_replace('{anna}', (string) $this->anna->id, $shown))
+        ->expectsOutputToContain('Nobody checked that the address belongs to this person')
+        ->expectsConfirmation('Make Cas an owner?', 'no')->assertFailed()->run();
+})->with([['Anna', 'invited by Anna (number {anna})'], [null, 'not invited by anybody']]);
 
 it('asks for the address and the reason when they are left out', function (): void {
     $this->artisan('openbalans:assign-owner', ['administration' => $this->a->id])

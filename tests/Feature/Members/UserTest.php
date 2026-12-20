@@ -48,9 +48,21 @@ it('does not repeat an address that is taken, in any message (SEC-12)', function
     'other address' => [fn (Closure $create): bool => $create('bram@example.org')->update(['email' => 'anna@example.org'])],
 ]);
 
+it('really clears an app secret that was not loaded', function () use ($create): void {
+    $user = $create('anna@example.org');
+    $user->forceFill(['totp_secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'])->save();
+    User::query()->select('id')->findOrFail($user->id)->forceFill(['totp_secret' => null])->save();
+
+    expect(DB::table('users')->value('totp_secret'))->toBeNull();
+});
+
+it('has a handle for passkeys, whatever makes the row', function (): void {
+    expect(fn () => DB::table('users')->insert(['name' => 'Anna', 'email' => 'anna@example.org']))->toThrow(QueryException::class);
+});
+
 // Around the model, because MySQL, MariaDB and SQL Server ignore case and accents by default.
 it('compares case and accents of addresses on every database (DB-1)', function (string $other): void {
-    $row = ['name' => 'Anna', 'email' => 'anna@example.org'];
+    $row = ['name' => 'Anna', 'email' => 'anna@example.org', 'webauthn_handle' => User::newWebauthnHandle()];
     DB::table('users')->insert($row);
 
     expect(DB::table('users')->where('email', $other)->exists())->toBeFalse()

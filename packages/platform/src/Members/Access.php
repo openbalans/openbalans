@@ -122,9 +122,33 @@ final readonly class Access
 
         $this->lock($administration, $user) instanceof Membership
             ? $this->rows($administration)->where('user_id', $user)->update([
-                'role' => Role::Owner, 'purpose' => Purpose::Member, 'expires_at' => null, 'suspended_at' => null, 'granted_by' => null, 'updated_at' => Date::now(),
+                'role' => Role::Owner, 'purpose' => Purpose::Member, 'expires_at' => null, 'suspended_at' => null, 'suspended_by_recovery' => false, 'granted_by' => null, 'updated_at' => Date::now(),
             ])
             : $this->insert($administration, $user, Role::Owner, null);
+    }
+
+    /**
+     * In every administration, until an owner there lets them in again. Only for recovery without proof. Locks the administrations
+     * in the order of their numbers.
+     *
+     * @return list<int> the administrations where this person was not suspended yet
+     */
+    public function suspendAll(int $user): array
+    {
+        $this->writes->check();
+
+        if ($this->administration->find() !== null) {
+            throw new LogicException('Suspending everywhere only works outside an administration.');
+        }
+
+        $ofUser = fn (): Builder => $this->table()->where('user_id', $user)->orderBy('administration_id');
+        Administration::query()->whereKey(array_column($this->read($ofUser()), 'administration_id'))->orderBy('id')->lockForNoKeyUpdate()->get();
+        $active = $this->read($ofUser()->whereNull('suspended_at')->lockForUpdate());
+        // By number, so the log and the data agree.
+        $this->table()->whereIn('id', array_column($active, 'id'))
+            ->update(['suspended_at' => Date::now(), 'suspended_by_recovery' => true, 'updated_at' => Date::now()]);
+
+        return array_map(fn (Membership $membership): int => $membership->administration_id, $active);
     }
 
     public function remove(int $administration, int $user): void

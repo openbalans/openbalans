@@ -40,6 +40,20 @@ final readonly class SignIns
         return $token;
     }
 
+    /**
+     * After a change in how this person signs in: ends their other sign-ins, and returns a new token for this one. It stays as
+     * fresh as it was, so a row of changes cannot keep it fresh. Lock the user first.
+     */
+    public function keepOnlyCurrent(): string
+    {
+        $current = $this->lockCurrent();
+        $token = $this->newToken();
+        SignIn::active()->where('user_id', $current->user_id)->whereKeyNot($current->id)->update(['revoked_at' => Date::now()]);
+        $current->update(['token_hash' => hash('sha256', $token)]);
+
+        return $token;
+    }
+
     /** Whether this was one too many, which ends the sign-in: somebody else may have the browser. */
     public function countFailure(SignIn $signIn): bool
     {
@@ -59,10 +73,22 @@ final readonly class SignIns
         $signIn->update(['revoked_at' => Date::now()]);
     }
 
+    /** Every one of this person, when somebody else decides. Lock the user first. */
+    public function revokeAll(int $user): void
+    {
+        SignIn::active()->where('user_id', $user)->update(['revoked_at' => Date::now()]);
+    }
+
     /** The one through which this person asks. */
     public function current(): SignIn
     {
         return $this->find($this->visitor->signIn() ?? 0);
+    }
+
+    /** Whether the one through which this person asks still works. Reads it again, without a lock. */
+    public function isCurrentActive(): bool
+    {
+        return SignIn::active()->where('user_id', $this->user->id())->whereKey($this->visitor->signIn() ?? 0)->exists();
     }
 
     /** Reads it again after waiting for other tries. */

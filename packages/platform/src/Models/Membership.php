@@ -23,6 +23,7 @@ use Openbalans\Platform\Members\Members;
  * @property Purpose $purpose
  * @property CarbonImmutable|null $expires_at the first moment without access
  * @property CarbonImmutable|null $suspended_at
+ * @property bool $suspended_by_recovery without proof, so somebody else may have the account now
  * @property int|null $granted_by
  * @property-read User $user
  */
@@ -30,9 +31,9 @@ final class Membership extends Model
 {
     use BelongsToAdministration;
 
-    protected $fillable = ['user_id', 'role', 'purpose', 'expires_at', 'suspended_at', 'granted_by'];
+    protected $fillable = ['user_id', 'role', 'purpose', 'expires_at', 'suspended_at', 'suspended_by_recovery', 'granted_by'];
 
-    protected $attributes = ['purpose' => 'member'];
+    protected $attributes = ['purpose' => 'member', 'suspended_by_recovery' => false];
 
     /** Checked here too, because a role is also given outside the action that changes it. */
     protected static function booted(): void
@@ -68,7 +69,7 @@ final class Membership extends Model
     {
         return [
             'user_id' => 'integer', 'role' => Role::class, 'purpose' => Purpose::class,
-            'expires_at' => 'immutable_datetime', 'suspended_at' => 'immutable_datetime', 'granted_by' => 'integer',
+            'expires_at' => 'immutable_datetime', 'suspended_at' => 'immutable_datetime', 'suspended_by_recovery' => 'boolean', 'granted_by' => 'integer',
         ];
     }
 }

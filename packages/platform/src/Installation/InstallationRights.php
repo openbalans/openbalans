@@ -26,6 +26,31 @@ final readonly class InstallationRights
         return ($isFinal ? $query->lockForUpdate() : $query)->first() !== null;
     }
 
+    /**
+     * For a page of a list.
+     *
+     * @param  list<int>  $users
+     * @return array<int, list<InstallationRight>> by user, only those with a right
+     */
+    public function of(array $users): array
+    {
+        $rights = [];
+
+        foreach (GrantedRight::query()->whereIn('user_id', $users)->get() as $granted) {
+            $rights[$granted->user_id][] = $granted->right;
+        }
+
+        return $rights;
+    }
+
+    /** Before taking the right away from this person, or blocking them. Lock the installation first. */
+    public function refuseLastAdministrator(int $user): void
+    {
+        if (! $this->hasAdministrator(except: $user, isFinal: true)) {
+            throw new Refused(InstallationRefusal::LAST_ADMINISTRATOR);
+        }
+    }
+
     public function describe(int $user): RightOutput
     {
         return new RightOutput(
@@ -33,29 +58,49 @@ final readonly class InstallationRights
         );
     }
 
-    /** @param  int|null  $except  somebody who does not count */
+    /**
+     * One who is not blocked, because others cannot do anything.
+     *
+     * @param  int|null  $except  somebody who does not count
+     */
     public function hasAdministrator(?int $except = null, bool $isFinal = false): bool
     {
-        $query = GrantedRight::query()->where('right', InstallationRight::ManageInstallation)->where('user_id', '!=', $except ?? 0);
+        $query = GrantedRight::query()->where('right', InstallationRight::ManageInstallation)->where('user_id', '!=', $except ?? 0)
+            ->whereIn('user_id', User::query()->whereNull('blocked_at')->select('id'));
 
         return ($isFinal ? $query->lockForUpdate() : $query)->first() !== null;
+    }
+
+    /** Tells whether the user had the right before. */
+    public function grant(int $user, InstallationRight $right, ?int $grantedBy): bool
+    {
+        $this->writes->check();
+        Installation::lock();
+        $hadRight = $this->holds($user, $right, isFinal: true);
+
+        if (! $hadRight) {
+            GrantedRight::query()->create(['user_id' => $user, 'right' => $right, 'granted_by' => $grantedBy]);
+        }
+
+        return $hadRight;
     }
 
     /** Tells whether the user had the right before. The lock keeps two grants from storing it twice, and two administrators from stepping down together. */
     public function set(int $user, InstallationRight $right, bool $isGranted): bool
     {
-        $this->writes->check();
-        Installation::lock();
         User::query()->findOrFail($user);
-        $hadRight = $this->holds($user, $right, isFinal: true);
 
-        if ($isGranted && ! $hadRight) {
-            GrantedRight::query()->create(['user_id' => $user, 'right' => $right, 'granted_by' => $this->user->find()]);
+        if ($isGranted) {
+            return $this->grant($user, $right, $this->user->find());
         }
 
-        if (! $isGranted && $hadRight) {
-            if ($right === InstallationRight::ManageInstallation && ! $this->hasAdministrator(except: $user, isFinal: true)) {
-                throw new Refused(InstallationRefusal::LAST_ADMINISTRATOR);
+        $this->writes->check();
+        Installation::lock();
+        $hadRight = $this->holds($user, $right, isFinal: true);
+
+        if ($hadRight) {
+            if ($right === InstallationRight::ManageInstallation) {
+                $this->refuseLastAdministrator($user);
             }
 
             GrantedRight::query()->where('user_id', $user)->where('right', $right)->delete();

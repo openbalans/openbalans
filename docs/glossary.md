@@ -4,6 +4,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 
 | English (code) | Dutch (screen) |
 | --- | --- |
+| accept (an invitation) | aannemen |
 | account | rekening |
 | account type | rekeningsoort |
 | action (a user operation) | handeling |
@@ -13,6 +14,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | allocate | verdelen |
 | amount | bedrag |
 | app code (of an authenticator app) | app-code |
+| app secret (from which an authenticator app makes its codes) | app-sleutel |
 | asset | bezitting |
 | authenticator app | authenticator-app |
 | balance sheet | balans |
@@ -56,6 +58,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | installation | installatie |
 | installation right | installatierecht |
 | invitation | uitnodiging |
+| inviter | uitnodiger |
 | journal | dagboek |
 | journal entry | journaalpost |
 | journal line | journaalregel |
@@ -85,13 +88,17 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | private limited company | besloten vennootschap (bv) |
 | private withdrawals | privé-opnamen |
 | profit and loss account | winst-en-verliesrekening |
+| proof (for recovery) | bewijs |
 | propose (permission) | voorstellen |
 | purchase journal | inkoopboek |
 | quoted currency | genoteerde valuta |
 | read (permission) | inzien |
 | reason (for a correction) | reden |
 | receivables | debiteuren |
+| recovery code | herstelcode |
+| recovery link | herstellink |
 | refusal | weigering |
+| register (a passkey) | registreren |
 | reopen | heropenen |
 | requester | aanvrager |
 | revaluation | herwaardering |
@@ -105,6 +112,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | scope (of an action) | bereik |
 | security log | beveiligingslog |
 | sign in, sign out | inloggen, uitloggen |
+| sign-in method (a passkey, or a password with an app) | inlogmethode |
 | sign-in (one browser in which somebody signed in) | aanmelding |
 | sole trader | eenmanszaak |
 | subject (of an action) | onderwerp |

@@ -82,7 +82,9 @@ final class InputReader
         $secret = ($parameter->getAttributes(Secret::class)[0] ?? null)?->newInstance();
 
         if ($secret instanceof Secret) {
-            return $this->secret($name, $this->values[$name] ?? null, $secret);
+            $value = $this->values[$name] ?? null;
+
+            return $isGiven && $parameter->allowsNull() && in_array($value, [null, ''], true) ? null : $this->secret($name, $value, $secret);
         }
 
         $value = self::clean($this->values[$name] ?? null);

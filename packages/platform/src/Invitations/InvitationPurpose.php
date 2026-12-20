@@ -17,4 +17,7 @@ enum InvitationPurpose: string
 
     /** Somebody who may sign in, with or without installation rights. */
     case User = 'user';
+
+    /** No invitation, but a new sign-in method for an account. Only RecoveryLinks takes it. */
+    case Recovery = 'recovery';
 }

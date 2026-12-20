@@ -23,6 +23,12 @@ final readonly class Totp
         return $this->library->generateSecretKey(self::SECRET_LENGTH);
     }
 
+    /** What an authenticator app reads from a QR code. */
+    public function url(#[SensitiveParameter] string $secret, string $issuer, #[SensitiveParameter] string $email): string
+    {
+        return $this->library->getQRCodeUrl($issuer, $email, $secret);
+    }
+
     /** Anything else makes the library throw. */
     public static function isSecret(#[SensitiveParameter] string $secret): bool
     {

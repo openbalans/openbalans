@@ -12,6 +12,12 @@ final class InstallationRefusal
 
     public const string HAS_ADMINISTRATOR = 'has_administrator';
 
+    /** Managing the own account is for that, which asks for more than a link. */
+    public const string OWN_ACCOUNT = 'own_account';
+
+    /** Unblock them first. */
+    public const string USER_BLOCKED = 'user_blocked';
+
     /** Otherwise only a command on the server could make another. */
     public const string LAST_ADMINISTRATOR = 'last_administrator';
 }

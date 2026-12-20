@@ -11,6 +11,7 @@ use Openbalans\Platform\Actions\SignIns\SignInWithPasskey;
 use Openbalans\Platform\Actions\SignIns\SignInWithPassword;
 use Openbalans\Platform\Models\SecurityEvent;
 use Openbalans\Platform\SignIns\PasskeyRoute;
+use Openbalans\Platform\SignIns\RecoveryCodes;
 use Openbalans\Platform\SignIns\Visitor;
 use Symfony\Component\Process\Process;
 use Tests\Support\Members\CommitsChanges;
@@ -66,6 +67,13 @@ it('takes a code once, also in two connections at the same time (example 24)', f
 
     expect(($this->race)([], [], $ip))->toBe([null, "waiting\n".SignInOutcome::FAILED])
         ->and(($this->reasons)())->toBe(['accepted', 'wrong_code'])->and(DB::table('sign_ins')->count())->toBe(1);
+})->with($addresses);
+
+it('takes a recovery code once, also in two connections at the same time (example 25)', function (string $ip): void {
+    $input = ['code' => app(RecoveryCodes::class)->renew($this->anna->id)[0]];
+
+    expect(($this->race)($input, $input, $ip))->toBe([null, "waiting\n".SignInOutcome::FAILED])
+        ->and(($this->reasons)())->toBe(['accepted', 'wrong_code'])->and(DB::table('recovery_codes')->whereNotNull('used_at')->count())->toBe(1);
 })->with($addresses);
 
 it('takes a passkey challenge once, also in two connections at the same time (example 32)', function (string $ip): void {

@@ -17,10 +17,19 @@ use Openbalans\Platform\Models\User;
 final readonly class InstallationPermissions
 {
     /** For whoever can reach the server, because nobody in the app may do this. */
-    private const array SYSTEM = ['administrations.assign_owner', 'administrations.preview_owner', 'installation.start'];
+    private const array SYSTEM = [
+        'administrations.assign_owner', 'administrations.preview_owner', 'installation.start', 'users.preview_recovery', 'users.start_recovery',
+    ];
+
+    /** Proving who you are, and what somebody with a link has to do before they can. */
+    private const array GUEST = [
+        'invitations.accept_as_new', 'invitations.open', 'invitations.start_app', 'invitations.start_passkey',
+        'sign_in.start_passkey', 'sign_in.with_passkey', 'sign_in.with_password',
+        'users.open_recovery', 'users.recover', 'users.start_recovery_app', 'users.start_recovery_passkey',
+    ];
 
     /** @param  list<string>  $guest  names of the only actions without signing in */
-    public function __construct(private InstallationRights $rights, private array $guest = ['sign_in.start_passkey', 'sign_in.with_passkey', 'sign_in.with_password']) {}
+    public function __construct(private InstallationRights $rights, private array $guest = self::GUEST) {}
 
     public function allows(Requester $requester, Operation $operation): bool
     {
@@ -56,9 +65,9 @@ final readonly class InstallationPermissions
             return true;
         }
 
-        // Somebody may be taking the right away right now. Asked after the first check, so nobody without it takes a lock.
+        // Somebody may be blocking this person or taking the right away right now. Asked after the first check, so nobody without it takes a lock.
         Installation::lock();
 
-        return $this->rights->holds($user, $right, isFinal: true);
+        return User::mayAct($user) && $this->rights->holds($user, $right, isFinal: true);
     }
 }

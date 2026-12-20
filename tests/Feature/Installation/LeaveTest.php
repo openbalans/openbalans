@@ -30,7 +30,7 @@ beforeEach(fn () => $this->setUpInstallation());
 
 it('behaves the same through every entry point (ARC-2)', function (): void {
     SameEverywhere::prove(
-        LeaveAdministration::class, ['administration' => $this->a->id], new MemberOutput($this->bram->id, 'Bram', Role::Bookkeeper, Purpose::Member, null, false),
+        LeaveAdministration::class, ['administration' => $this->a->id], new MemberOutput($this->bram->id, 'Bram', Role::Bookkeeper, Purpose::Member, null, false, false),
         requester: new Requester(RequesterKind::User, (string) $this->bram->id),
     );
 });

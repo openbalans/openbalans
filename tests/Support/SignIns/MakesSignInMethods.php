@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Openbalans\Platform\Models\User;
 use ParagonIE\ConstantTime\Base32;
 
-/** An invented password and app secret. No action can set them yet. */
+/** An invented password and app secret, as if they were set up before. */
 trait MakesSignInMethods
 {
     protected const string PASSWORD = 'invented horse staple';

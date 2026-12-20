@@ -6,8 +6,12 @@ namespace Openbalans\Platform\Invitations;
 
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;
+use Openbalans\Contracts\Actions\Changes;
 use Openbalans\Contracts\Actions\InstallationRight;
 use Openbalans\Contracts\Actions\Refused;
+use Openbalans\Platform\Actions\Invitations\InvitationDetails;
+use Openbalans\Platform\Actions\Invitations\LinkFailure;
+use Openbalans\Platform\Actions\Members\Role;
 use Openbalans\Platform\Administrations\WriteAccess;
 use Openbalans\Platform\Installation\InstallationRights;
 use Openbalans\Platform\Members\Access;
@@ -21,9 +25,6 @@ use SensitiveParameter;
 /** Checks and uses up the links that Invitations made. */
 final readonly class InvitationLinks
 {
-    /** One code for every reason, so nobody learns whether a link ever existed. */
-    public const string INVALID_LINK = 'invalid_link';
-
     public function __construct(private Access $access, private InstallationRights $rights, private WriteAccess $writes) {}
 
     /** What the link gives, without using it up, because mail scanners open links too. It locks nothing, so only consume() is certain. */
@@ -31,13 +32,14 @@ final readonly class InvitationLinks
     {
         $invitation = $this->find($token);
         $administration = (int) $invitation->administration_id;
-        $isGiven = $invitation->isOpen() && match ($invitation->purpose) {
+        $isGiven = $invitation->isOpen() && ! $invitation->hasBlockedInviter() && match ($invitation->purpose) {
             InvitationPurpose::FirstOwner => $this->hadNoMember(Administration::query()->find($administration)) && $this->mayInvite($invitation, false),
             InvitationPurpose::Member => $this->isOwner($this->access->find($administration, (int) $invitation->invited_by)),
             InvitationPurpose::Install, InvitationPurpose::User => $this->mayInvite($invitation, false),
+            InvitationPurpose::Recovery => false,
         };
 
-        return $isGiven ? $invitation : throw new Refused(self::INVALID_LINK);
+        return $isGiven ? $invitation : throw new Refused(LinkFailure::INVALID_LINK);
     }
 
     /**
@@ -51,11 +53,11 @@ final readonly class InvitationLinks
         $this->writes->check();
         $address = $this->address($email);
         $found = $this->find($token);
-        $isGiven = $this->lock($found);
+        $isGiven = $this->lock($found) && ! $found->hasBlockedInviter();
         $invitation = Invitation::query()->lockForUpdate()->findOrFail($found->id);
 
-        if (! $isGiven || ! $invitation->isOpen() || ! in_array($invitation->email, [null, $address], true)) {
-            throw new Refused(self::INVALID_LINK);
+        if (! $isGiven || ! $invitation->isOpen() || ! $invitation->isFor($address)) {
+            throw new Refused(LinkFailure::INVALID_LINK);
         }
 
         $invitation->update(['used_at' => Date::now()]);
@@ -63,9 +65,64 @@ final readonly class InvitationLinks
         return $invitation;
     }
 
+    /** What open() allowed, for a screen. */
+    public function describe(Invitation $invitation): InvitationDetails
+    {
+        $promise = $this->promise($invitation);
+
+        return new InvitationDetails(
+            $invitation->purpose,
+            $invitation->email,
+            User::query()->find($invitation->invited_by ?? 0)?->name,
+            Administration::query()->find($promise->administration ?? 0)?->name,
+            $promise->role,
+            in_array(InstallationRight::CreateAdministrations, $promise->rights, true),
+            in_array(InstallationRight::ManageInstallation, $promise->rights, true),
+            $invitation->email !== null && User::isTaken($invitation->email),
+        );
+    }
+
+    /** Tells whether this is the first time, also for two at the same time. Call it last, because it locks the invitation. */
+    public function markOpened(Invitation $invitation): bool
+    {
+        return Invitation::query()->whereKey($invitation->id)->whereNull('opened_at')->update(['opened_at' => Date::now()]) === 1;
+    }
+
+    /**
+     * What was promised, after consume().
+     *
+     * @return int|null the administration that the user is in now
+     */
+    public function give(Invitation $invitation, int $user, Changes $changes): ?int
+    {
+        $promise = $this->promise($invitation);
+
+        if ($promise->administration !== null && $promise->role instanceof Role) {
+            $this->access->add($promise->administration, $user, $promise->role, $invitation->invited_by);
+            $changes->changed('administration', null, $promise->administration)->changed('role', null, $promise->role->value);
+        }
+
+        foreach ($promise->rights as $right) {
+            $changes->changed($right->value, $this->rights->grant($user, $right, $invitation->invited_by), true);
+        }
+
+        return $promise->administration;
+    }
+
+    /** For the log: the number of the invitation, whether the link works or not. Null when there never was one. */
+    public function number(#[SensitiveParameter] string $token): ?int
+    {
+        return Invitation::query()->where('token_hash', hash('sha256', $token))->first()?->id;
+    }
+
+    private function promise(Invitation $invitation): Promise
+    {
+        return Promise::of($invitation->purpose, $invitation->administration_id, $invitation->role, $invitation->installation_rights);
+    }
+
     private function find(#[SensitiveParameter] string $token): Invitation
     {
-        return Invitation::query()->where('token_hash', hash('sha256', $token))->first() ?? throw new Refused(self::INVALID_LINK);
+        return Invitation::query()->where('token_hash', hash('sha256', $token))->first() ?? throw new Refused(LinkFailure::INVALID_LINK);
     }
 
     /** Makes whoever changes the rights or the members wait, and tells whether the inviter can still give this. */
@@ -91,7 +148,7 @@ final readonly class InvitationLinks
             InvitationPurpose::Install => ! $this->rights->hasAdministrator(isFinal: $isFinal),
             InvitationPurpose::User => $this->rights->holds($inviter, InstallationRight::ManageInstallation, $isFinal),
             InvitationPurpose::FirstOwner => $this->rights->holds($inviter, InstallationRight::CreateAdministrations, $isFinal),
-            InvitationPurpose::Member => false,
+            InvitationPurpose::Member, InvitationPurpose::Recovery => false,
         };
     }
 

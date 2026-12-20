@@ -28,7 +28,7 @@ beforeEach(fn () => $this->setUpMembers());
 
 it('behaves the same through every entry point (ARC-2)', function (): void {
     app(CurrentAdministration::class)->set($this->a->id);
-    $output = fn (string $name, Role $role): MemberOutput => new MemberOutput($this->{strtolower($name)}->id, $name, $role, Purpose::Member, null, false);
+    $output = fn (string $name, Role $role): MemberOutput => new MemberOutput($this->{strtolower($name)}->id, $name, $role, Purpose::Member, null, false, false);
 
     SameEverywhere::prove(ListMembers::class, [], new MemberList([
         $output('Anna', Role::Owner), $output('Bram', Role::Bookkeeper), $output('Cas', Role::Preparer), $output('Dina', Role::Viewer),

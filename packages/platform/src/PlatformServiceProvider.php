@@ -18,6 +18,7 @@ use Openbalans\Platform\Console\AssignOwner;
 use Openbalans\Platform\Console\CleanSecurityLog;
 use Openbalans\Platform\Console\CleanSignIns;
 use Openbalans\Platform\Console\Install;
+use Openbalans\Platform\Console\Recover;
 use Openbalans\Platform\Members\RolePermissions;
 use Openbalans\Platform\Queue\JobContext;
 use Openbalans\Platform\Queue\RetryInAdministration;
@@ -54,7 +55,7 @@ final class PlatformServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'platform');
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
-        $this->commands([AssignOwner::class, CleanSecurityLog::class, CleanSignIns::class, Install::class]);
+        $this->commands([AssignOwner::class, CleanSecurityLog::class, CleanSignIns::class, Install::class, Recover::class]);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command(CleanSecurityLog::class)->daily();
             $schedule->command(CleanSignIns::class)->daily();

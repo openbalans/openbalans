@@ -19,4 +19,10 @@ final readonly class Limit
     {
         return new self('passkey', 20, 15 * 60);
     }
+
+    /** Opening and accepting an invitation together. */
+    public static function link(): self
+    {
+        return new self('link', 10, 60 * 60);
+    }
 }

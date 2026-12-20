@@ -39,8 +39,15 @@ it('tells nobody who is signed in but the middleware, the log and these (SEC-5)'
     ]);
 });
 
-it('lets only signing in decide what the log says or leaves out (AUD-1)', function () use ($root): void {
+it('lets only signing in, using a link and looking after the own account decide what the log says or leaves out (AUD-1)', function () use ($root): void {
     $found = array_keys(new SourceCode(name: '~^concluded$~', text: '~^$a~', code: '~^$a~')->in([$root.'/app', $root.'/extensions', $root.'/packages']));
 
-    expect($found)->toBe(['packages/contracts/src/Actions/Changes.php', 'packages/platform/src/Actions/SignIns/ConfirmSignIn.php', 'packages/platform/src/Actions/SignIns/SignInWithPasskey.php', 'packages/platform/src/Actions/SignIns/SignInWithPassword.php', 'packages/platform/src/Actions/SignIns/StartPasskey.php']);
+    expect($found)->toBe(['packages/contracts/src/Actions/Changes.php', 'packages/platform/src/Actions/SignIns/StartPasskey.php', 'packages/platform/src/Invitations/LinkTries.php', 'packages/platform/src/SignIns/OwnMethods.php', 'packages/platform/src/SignIns/SignInTry.php']);
+});
+
+it('lets only these say that a change in the own account gives no access (AUD-1)', function () use ($root): void {
+    $found = array_keys(new SourceCode(name: '~^concludeWithoutChange$~', text: '~^$a~', code: '~^$a~')->in([$root.'/app', $root.'/extensions', $root.'/packages']));
+    $account = 'packages/platform/src/Actions/Account/';
+
+    expect($found)->toBe([$account.'RenamePasskey.php', $account.'StartOwnApp.php', $account.'StartOwnPasskey.php', 'packages/platform/src/SignIns/OwnMethods.php']);
 });

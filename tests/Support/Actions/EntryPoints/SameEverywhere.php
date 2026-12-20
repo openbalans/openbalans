@@ -162,7 +162,7 @@ final class SameEverywhere
             $administration->set($call->administration);
         }
 
-        $made = array_map(strval(...), Arr::only((array) ($answer['output'] ?? []), $generated));
+        $made = array_map(strval(...), array_filter(Arr::only((array) ($answer['output'] ?? []), $generated), is_scalar(...)));
         $log = $rows->map(function (object $row) use ($made): array {
             // These differ per call. The moment to delete follows from occurred_at; SecurityLogTest checks it.
             $entry = Arr::except((array) $row, ['id', 'call_id', 'occurred_at', 'correlation_id', 'delete_after']);

@@ -29,6 +29,7 @@ final readonly class PreviewOwner implements Action
         $administration = Administration::query()->findOrFail($input->administration);
         $changes->of('administration', $administration->id);
         $user = $this->members->account($input->email);
+        $inviter = User::query()->find($user->invited_by ?? 0);
         $owners = $this->access->overview([$administration->id])[$administration->id]['owners'] ?? [];
 
         return new OwnerPreview(
@@ -37,6 +38,7 @@ final readonly class PreviewOwner implements Action
                 ->map(fn (User $owner): CurrentOwner => new CurrentOwner($owner->id, $owner->name, ! $owners[$owner->id]))->all()),
             new Person($user->id, $user->name),
             $user->created_at->format('Y-m-d'),
+            $inviter instanceof User ? new Person($inviter->id, $inviter->name) : null,
         );
     }
 }
