@@ -6,6 +6,7 @@ namespace Openbalans\Platform\Runner;
 
 use BackedEnum;
 use Openbalans\Contracts\Actions\Input;
+use Openbalans\Contracts\Actions\ListOf;
 use Openbalans\Contracts\Actions\Output;
 use Openbalans\Contracts\Actions\Secret;
 use Openbalans\Contracts\Actions\Text;
@@ -19,6 +20,9 @@ use SensitiveParameter;
 /** Keeps models and other objects out of the input and output of actions. */
 final class PlainData
 {
+    /** Items in a list, so an input has a limit. */
+    private const int MAX_ITEMS = 1000;
+
     /** @param  class-string<Input>  $class */
     public static function input(string $class): void
     {
@@ -30,7 +34,8 @@ final class PlainData
         }
 
         foreach ($fields as $field) {
-            self::check($field, ['int', 'bool', 'string'], [BackedEnum::class]);
+            self::check($field, ['int', 'bool', 'string', 'array'], [BackedEnum::class]);
+            self::checkList($field);
 
             if (self::name($field->getType()) === 'string' && [...$field->getAttributes(Text::class), ...$field->getAttributes(Secret::class)] === []) {
                 throw new InvalidAction($class, "needs the attribute Text or Secret with a maximum on \${$field->getName()}.");
@@ -51,6 +56,30 @@ final class PlainData
         foreach (self::fields($class) as $field) {
             self::check($field, ['int', 'bool', 'string', 'array'], [BackedEnum::class, Output::class]);
         }
+    }
+
+    /** One level deep, so an input stays readable and its size has a limit. */
+    private static function checkList(ReflectionProperty $field): void
+    {
+        $list = ($field->getAttributes(ListOf::class)[0] ?? null)?->newInstance();
+
+        if ((self::name($field->getType()) === 'array') !== ($list !== null)) {
+            throw new InvalidAction($field->class, "needs the attribute ListOf on an array, and only there: \${$field->getName()}.");
+        }
+
+        if ($list === null) {
+            return;
+        }
+
+        if ($list->max < 1 || $list->max > self::MAX_ITEMS) {
+            throw new InvalidAction($field->class, 'needs a maximum between 1 and '.self::MAX_ITEMS." on the list \${$field->getName()}.");
+        }
+
+        if (array_any(self::fields($list->item), fn (ReflectionProperty $item): bool => self::name($item->getType()) === 'array')) {
+            throw new InvalidAction($field->class, "has a list inside a list in \${$field->getName()}.");
+        }
+
+        self::input($list->item);
     }
 
     /** The type of an array says nothing about what is in it, so the values are checked as well. */

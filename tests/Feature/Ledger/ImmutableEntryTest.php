@@ -20,7 +20,7 @@ it('never changes or removes a final entry (LED-2)', function (Closure $attempt,
 })->with([
     'description' => [fn (int $entry): int => DB::table('journal_entries')->where('id', $entry)->update(['description' => 'Other'])],
     'same values' => [fn (int $entry): int => LedgerRows::finalize($entry)],
-    'back to draft' => [fn (int $entry): int => LedgerRows::finalize($entry, ['status' => 'draft', 'finalized_at' => null])],
+    'back to draft' => [fn (int $entry): int => LedgerRows::finalize($entry, ['status' => 'draft', 'posted_at' => null])],
     'delete' => [fn (int $entry): int => DB::table('journal_entries')->where('id', $entry)->delete(), $keyFirst],
     'change a line' => [fn (int $entry): int => DB::table('journal_lines')->where('journal_entry_id', $entry)->update(['description' => 'Other'])],
     'flip all lines at once' => [fn (int $entry): int => DB::table('journal_lines')->where('journal_entry_id', $entry)->update(['amount' => DB::raw('-amount')])],

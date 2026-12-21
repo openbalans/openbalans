@@ -38,12 +38,16 @@ use Tests\Fixtures\Actions\RightInside;
 use Tests\Fixtures\Actions\SideDoor;
 use Tests\Fixtures\Actions\StaticWork;
 use Tests\Fixtures\Actions\TakesChangeable;
+use Tests\Fixtures\Actions\TakesEmptyList;
 use Tests\Fixtures\Actions\TakesFraction;
 use Tests\Fixtures\Actions\TakesHiddenField;
+use Tests\Fixtures\Actions\TakesHugeList;
+use Tests\Fixtures\Actions\TakesListOfLists;
 use Tests\Fixtures\Actions\TakesLostParameter;
 use Tests\Fixtures\Actions\TakesModel;
 use Tests\Fixtures\Actions\TakesNumberedOption;
 use Tests\Fixtures\Actions\TakesUnlimitedText;
+use Tests\Fixtures\Actions\TakesUnnamedList;
 use Tests\Fixtures\Actions\TooMany;
 use Tests\Fixtures\Actions\Untyped;
 use Tests\Support\Actions\ActionClasses;
@@ -174,6 +178,10 @@ it('refuses a broken action, also at run time in an extension (ARC-1)', function
     'owner of the installation' => [OwnerOutside::class, 'owner'],
     'posting outside an administration' => [PostsOutside::class, 'read or manage'],
     'outside an administration, not in the core' => [OutsideCore::class, 'core'],
+    'list without a type' => [TakesUnnamedList::class, 'ListOf'],
+    'list of lists' => [TakesListOfLists::class, 'list inside a list'],
+    'list without room' => [TakesEmptyList::class, 'between 1 and 1000'],
+    'list without a real limit' => [TakesHugeList::class, 'between 1 and 1000'],
     'changeable input' => [TakesChangeable::class, 'readonly'],
 ]);
 

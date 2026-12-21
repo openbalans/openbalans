@@ -16,8 +16,12 @@ $columns = [
     ['periods', 'id'], ['periods', 'administration_id'], ['periods', 'fiscal_year_id'], ['periods', 'number'], ['periods', 'starts_on'], ['periods', 'ends_on'],
     ['journal_entries', 'id'], ['journal_entries', 'administration_id'], ['journal_entries', 'period_id'],
     ['journal_entries', 'entry_date'], ['journal_entries', 'status'],
+    ['journal_entries', 'uuid'], ['journal_entries', 'journal_id'], ['journal_entries', 'fiscal_year_id'], ['journal_entries', 'kind'], ['journal_entries', 'description'],
+    ['journal_entries', 'source_type'], ['journal_entries', 'source_id'], ['journal_entries', 'source_version'], ['journal_entries', 'source_part'], ['journal_entries', 'source_hash'],
+    ['journal_entries', 'created_by'], ['journal_entries', 'channel'],
     ['journal_lines', 'id'], ['journal_lines', 'administration_id'], ['journal_lines', 'journal_entry_id'],
     ['journal_lines', 'amount'], ['journal_lines', 'currency'], ['journal_lines', 'base_amount'],
+    ['journal_lines', 'line_no'], ['journal_lines', 'line_kind'], ['journal_lines', 'account_id'], ['journal_lines', 'currency_exponent'],
 ];
 
 // MySQL and MariaDB turn NULL into 0, '' or 0000-00-00 after the trigger has run, with IGNORE or without strict mode.
@@ -58,7 +62,7 @@ it('refuses a new row with an empty column (LED-2, LED-3, LED-8)', function (str
     $administration = LedgerRows::administration();
     $rows = [
         'periods' => ['administration_id' => $administration, 'fiscal_year_id' => LedgerRows::fiscalYear(), 'number' => 2, 'starts_on' => '2026-02-01', 'ends_on' => '2026-02-28'],
-        'journal_entries' => ['administration_id' => $administration, 'period_id' => DB::table('periods')->value('id'), 'entry_date' => '2026-01-15', 'description' => 'x', 'status' => 'draft'],
+        'journal_entries' => LedgerRows::entry($administration),
         'journal_lines' => LedgerRows::line($entry),
     ];
     $insert = $verb('insert', $mode);
@@ -82,7 +86,7 @@ it('does not finalize with an empty date or period (LED-8)', function (string $m
 
     foreach (['entry_date', 'period_id'] as $column) {
         LedgerRows::assertRefused(
-            fn () => DB::update("{$update} journal_entries set status = 'final', finalized_at = '2026-02-01 12:00:00', {$column} = null where id = {$entry}"),
+            fn () => DB::update("{$update} journal_entries set status = 'final', posted_at = '2026-02-01 12:00:00', number = 1, approved_by = 'user:2', {$column} = null where id = {$entry}"),
             $notNull,
             $byTrigger,
         );
@@ -96,7 +100,7 @@ it('does not store an invalid date as zero (LED-2, LED-8)', function (string $mo
 
     LedgerRows::assertRefused(fn () => DB::update("{$update} periods set starts_on = 'unknown' where id = {$empty}"), 'LED-8:');
     LedgerRows::assertRefused(fn () => DB::update("{$update} journal_entries set entry_date = 'unknown' where id = {$entry}"), 'LED-8:');
-    LedgerRows::assertRefused(fn () => DB::update("{$update} journal_entries set status = 'final', finalized_at = 'unknown' where id = {$entry}"), 'LED-2:');
+    LedgerRows::assertRefused(fn () => DB::update("{$update} journal_entries set status = 'final', number = 1, approved_by = 'user:2', posted_at = 'unknown' where id = {$entry}"), 'LED-2:');
 })->with(['ignore', 'not strict']);
 
 it('refuses a date that does not exist (LED-2, LED-8)', function (): void {
@@ -121,15 +125,18 @@ it('refuses a date that does not exist (LED-2, LED-8)', function (): void {
         LedgerRows::assertRefused(fn () => $february->update(['closed_at' => $time]), 'LED-8:');
         LedgerRows::assertRefused(fn (): int => LedgerRows::draft($period, [], ['entry_date' => $date]), 'LED-8:');
         LedgerRows::assertRefused(fn () => DB::table('journal_entries')->update(['entry_date' => $date]), 'LED-8:');
-        LedgerRows::assertRefused(fn (): int => LedgerRows::finalize($entry, ['finalized_at' => $time]), 'LED-2:');
+        LedgerRows::assertRefused(fn (): int => LedgerRows::finalize($entry, ['posted_at' => $time]), 'LED-2:');
     }
 })->skip(fn (): bool => LedgerRows::driver() === 'sqlsrv', 'SQL Server only stores dates that exist.');
 
 // The trigger sees the value after the conversion, so it cannot tell that a fraction was lost. The core has to refuse it.
 it('never stores a fraction of a minor unit, but may round it (LED-3)', function (): void {
     $entry = LedgerRows::draft(LedgerRows::period(), []);
-    $administration = LedgerRows::administration();
-    $sql = 'insert into journal_lines (administration_id, journal_entry_id, amount, currency, base_amount) values (?, ?, %s, ?, ?)';
+    // In dollars, because both amounts of a line in euro are the same.
+    $row = LedgerRows::line($entry, [10, 'USD', 10], ['line_no' => 1]);
+    $names = implode(', ', array_keys($row));
+    $sql = fn (string $amount): string => "insert into journal_lines ({$names}) values (".implode(', ', array_map(fn (string $name): string => $name === 'amount' ? $amount : '?', array_keys($row))).')';
+    $values = array_values(array_diff_key($row, ['amount' => 0]));
     $result = function (string $sql, array $bindings): int|string {
         try {
             DB::insert($sql, $bindings);
@@ -137,12 +144,15 @@ it('never stores a fraction of a minor unit, but may round it (LED-3)', function
             return 'refused';
         }
 
-        return (int) DB::table('journal_lines')->orderByDesc('id')->value('amount');
+        $amount = (int) DB::table('journal_lines')->value('amount');
+        DB::table('journal_lines')->delete();
+
+        return $amount;
     };
 
     expect([
-        'in the query' => $result(sprintf($sql, '10.5'), [$administration, $entry, 'EUR', 10]),
-        'as a parameter' => $result(sprintf($sql, '?'), [$administration, $entry, 10.5, 'EUR', 10]),
+        'in the query' => $result($sql('10.5'), $values),
+        'as a parameter' => $result($sql('?'), array_values([...$row, 'amount' => 10.5])),
     ])->toBe(match (LedgerRows::driver()) {
         'sqlite' => ['in the query' => 'refused', 'as a parameter' => 'refused'],
         'pgsql' => ['in the query' => 11, 'as a parameter' => 'refused'],

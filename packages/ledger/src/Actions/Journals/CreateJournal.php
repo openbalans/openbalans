@@ -33,7 +33,7 @@ final readonly class CreateJournal implements Action
         Code::refuseTaken(Journal::query(), $code);
         $this->checkAccountAndCurrency($input);
         $account = $input->account === null ? null : $this->ledger->account($input->account);
-        JournalRules::check($input->type, $account, 'type', 'account');
+        JournalRules::check($input->type, $account, $input->currency, 'type', 'account', 'currency');
 
         if ($account instanceof Account && ! $account->type->isBalanceSheet()) {
             throw LedgerRefusal::of(LedgerRefusal::ACCOUNT_NOT_ON_BALANCE_SHEET, 'account');

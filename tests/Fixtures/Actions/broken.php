@@ -8,10 +8,12 @@ use Openbalans\Contracts\Actions\Action;
 use Openbalans\Contracts\Actions\Changes;
 use Openbalans\Contracts\Actions\Input;
 use Openbalans\Contracts\Actions\InstallationRight;
+use Openbalans\Contracts\Actions\ListOf;
 use Openbalans\Contracts\Actions\Operation;
 use Openbalans\Contracts\Actions\Output;
 use Openbalans\Contracts\Actions\Permission;
 use Openbalans\Contracts\Actions\Scope;
+use Tests\Support\Actions\ListInput;
 use Tests\Support\Actions\NoteInput;
 use Tests\Support\Actions\NoteOutput;
 use Tests\Support\Administrations\Note;
@@ -294,4 +296,64 @@ final class PostsOutside implements Action
 final class OutsideCore implements Action
 {
     use DoesNothing;
+}
+
+final readonly class UnnamedList implements Input
+{
+    /** @param array<mixed> $items */
+    public function __construct(public array $items) {}
+}
+
+#[Operation('broken.unnamed_list', Permission::Read)]
+final class TakesUnnamedList implements Action
+{
+    protected function handle(UnnamedList $input): NoteOutput
+    {
+        return new NoteOutput(count($input->items), '');
+    }
+}
+
+final readonly class ListOfLists implements Input
+{
+    /** @param list<ListInput> $items */
+    public function __construct(#[ListOf(ListInput::class, max: 2)] public array $items) {}
+}
+
+#[Operation('broken.list_of_lists', Permission::Read)]
+final class TakesListOfLists implements Action
+{
+    protected function handle(ListOfLists $input): NoteOutput
+    {
+        return new NoteOutput(count($input->items), '');
+    }
+}
+
+final readonly class EmptyList implements Input
+{
+    /** @param list<NoteInput> $items */
+    public function __construct(#[ListOf(NoteInput::class, max: 0)] public array $items) {}
+}
+
+#[Operation('broken.empty_list', Permission::Read)]
+final class TakesEmptyList implements Action
+{
+    protected function handle(EmptyList $input): NoteOutput
+    {
+        return new NoteOutput(count($input->items), '');
+    }
+}
+
+final readonly class HugeList implements Input
+{
+    /** @param list<NoteInput> $items */
+    public function __construct(#[ListOf(NoteInput::class, max: 1001)] public array $items) {}
+}
+
+#[Operation('broken.huge_list', Permission::Read)]
+final class TakesHugeList implements Action
+{
+    protected function handle(HugeList $input): NoteOutput
+    {
+        return new NoteOutput(count($input->items), '');
+    }
 }

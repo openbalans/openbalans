@@ -24,9 +24,7 @@ $upsert = function (string $table, array $row): void {
     }
 };
 
-$entryRow = fn (int $id, int $period): array => [
-    'id' => $id, 'administration_id' => LedgerRows::administration(), 'period_id' => $period, 'entry_date' => '2026-01-16', 'description' => 'Other', 'status' => 'draft',
-];
+$entryRow = fn (int $id, int $period): array => ['id' => $id, ...LedgerRows::entry(LedgerRows::administration(), ['period_id' => $period, 'entry_date' => '2026-01-16', 'description' => 'Other'])];
 
 it('refuses an upsert on final rows and used periods', function () use ($upsert, $entryRow): void {
     $period = LedgerRows::period(['number' => 1]);
@@ -74,13 +72,11 @@ it('refuses statements that ask to ignore errors', function (): void {
         default => '', // PostgreSQL and SQL Server have no such form; the plain statement must be refused too.
     };
     $entry = LedgerRows::final(LedgerRows::period());
-    $administration = LedgerRows::administration();
 
     LedgerRows::assertRefused(fn () => DB::update("update {$ignore} journal_entries set description = 'Other'"), 'LED-2:');
     LedgerRows::assertRefused(fn () => DB::update("update {$ignore} journal_lines set amount = 0"), 'LED-2:');
-    LedgerRows::assertRefused(fn () => DB::insert(
-        "insert {$ignore} into journal_lines (administration_id, journal_entry_id, amount, currency, base_amount) values ({$administration}, {$entry}, 1, 'EUR', 1)",
-    ), 'LED-2:');
+    $line = LedgerRows::lineSql($entry);
+    LedgerRows::assertRefused(fn () => DB::insert("insert {$ignore} into journal_lines {$line}"), 'LED-2:');
 });
 
 it('refuses TRUNCATE where a trigger or key can stop it', function (): void {
@@ -99,15 +95,15 @@ it('refuses TRUNCATE where a trigger or key can stop it', function (): void {
 
 it('refuses other rows in the same statement as finalizing', function (): void {
     $entry = LedgerRows::draft(LedgerRows::period());
-    $administration = LedgerRows::administration();
+    $line = LedgerRows::lineSql($entry);
     $statements = LedgerRows::driver() === 'pgsql'
-        ? ["with line as (insert into journal_lines (administration_id, journal_entry_id, amount, currency, base_amount) values ({$administration}, {$entry}, 1, 'EUR', 1))
-            update journal_entries set status = 'final', finalized_at = now() where id = {$entry}",
-            "with entry as (update journal_entries set status = 'final', finalized_at = now() where id = {$entry})
-            insert into journal_lines (administration_id, journal_entry_id, amount, currency, base_amount) values ({$administration}, {$entry}, 1, 'EUR', 1)"]
+        ? ["with line as (insert into journal_lines {$line})
+            update journal_entries set status = 'final', posted_at = now(), number = 1, approved_by = 'user:2' where id = {$entry}",
+            "with entry as (update journal_entries set status = 'final', posted_at = now(), number = 1, approved_by = 'user:2' where id = {$entry})
+            insert into journal_lines {$line}"]
         // Straight, so that both orders are really tried instead of what the optimizer prefers.
         : array_map(
-            fn (string $tables): string => "update {$tables} on l.journal_entry_id = e.id set e.status = 'final', e.finalized_at = now(), l.amount = l.amount + 5",
+            fn (string $tables): string => "update {$tables} on l.journal_entry_id = e.id set e.status = 'final', e.posted_at = now(), e.number = 1, e.approved_by = 'user:2', l.amount = l.amount + 5, l.base_amount = l.base_amount + 5",
             ['journal_entries e straight_join journal_lines l', 'journal_lines l straight_join journal_entries e'],
         );
 
@@ -122,8 +118,8 @@ it('copies lines from a query that also reads the entries', function (): void {
     $from = LedgerRows::final($period);
     $to = LedgerRows::draft($period, []);
 
-    DB::insert("insert into journal_lines (administration_id, journal_entry_id, amount, currency, base_amount)
-        select l.administration_id, {$to}, -l.amount, l.currency, -l.base_amount
+    DB::insert("insert into journal_lines (administration_id, journal_entry_id, line_no, line_kind, account_id, amount, currency, currency_exponent, base_amount)
+        select l.administration_id, {$to}, l.line_no, l.line_kind, l.account_id, -l.amount, l.currency, l.currency_exponent, -l.base_amount
         from journal_lines l join journal_entries e on e.id = l.journal_entry_id where e.id = {$from}");
 
     expect(LedgerRows::finalize($to))->toBe(1);

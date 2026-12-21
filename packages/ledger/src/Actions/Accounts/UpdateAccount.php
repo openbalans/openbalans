@@ -25,6 +25,7 @@ final readonly class UpdateAccount implements Action
     {
         $account = $this->ledger->account($input->account);
         $code = Code::of($input->code);
+        $this->checkUse($account, $code, $input->type);
         $this->checkType($account, $input->type);
 
         if ($code !== $account->code) {
@@ -47,6 +48,19 @@ final readonly class UpdateAccount implements Action
         $account->update(['code' => $code, 'name' => $input->name, 'type' => $input->type, 'normal_side' => $input->normalSide]);
 
         return AccountOutput::of($account);
+    }
+
+    private function checkUse(Account $account, string $code, AccountType $type): void
+    {
+        $field = match (true) {
+            $code !== $account->code => 'code',
+            $type !== $account->type => 'type',
+            default => null,
+        };
+
+        if ($field !== null && $account->isInFinalEntry()) {
+            throw LedgerRefusal::of(LedgerRefusal::ACCOUNT_IN_USE, $field);
+        }
     }
 
     private function checkType(Account $account, AccountType $type): void

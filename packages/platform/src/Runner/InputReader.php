@@ -7,6 +7,7 @@ namespace Openbalans\Platform\Runner;
 use BackedEnum;
 use Illuminate\Support\Str;
 use Openbalans\Contracts\Actions\Input;
+use Openbalans\Contracts\Actions\ListOf;
 use Openbalans\Contracts\Actions\Refused;
 use Openbalans\Contracts\Actions\Secret;
 use Openbalans\Contracts\Actions\Text;
@@ -22,6 +23,9 @@ use SensitiveParameter;
 final class InputReader
 {
     private const int MAX_UNKNOWN = 10;
+
+    /** Of the items of a list together, so that a long list gives a short answer. */
+    private const int MAX_ERRORS = 50;
 
     /**
      * Control characters, line separators, and characters that are invisible or change the direction of the text around
@@ -97,6 +101,7 @@ final class InputReader
 
         return match (true) {
             $type === 'int' => $this->integer($value) ?? $this->error($name, 'wrong_type'),
+            $type === 'array' => $this->list($name, $value, $parameter->getAttributes(ListOf::class)[0]->newInstance()),
             $type === 'bool' => $this->boolean($value) ?? $this->error($name, 'wrong_type'),
             is_subclass_of($type, BackedEnum::class) => $this->option($name, $value, $type),
             default => is_string($value)
@@ -165,6 +170,38 @@ final class InputReader
         return is_string($value)
             ? $enum::tryFrom($value) ?? $this->error($name, 'invalid')
             : $this->error($name, 'wrong_type');
+    }
+
+    /** @return list<Input>|null */
+    private function list(string $name, mixed $value, ListOf $list): ?array
+    {
+        if (! is_array($value) || ! array_is_list($value)) {
+            return $this->error($name, 'wrong_type');
+        }
+
+        if (count($value) > $list->max) {
+            return $this->error($name, 'too_long');
+        }
+
+        $items = [];
+
+        foreach ($value as $index => $item) {
+            if (count($this->errors) >= self::MAX_ERRORS) {
+                break;
+            }
+
+            $values = $item instanceof $list->item ? get_object_vars($item) : $item;
+
+            try {
+                $items[] = is_array($values) ? self::read($list->item, $values) : $this->error("{$name}.{$index}", 'wrong_type');
+            } catch (Refused $refused) {
+                foreach (array_slice($refused->fields, 0, self::MAX_ERRORS - count($this->errors), true) as $field => $code) {
+                    $this->errors["{$name}.{$index}.{$field}"] = $code;
+                }
+            }
+        }
+
+        return array_values(array_filter($items));
     }
 
     private function error(string $name, string $code): null

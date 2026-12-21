@@ -19,7 +19,7 @@ it('keeps a period with entries in place (LED-8)', function (Closure $attempt, a
     'delete' => [fn (Builder $period): int => $period->delete(), ['sqlsrv' => 'REFERENCE constraint']],
     'start' => [fn (Builder $period): int => $period->update(['starts_on' => '2026-01-02'])],
     'end' => [fn (Builder $period): int => $period->update(['ends_on' => '2026-01-30'])],
-    'fiscal year' => [fn (Builder $period): int => $period->update(['fiscal_year_id' => LedgerRows::otherFiscalYear()])],
+    'fiscal year' => [fn (Builder $period): int => $period->update(['fiscal_year_id' => LedgerRows::otherFiscalYear()]), ['sqlsrv' => 'REFERENCE constraint']],
     'number' => [fn (Builder $period): int => $period->update(['number' => 31_000])],
     'only the administration' => [fn (Builder $period): int => $period->update(['administration_id' => LedgerRows::administration(2)]), ['sqlsrv' => 'constraint']],
     'administration' => [fn (Builder $period): int => $period->update(['administration_id' => LedgerRows::administration(2), 'fiscal_year_id' => LedgerRows::fiscalYear(LedgerRows::administration(2))]), ['sqlsrv' => 'REFERENCE constraint']],

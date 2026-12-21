@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\LedgerRows;
@@ -113,8 +114,8 @@ it('sees lines that were added after its own transaction started (LED-1)', funct
     DB::purge('other');
     expect(DB::table('journal_entries')->value('status'))->toBe('draft');
 })->with(['read committed', 'repeatable read', 'serializable'])->with([
-    'amount' => [[1, 'EUR', 0]],
-    'base amount' => [[0, 'EUR', 1]],
+    'amount' => [[1, 'USD', 0]],
+    'base amount' => [[0, 'USD', 1]],
 ])->skip($isSqlite, $oneWriter);
 
 it('does not move the dates of a period that got an entry in the meantime (LED-8)', function (string $isolation) use ($begin, $stale): void {
@@ -153,7 +154,8 @@ it('does not finalize while another connection closes the period (LED-8)', funct
 
 it('lets two connections finalize in the same period', function (): void {
     $period = LedgerRows::period();
-    [$one, $two] = [LedgerRows::draft($period), LedgerRows::draft($period)];
+    // Each in its own journal, because the numbers of one journal follow each other (LED-7).
+    [$one, $two] = [LedgerRows::draft($period), LedgerRows::draft($period, values: ['journal_id' => LedgerRows::journal(code: 'VRK')])];
 
     DB::beginTransaction();
     LedgerRows::finalize($one);
@@ -161,10 +163,37 @@ it('lets two connections finalize in the same period', function (): void {
     DB::commit();
 })->skip($isSqlite, $oneWriter);
 
+it('does not change the books while another connection finalizes an entry in them (LED-2)', function (Closure $change) use ($waits): void {
+    $entry = LedgerRows::draft(LedgerRows::period());
+
+    DB::beginTransaction();
+    LedgerRows::finalize($entry);
+    $waits(fn (): int => $change(DB::connection('other')));
+    DB::commit();
+})->with([
+    'block the account' => [fn (Connection $other): int => $other->table('accounts')->update(['blocked_at' => '2026-02-01 12:00:00'])],
+    'change its code' => [fn (Connection $other): int => $other->table('accounts')->update(['code' => '4501'])],
+    'remove its RGS code' => [fn (Connection $other): int => $other->table('account_rgs_mappings')->delete()],
+    'block the journal' => [fn (Connection $other): int => $other->table('journals')->update(['blocked_at' => '2026-02-01 12:00:00'])],
+]);
+
+it('does not finalize while another connection changes the books (LED-2)', function (string $table) use ($waits): void {
+    $entry = LedgerRows::draft(LedgerRows::period());
+
+    DB::beginTransaction();
+    $table === 'account_rgs_mappings' ? DB::table($table)->delete() : DB::table($table)->update(['blocked_at' => '2026-02-01 12:00:00']);
+    $waits(fn (): int => LedgerRows::finalize($entry, ['number' => 1], 'other'));
+    DB::commit();
+
+    LedgerRows::assertRefused(fn (): int => LedgerRows::finalize($entry), 'LED-2:');
+})->with(['accounts', 'account_rgs_mappings', 'journals']);
+
 it('lets another administration add lines while the newest entry is being finalized', function (): void {
     $newest = LedgerRows::draft(LedgerRows::period());
     $administration = LedgerRows::administration(2);
     $period = LedgerRows::period(['administration_id' => $administration]);
+    LedgerRows::journal($administration);
+    LedgerRows::account($administration);
 
     DB::beginTransaction();
     LedgerRows::finalize($newest);

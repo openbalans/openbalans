@@ -12,10 +12,10 @@ use Openbalans\Ledger\Models\JournalEntry;
 use Openbalans\Ledger\Models\Period;
 
 use function array_filter;
-use function checkdate;
 use function count;
+use function in_array;
 use function min;
-use function preg_match;
+use function str_replace;
 use function strtolower;
 
 final readonly class FiscalYears
@@ -42,7 +42,7 @@ final readonly class FiscalYears
             throw LedgerRefusal::of(LedgerRefusal::FISCAL_YEAR_TOO_LONG, 'endsOn');
         }
 
-        $year->save();
+        $year->fill(['number_prefix' => $this->numberPrefix($year)])->save();
         $year->periods()->createMany($this->months($startsOn, $endsOn));
 
         return $year;
@@ -71,7 +71,7 @@ final readonly class FiscalYears
 
     private function checkDates(string $startsOn, string $endsOn): void
     {
-        $fields = array_filter(['startsOn' => $this->isDate($startsOn) ? null : 'invalid', 'endsOn' => $this->isDate($endsOn) ? null : 'invalid']);
+        $fields = array_filter(['startsOn' => Day::exists($startsOn) ? null : 'invalid', 'endsOn' => Day::exists($endsOn) ? null : 'invalid']);
 
         if ($fields === [] && $endsOn < $startsOn) {
             $fields = ['endsOn' => 'before_start'];
@@ -82,9 +82,21 @@ final readonly class FiscalYears
         }
     }
 
-    private function isDate(string $date): bool
+    /**
+     * 2026, or 2026/2027 for a year that crosses the calendar. A second year with the same label becomes 2026.2. Never a dash,
+     * so it cannot be taken for a part of the code of a journal that follows it (LED-7).
+     */
+    private function numberPrefix(FiscalYear $year): string
     {
-        return preg_match('/^([12]\d{3})-(\d{2})-(\d{2})$/D', $date, $parts) === 1 && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]);
+        $label = str_replace('-', '/', $year->label());
+        $taken = FiscalYear::query()->pluck('number_prefix')->all();
+        $prefix = $label;
+
+        for ($i = 2; in_array($prefix, $taken, true); $i++) {
+            $prefix = "{$label}.{$i}";
+        }
+
+        return $prefix;
     }
 
     /** @return list<array{number: int, starts_on: string, ends_on: string}> calendar months, with a part of one at the start or end */

@@ -39,6 +39,10 @@ final class Changes
 
     public function changed(string $field, string|int|bool|null $old, string|int|bool|null $new): self
     {
+        if ($this->isRepeat) {
+            throw new LogicException('A repeat changes nothing, so it has no changes for the log.');
+        }
+
         $this->values[$field] = ['old' => array_key_exists($field, $this->values) ? $this->values[$field]['old'] : $old, 'new' => $new];
 
         return $this;
@@ -57,6 +61,18 @@ final class Changes
 
         $this->outcome = $outcome;
         $this->isRepeat = $isRepeat;
+
+        return $this;
+    }
+
+    /** The log has this already: a retry that changed nothing, such as with the same idempotency key (API-3). */
+    public function repeats(): self
+    {
+        if ($this->values !== []) {
+            throw new LogicException('Something changed, so this is no repeat and the log needs it.');
+        }
+
+        $this->isRepeat = true;
 
         return $this;
     }

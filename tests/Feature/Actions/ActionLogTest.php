@@ -73,6 +73,21 @@ it('has no room for an outcome, so nobody thinks it was logged', function (): vo
         ->and($this->logged()->last()->result)->toBe('failed');
 });
 
+it('skips the log only for a repeat that changed nothing (AUD-1, API-3)', function (Closure $changes): void {
+    expect(fn (): Changes => $changes(new Changes()->of('note', 1)))->toThrow(LogicException::class, 'repeat');
+})->with([
+    'repeat after a change' => [fn (Changes $changes): Changes => $changes->changed('body', 'a', 'b')->repeats()],
+    'change after a repeat' => [fn (Changes $changes): Changes => $changes->repeats()->changed('body', 'a', 'b')],
+]);
+
+it('keeps the row of a repeat that holds changes (AUD-1)', function (): void {
+    $this->grant(Permission::Post);
+    $this->probe(fn (Changes $changes): Changes => $changes->of('note', 1)->changed('body', 'a', 'b')->concluded('asked', isRepeat: true));
+
+    expect(fn () => $this->act(Probe::class, ['id' => 1]))->toThrow(LogicException::class, 'A repeat with changes')
+        ->and($this->logged()->last()->result)->toBe('failed');
+});
+
 it('has one subject per action', function (): void {
     new Changes()->of('note', 1)->of('note', 2);
 })->throws(LogicException::class);

@@ -38,6 +38,10 @@ final readonly class ActionLog
         [$type, $id] = $changes->subject();
         $outcome = $changes->outcome();
 
+        if ($changes->isRepeat() && $changes->values() !== []) {
+            throw new LogicException('A repeat with changes still needs its row in the log.');
+        }
+
         if ($outcome !== null && $call->administration !== null) {
             throw new LogicException('The action log has no room for an outcome, only the security log.');
         }

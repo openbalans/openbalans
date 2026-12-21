@@ -34,11 +34,11 @@ it('refuses an unbalanced or empty entry (LED-1)', function (array $lines): void
     LedgerRows::assertRefused(fn (): int => LedgerRows::finalize($entry), 'LED-1:');
 })->with([
     'no lines' => [[]],
-    'one line' => [[[0, 'EUR', 1]]],
-    'one cent off' => [[[100, 'EUR', 100], [-99, 'EUR', -100]]],
+    'one line' => [[[0, 'USD', 1]]],
+    'one cent off' => [[[100, 'USD', 100], [-99, 'USD', -100]]],
     'base amount one cent off' => [[[100, 'USD', 100], [-100, 'USD', -99]]],
     'balanced only across currencies' => [[[100, 'EUR', 100], [-100, 'USD', -100]]],
-    'base amount balanced only across currencies' => [[[110, 'USD', 100], [-110, 'USD', -99], [99, 'EUR', 99], [-99, 'EUR', -100]]],
+    'base amount balanced only across currencies' => [[[110, 'USD', 100], [-110, 'USD', -99], [99, 'GBP', 99], [-99, 'GBP', -100]]],
 ]);
 
 it('accepts exactly the balanced entries out of many random ones (LED-1)', function (): void {
@@ -48,7 +48,7 @@ it('accepts exactly the balanced entries out of many random ones (LED-1)', funct
 
     for ($case = 0; $case < 120; $case++) {
         $lines = [];
-        foreach (array_slice(['EUR', 'USD', 'GBP'], 0, mt_rand(1, 3)) as $currency) {
+        foreach (array_slice(['CHF', 'USD', 'GBP'], 0, mt_rand(1, 3)) as $currency) {
             $amount = mt_rand(-5, 5);
             $base = $amount === 0 ? mt_rand(-5, 5) : ($amount <=> 0) * mt_rand(0, 5);
             $lines[] = [$amount, $currency, $base];
@@ -84,10 +84,9 @@ it('accepts exactly the balanced entries out of many random ones (LED-1)', funct
 it('checks every entry of an update that finalizes several (LED-1)', function (): void {
     $period = LedgerRows::period();
     LedgerRows::draft($period);
-    LedgerRows::draft($period, [[100, 'EUR', 100], [-99, 'EUR', -99]]);
+    $unbalanced = LedgerRows::draft($period, [[100, 'EUR', 100], [-99, 'EUR', -99]], ['journal_id' => LedgerRows::journal(code: 'VRK')]);
 
-    LedgerRows::assertRefused(fn () => DB::table('journal_entries')
-        ->update(['status' => 'final', 'finalized_at' => '2026-02-01 12:00:00']), 'LED-1:');
+    LedgerRows::assertRefused(fn () => DB::table('journal_entries')->update(LedgerRows::finalValues($unbalanced)), 'LED-1:');
 });
 
 it('only creates drafts (LED-2)', function (array $values): void {
@@ -95,9 +94,11 @@ it('only creates drafts (LED-2)', function (array $values): void {
 
     LedgerRows::assertRefused(fn (): int => LedgerRows::draft($period, [], $values), 'LED-2:');
 })->with([
-    'final' => [['status' => 'final', 'finalized_at' => '2026-02-01 12:00:00']],
+    'final' => [['status' => 'final', 'posted_at' => '2026-02-01 12:00:00', 'number' => 1, 'approved_by' => 'user:2']],
     'unknown status' => [['status' => 'Draft']],
-    'draft with a final date' => [['finalized_at' => '2026-02-01 12:00:00']],
+    'draft with a final date' => [['posted_at' => '2026-02-01 12:00:00']],
+    'draft with a number' => [['number' => 1]],
+    'approved draft' => [['approved_by' => 'user:2']],
 ]);
 
 it('only knows the exact statuses draft and final (LED-2)', function (array $values): void {
@@ -108,7 +109,12 @@ it('only knows the exact statuses draft and final (LED-2)', function (array $val
     'other case' => [['status' => 'FINAL']],
     'trailing space' => [['status' => 'final ']],
     'unknown' => [['status' => 'posted']],
-    'final without a date' => [['finalized_at' => null]],
+    'final without a date' => [['posted_at' => null]],
+    'final without a number' => [['number' => null]],
+    'final without who approved it' => [['approved_by' => null]],
+    'final, approved by nobody' => [['approved_by' => '']],
+    'draft with a number' => [['status' => 'draft', 'posted_at' => null, 'approved_by' => null]],
+    'approved draft' => [['status' => 'draft', 'posted_at' => null, 'number' => null]],
 ]);
 
 it('refuses to finalize outside an open period (LED-8)', function (array $period, array $values): void {

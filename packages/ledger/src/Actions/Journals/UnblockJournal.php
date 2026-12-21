@@ -26,7 +26,7 @@ final readonly class UnblockJournal implements Action
         $journal = $this->ledger->journal($input->journal);
 
         if ($journal->blocked_at !== null) {
-            JournalRules::check($journal->type, $journal->offsetAccount, 'journal', 'journal');
+            JournalRules::check($journal->type, $journal->offsetAccount, $journal->fixed_currency, 'journal', 'journal', 'journal');
         }
 
         $changes->of('journal', $journal->uuid)->changed('blocked', $journal->blocked_at !== null, false);

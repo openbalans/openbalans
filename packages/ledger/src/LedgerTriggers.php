@@ -11,8 +11,10 @@ use Throwable;
 
 use function array_column;
 use function array_filter;
+use function array_map;
 use function array_values;
 use function explode;
+use function implode;
 use function in_array;
 use function preg_match_all;
 use function rescue;
@@ -21,11 +23,13 @@ use function str_replace;
 /** The triggers that protect final entries and closed periods, see ADR-0002. For migrations and checks only. */
 final class LedgerTriggers
 {
+    private const array PARTS = ['create', 'create-entries', 'create-lines', 'create-books'];
+
     /** Starts by dropping them, so a migration that failed halfway can run again. */
     public static function create(): void
     {
         self::drop();
-        self::run('create');
+        array_map(self::run(...), self::PARTS);
     }
 
     /** Creates and drops a harmless trigger first, so a missing privilege shows while the others still stand. */
@@ -65,7 +69,7 @@ final class LedgerTriggers
      */
     public static function missing(): array
     {
-        preg_match_all('/^create trigger (\w+)/m', self::sql('create'), $expected);
+        preg_match_all('/^create trigger (\w+)/m', implode("\n", array_map(self::sql(...), self::PARTS)), $expected);
 
         $installed = array_column(DB::select(self::sql('list')), 'name');
 

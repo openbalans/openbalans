@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Openbalans\Ledger\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Openbalans\Ledger\Actions\Accounts\AccountType;
 use Openbalans\Ledger\Actions\Accounts\NormalSide;
+use Openbalans\Ledger\Actions\Entries\EntryStatus;
 use Openbalans\Platform\Administrations\BelongsToAdministration;
 
 /**
@@ -43,6 +45,13 @@ final class Account extends Model
     public function rgsMappings(): HasMany
     {
         return $this->hasMany(AccountRgsMapping::class);
+    }
+
+    /** Looked up and not stored as a mark, because a mark can differ from the entries (ADR-0008). */
+    public function isInFinalEntry(): bool
+    {
+        return JournalLine::query()->where('account_id', $this->id)
+            ->whereHas('entry', fn (Builder $query) => $query->where('status', EntryStatus::Final))->exists();
     }
 
     /** @return array<string, string> */

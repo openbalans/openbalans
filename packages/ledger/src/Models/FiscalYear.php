@@ -21,6 +21,7 @@ use function substr;
  * @property string $uuid
  * @property string $starts_on as YYYY-MM-DD, because the triggers on SQLite refuse a time
  * @property string $ends_on the last day
+ * @property string $number_prefix the first part of its entry numbers, see FiscalYears
  * @property-read Collection<int, Period> $periods
  */
 final class FiscalYear extends Model

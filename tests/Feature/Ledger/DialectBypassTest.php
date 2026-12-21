@@ -36,15 +36,15 @@ it('refuses a MERGE that touches a final entry in any of its branches (LED-2)', 
     if ($final !== 'none') {
         LedgerRows::finalize($entries[$final]);
     }
-    $administration = LedgerRows::administration();
+    $line = LedgerRows::lineSql('s.entry');
     $updated = LedgerRows::firstLine($entries['update']);
     $deleted = LedgerRows::firstLine($entries['delete']);
 
     $merge = fn () => DB::statement("merge journal_lines as l
         using (values ({$updated}, {$entries['update']}), ({$deleted}, {$entries['delete']}), (0, {$entries['insert']})) as s (id, entry) on s.id = l.id
         when matched and s.id = {$deleted} then delete
-        when matched then update set amount = l.amount + 1
-        when not matched then insert (administration_id, journal_entry_id, amount, currency, base_amount) values ({$administration}, s.entry, 1, 'EUR', 1);");
+        when matched then update set description = 'Other'
+        when not matched then insert {$line};");
 
     if ($final === 'none') {
         $merge();
@@ -63,7 +63,7 @@ it('compares with the operators of PostgreSQL itself (LED-2)', function (): void
     DB::purge();
 
     try {
-        LedgerRows::assertRefused(fn () => DB::update("update journal_entries set status = 'draft', finalized_at = null where id = {$entry}"), 'LED-2:');
+        LedgerRows::assertRefused(fn () => DB::update("update journal_entries set status = 'draft', posted_at = null where id = {$entry}"), 'LED-2:');
     } finally {
         DB::unprepared('drop function public.never_equal(varchar, varchar) cascade');
     }

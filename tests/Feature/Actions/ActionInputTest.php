@@ -16,6 +16,8 @@ use Tests\Support\Actions\ActsOnNotes;
 use Tests\Support\Actions\Color;
 use Tests\Support\Actions\CreateNote;
 use Tests\Support\Actions\CreateNoteInput;
+use Tests\Support\Actions\ListInput;
+use Tests\Support\Actions\LongListInput;
 use Tests\Support\Actions\NoInput;
 use Tests\Support\Actions\ReadNote;
 use Tests\Support\Actions\RenameNoteInput;
@@ -120,3 +122,30 @@ it('names a limited number of unknown fields, each shortened', function (): void
         ->and(array_key_first($fields))->toBe('1'.str_repeat('é', 49))
         ->and(json_encode($fields))->toBeString();
 });
+
+it('reads a list of inputs, and names the place of each problem (API-4)', function (): void {
+    expect(InputReader::read(ListInput::class, ['notes' => [['id' => '1', 'body' => ' a '], ['id' => 2, 'body' => 'b']]]))->toEqual(new ListInput([new RenameNoteInput(1, 'a'), new RenameNoteInput(2, 'b')]))
+        ->and(InputReader::read(ListInput::class, ['notes' => [new RenameNoteInput(1, 'a')]]))->toEqual(new ListInput([new RenameNoteInput(1, 'a')]))
+        ->and(InputReader::read(ListInput::class, ['notes' => []]))->toEqual(new ListInput([]))
+        // A form sends nothing for an empty list.
+        ->and(InputReader::read(ListInput::class, []))->toEqual(new ListInput);
+});
+
+it('names at most fifty problems in a list, so a long list gives a short answer (API-4)', function (): void {
+    $fields = $this->refusal(fn (): Input => InputReader::read(LongListInput::class, ['notes' => array_fill(0, 1000, ['z' => 1])]))->fields;
+
+    expect($fields)->toHaveCount(50)
+        ->and(array_slice($fields, 0, 3, true))->toBe(['notes.0.id' => 'required', 'notes.0.body' => 'required', 'notes.0.z' => 'unknown'])
+        ->and(array_key_last($fields))->toBe('notes.16.body');
+});
+
+it('refuses a list that is wrong, or a wrong item in it (API-4)', function (mixed $notes, array $fields): void {
+    expect($this->refusal(fn (): Input => InputReader::read(ListInput::class, ['notes' => $notes]))->fields)->toBe($fields);
+})->with([
+    'text' => ['x', ['notes' => 'wrong_type']],
+    'names instead of a list' => [['a' => ['id' => 1, 'body' => 'x']], ['notes' => 'wrong_type']],
+    'too many' => [array_fill(0, 4, ['id' => 1, 'body' => 'x']), ['notes' => 'too_long']],
+    'item of another type' => [[['id' => 1, 'body' => 'x'], 'x'], ['notes.1' => 'wrong_type']],
+    'input of another kind' => [[new NoInput], ['notes.0' => 'wrong_type']],
+    'problems in two items' => [[['body' => 'x'], ['id' => 1, 'body' => "a\u{202E}", 'z' => 1]], ['notes.0.id' => 'required', 'notes.1.body' => 'invalid', 'notes.1.z' => 'unknown']],
+]);

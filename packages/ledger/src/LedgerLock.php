@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Openbalans\Ledger;
 
+use Openbalans\Ledger\Actions\Entries\EntryStatus;
+use Openbalans\Ledger\Actions\LedgerRefusal;
 use Openbalans\Ledger\Models\Account;
 use Openbalans\Ledger\Models\Journal;
+use Openbalans\Ledger\Models\JournalEntry;
 use Openbalans\Platform\Administrations\CurrentAdministration;
 use Openbalans\Platform\Models\Administration;
 
@@ -34,6 +37,21 @@ final readonly class LedgerLock
         $this->administration();
 
         return Account::query()->where('uuid', strtolower($uuid))->firstOrFail();
+    }
+
+    /** With what is needed to check and show it, draft or final. */
+    public function entry(string $uuid): JournalEntry
+    {
+        $this->administration();
+
+        return JournalEntry::query()->with(JournalEntry::DETAILS)->where('uuid', strtolower($uuid))->firstOrFail();
+    }
+
+    public function draft(string $uuid): JournalEntry
+    {
+        $entry = $this->entry($uuid);
+
+        return $entry->status === EntryStatus::Draft ? $entry : throw LedgerRefusal::of(LedgerRefusal::ENTRY_IS_FINAL, 'entry');
     }
 
     public function journal(string $uuid): Journal

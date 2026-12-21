@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Openbalans\Ledger\Actions\Journals\JournalType;
 use Openbalans\Platform\Administrations\BelongsToAdministration;
 
@@ -15,7 +16,7 @@ use Openbalans\Platform\Administrations\BelongsToAdministration;
  * @property int $id
  * @property int $administration_id
  * @property string $uuid
- * @property string $code see Code. No action changes it
+ * @property string $code see Code. Fixed once a final entry is in it, and no action changes it
  * @property string $name
  * @property JournalType $type
  * @property int|null $offset_account_id the bank or cash account
@@ -42,6 +43,12 @@ final class Journal extends Model
     public function offsetAccount(): BelongsTo
     {
         return $this->belongsTo(Account::class, 'offset_account_id');
+    }
+
+    /** @return HasMany<JournalEntry, $this> */
+    public function entries(): HasMany
+    {
+        return $this->hasMany(JournalEntry::class);
     }
 
     /** @return array<string, string> */

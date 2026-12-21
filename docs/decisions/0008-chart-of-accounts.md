@@ -12,18 +12,19 @@ A new administration needs accounts, journals and a fiscal year before anything 
 - **RGS:** an account has at most one code per RGS version, which can be removed, and accounts can share one. The list is not in this repository, so only the form is checked: B or W and three or four groups of a capital and two small letters. We found no source for digits in a group, so those are refused. B fits asset, liability and equity, W fits revenue and expense.
 - **Type and side:** the type decides between balance sheet and profit and loss, and does not move between them while an RGS code or journal contradicts that. The normal side is for display only.
 - **Codes** of accounts and journals are unique per administration: at most 35 capitals, digits, dots, dashes and underscores. Small letters become capitals.
-- **Fixed after use:** the code, type and uuid of an account stay once a final entry uses it. From then on its RGS code can only be replaced, not removed. No entry can refer to an account yet, so these rules, their look-up of final lines and their trigger on accounts arrive in the same change as the first way to finalize an entry.
-- **Journals:** a bank or cash journal has one balance sheet account and one currency. One open journal per account, which decides its currency; once entries refer to journals, blocked journals with entries count too. One open opening journal. An account with an open journal cannot be blocked.
+- **Fixed after use:** the code, type and uuid of an account stay once a final entry uses it. From then on its RGS code can only be replaced, not removed. The same holds for the code, type, uuid, account and currency of a journal. The core looks for final lines, and triggers do the same (ADR-0014).
+- **Journals:** a bank or cash journal has one balance sheet account and one currency. One open journal per account, which decides its currency; blocked journals with entries count too. One open opening journal. An account with an open journal cannot be blocked.
 - **Fiscal years** start the day after the last one. Above 12 months gives a warning, above 24 a refusal. Periods are calendar months, with a part of one only at the start or end, and no period 13. The last year can be deleted while no period is closed or has an entry, to repair a typing error.
 - **Base currency:** only euro, also when an administration is created.
 - **Lock order:** every write that touches accounts, journals, fiscal years or entries starts with `LedgerLock::administration()`, drafting and posting included. Then its members, invitations, the checksum chain, the number series, and the rest.
 
 ## Consequences
 
-- The core keeps these rules. The database only keeps unique codes, references within one administration, and the fiscal year, number and dates of a period with entries. One open journal per account, for example, is a rule of the core only.
+- The core keeps these rules. The database only keeps unique codes, references within one administration, what is fixed after use, and the dates of a fiscal year or period with entries. One open journal per account, for example, is a rule of the core only.
 - **Not confirmed:** permission to ship these RGS codes as a reference. We found no license, and have to ask before a release.
-- Two short years in one calendar year have the same label, so entry numbers cannot rely on the label alone.
-- Later: refusing final entries on a blocked account or one without an RGS code, open items, revaluation, system roles, closing, the opening balance and the RGS importer.
+- Two short years in one calendar year have the same label, so entry numbers start with a prefix of their own (ADR-0014).
+- A final entry on a blocked account, or one without an RGS code, is refused (ADR-0014).
+- Later: open items, revaluation, system roles, closing, the opening balance and the RGS importer.
 
 ## Alternatives
 

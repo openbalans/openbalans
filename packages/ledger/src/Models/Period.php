@@ -10,6 +10,7 @@ use Openbalans\Platform\Administrations\BelongsToAdministration;
 /**
  * @property int $id
  * @property int $administration_id
+ * @property int $fiscal_year_id
  * @property int $number from 1 within the fiscal year
  * @property string $starts_on as YYYY-MM-DD
  * @property string $ends_on the last day
@@ -26,6 +27,6 @@ final class Period extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['number' => 'integer'];
+        return ['fiscal_year_id' => 'integer', 'number' => 'integer'];
     }
 }

@@ -15,6 +15,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | amount | bedrag |
 | app code (of an authenticator app) | app-code |
 | app secret (from which an authenticator app makes its codes) | app-sleutel |
+| approve (a journal entry) | goedkeuren |
 | asset | bezitting |
 | authenticator app | authenticator-app |
 | balance sheet | balans |
@@ -26,6 +27,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | bookkeeper (role) | boekhouder |
 | cash journal | kasboek |
 | challenge (that a passkey signs) | opgave |
+| channel (through which a draft came in) | kanaal |
 | chart of accounts | rekeningschema |
 | clearing account | tussenrekening |
 | closed period | afgesloten periode |
@@ -34,12 +36,15 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | correlation id | correlatienummer |
 | credit | credit |
 | currency | valuta |
+| currency exchange (account) | valutawissel |
 | current administration | huidige administratie |
 | debit | debet |
 | depreciation | afschrijving |
 | device | apparaat |
+| document date | documentdatum |
 | draft | concept |
 | entry date | boekdatum |
+| entry number | boekingsnummer |
 | entry point | ingang |
 | equity | eigen vermogen |
 | exchange difference (between the base amounts of an item and its payment) | koersverschil |
@@ -65,6 +70,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | leaked password | gelekt wachtwoord |
 | legal form | rechtsvorm |
 | liability | schuld |
+| line kind | soort regel |
 | link (of an invitation) | link |
 | manage (permission) | beheren |
 | member | lid |
@@ -72,6 +78,8 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | minor unit | kleinste munteenheid |
 | minor unit digits | aantal decimalen |
 | normal side | normale kant |
+| number prefix (of a fiscal year) | nummervoorvoegsel |
+| number series | nummerreeks |
 | offset account (of a journal) | tegenrekening |
 | on behalf of | namens |
 | open item | openstaande post |
@@ -82,7 +90,9 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | payables | crediteuren |
 | period | periode |
 | permission | recht |
+| post (make a draft final) | boeken |
 | post (permission) | boeken |
+| posting rule | boekingsregel |
 | preparer (role) | voorbereider |
 | private deposits | privé-stortingen |
 | private limited company | besloten vennootschap (bv) |
@@ -92,6 +102,8 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | propose (permission) | voorstellen |
 | purchase journal | inkoopboek |
 | quoted currency | genoteerde valuta |
+| rate basis | koersnotering |
+| rate source | koersbron |
 | read (permission) | inzien |
 | reason (for a correction) | reden |
 | receivables | debiteuren |
@@ -115,6 +127,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | sign-in method (a passkey, or a password with an app) | inlogmethode |
 | sign-in (one browser in which somebody signed in) | aanmelding |
 | sole trader | eenmanszaak |
+| source (of a journal entry) | bron |
 | subject (of an action) | onderwerp |
 | support (purpose of a membership) | ondersteuning |
 | suspended | opgeschort |

@@ -19,3 +19,15 @@ drop trigger if exists journal_lines_insert;
 drop trigger if exists journal_lines_update;
 -- next
 drop trigger if exists journal_lines_delete;
+-- next
+drop trigger if exists journal_entries_finalize;
+-- next
+drop trigger if exists accounts_update;
+-- next
+drop trigger if exists account_rgs_mappings_update;
+-- next
+drop trigger if exists account_rgs_mappings_delete;
+-- next
+drop trigger if exists journals_update;
+-- next
+drop trigger if exists fiscal_years_update;

@@ -8,7 +8,7 @@ LED-1, LED-2, LED-3, LED-8 and DATA-1 must also hold when code has a bug or some
 
 ## Decision
 
-- Triggers guard `periods`, `journal_entries` and `journal_lines`. An entry starts as a draft; one update makes it final and runs every check. After that the entry and its lines are fixed. MariaDB uses the SQL of MySQL.
+- Triggers guard `periods`, `journal_entries` and `journal_lines`, and since ADR-0014 also what a final entry refers to: `accounts`, `account_rgs_mappings`, `journals` and `fiscal_years`. An entry starts as a draft; one update makes it final and runs every check. After that the entry and its lines are fixed. MariaDB uses the SQL of MySQL.
 - A line has an `amount` in its own currency (positive is debit) and a `base_amount` in the base currency, never with opposite signs or both zero. A balance with opposite signs needs two lines. Both add up to zero for each currency in the entry, so exchanging currencies runs through a clearing account. An exchange difference has only a base amount.
 - Periods of an administration never overlap, but may have gaps. A closed period, or one with entries, keeps its dates, number and fiscal year. Closing in order is up to the core.
 - There is no period 13: year-end entries go into December, with a purpose of their own. The bookkeeper still has to confirm this.
@@ -27,18 +27,18 @@ The application account gets SELECT, INSERT, UPDATE and DELETE only: no TRIGGER,
 ## What this does not stop
 
 - **The owner of the tables,** and on MySQL and MariaDB whoever may `TRUNCATE`. SQLite gives no protection against its own connection.
-- **`TRUNCATE`:** all tables on MySQL and MariaDB once key checks are off, `journal_lines` also without; `journal_lines` on SQL Server, where bulk loads can skip triggers too. A PostgreSQL superuser can set `session_replication_role`.
+- **`TRUNCATE`:** all tables on MySQL and MariaDB once key checks are off, `journal_lines` and `account_rgs_mappings` also without; those two on SQL Server, where bulk loads can skip triggers too. A PostgreSQL superuser can set `session_replication_role`.
 - **Temporary tables** on MySQL and MariaDB with the name of one of these tables, or `administrations`, hide the real one from the triggers.
-- **Claims of the caller:** `finalized_at` and `closed_at`, and reopening a period to post in it, until briefing 10 records events.
+- **Claims of the caller:** `posted_at`, `approved_by` and `closed_at`, and reopening a period to post in it, until closing records events.
 - **Fractions:** most databases round or cut `10.5` in a query before a trigger sees it.
 
 The checksums of AUD-3 only reveal tampering with an anchor outside the database and periodic recalculation.
 
 ## Consequences
 
-- **Only test data** in these tables until briefing 10 replaces these migrations with the full schema.
-- From briefing 10 the core has to check first: for readable errors, fractions, dates written as Y-m-d, the base amount against the rate, the same amount in both columns of a line in the base currency, and lines with only a base amount.
-- Briefing 10 also adds: entry numbers (LED-7), the source key (LED-9, AUD-2), a link from a reversing entry to its original with at most one reversal per entry, the minor unit digits (ADR-0004), the line kind, a period lock when a draft is added, a refusal of `without` outside maintenance, the trigger check after migrating and at start, and tests with a limited account, dump and restore. On MySQL a restored trigger fails when its `DEFINER` does not exist, which the check does not see.
+- **Only test data** in these tables until briefing 10 is finished, because it changes these migrations in place.
+- The core checks first, for readable errors and for what a database cannot see (ADR-0014).
+- Briefing 10 still adds: checksums, reversing and closing, a refusal of `without` outside maintenance, the trigger check after migrating and at start, and tests with a limited account, dump and restore. On MySQL a restored trigger fails when its `DEFINER` does not exist, which the check does not see.
 - Creating triggers with binary logging on needs `log_bin_trust_function_creators` or a privileged user.
 - Let a refusal by the database go up to the outermost call. Inside an action it is a failure (ADR-0006).
 

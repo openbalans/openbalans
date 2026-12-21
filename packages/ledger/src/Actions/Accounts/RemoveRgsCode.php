@@ -8,10 +8,11 @@ use Openbalans\Contracts\Actions\Action;
 use Openbalans\Contracts\Actions\Changes;
 use Openbalans\Contracts\Actions\Operation;
 use Openbalans\Contracts\Actions\Permission;
+use Openbalans\Ledger\Actions\LedgerRefusal;
 use Openbalans\Ledger\LedgerLock;
 
 /**
- * Removes the code of one version only, such as one on the wrong side of the books.
+ * Removes the code of one version only, such as one on the wrong side of the books. A used account keeps it.
  *
  * @implements Action<RemoveRgsCodeInput, AccountOutput>
  */
@@ -24,6 +25,11 @@ final readonly class RemoveRgsCode implements Action
     {
         $account = $this->ledger->account($input->account);
         $mapping = $account->rgsMappings()->where('rgs_version', $input->version)->firstOrFail();
+
+        if ($account->isInFinalEntry()) {
+            throw LedgerRefusal::of(LedgerRefusal::RGS_CODE_IN_USE, 'version');
+        }
+
         $changes->of('account', $account->uuid)->changed("rgs_{$mapping->rgs_version}", $mapping->rgs_code, null);
         $mapping->delete();
 
