@@ -6,13 +6,13 @@ declare(strict_types=1);
 // Prints "ready", waits until the file exists so that all processes start together, and then prints one line per entry.
 
 use Illuminate\Contracts\Console\Kernel;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Ledger\Actions\Entries\PostEntry;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Ledger\Actions\Entries\PostEntry;
 
 require __DIR__.'/../../../vendor/autoload.php';
 

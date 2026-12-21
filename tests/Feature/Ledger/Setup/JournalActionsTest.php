@@ -3,18 +3,18 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Ledger\Actions\Accounts\BlockAccount;
-use Openbalans\Ledger\Actions\Accounts\UnblockAccount;
-use Openbalans\Ledger\Actions\Journals\BlockJournal;
-use Openbalans\Ledger\Actions\Journals\CreateJournal;
-use Openbalans\Ledger\Actions\Journals\JournalList;
-use Openbalans\Ledger\Actions\Journals\JournalOutput;
-use Openbalans\Ledger\Actions\Journals\JournalType;
-use Openbalans\Ledger\Actions\Journals\ListJournals;
-use Openbalans\Ledger\Actions\Journals\UnblockJournal;
-use Openbalans\Ledger\Actions\LedgerRefusal;
-use Openbalans\Platform\Administrations\CurrentAdministration;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Ledger\Actions\Accounts\BlockAccount;
+use Openbalans\Core\Ledger\Actions\Accounts\UnblockAccount;
+use Openbalans\Core\Ledger\Actions\Journals\BlockJournal;
+use Openbalans\Core\Ledger\Actions\Journals\CreateJournal;
+use Openbalans\Core\Ledger\Actions\Journals\JournalList;
+use Openbalans\Core\Ledger\Actions\Journals\JournalOutput;
+use Openbalans\Core\Ledger\Actions\Journals\JournalType;
+use Openbalans\Core\Ledger\Actions\Journals\ListJournals;
+use Openbalans\Core\Ledger\Actions\Journals\UnblockJournal;
+use Openbalans\Core\Ledger\Actions\LedgerRefusal;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\Ledger\KeepsBooks;
 

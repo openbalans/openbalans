@@ -3,32 +3,32 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\InstallationRight;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Platform\Actions\Administrations\AssignOwner;
-use Openbalans\Platform\Actions\Administrations\CreateForOwner;
-use Openbalans\Platform\Actions\Administrations\InviteOwner;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Installation\StartInstallation;
-use Openbalans\Platform\Actions\Invitations\LinkFailure;
-use Openbalans\Platform\Actions\Members\ChangeRole;
-use Openbalans\Platform\Actions\Members\InviteMember;
-use Openbalans\Platform\Actions\Members\LeaveAdministration;
-use Openbalans\Platform\Actions\Members\MemberRefusal;
-use Openbalans\Platform\Actions\Members\RemoveMember;
-use Openbalans\Platform\Actions\Members\Role;
-use Openbalans\Platform\Actions\Members\WithdrawInvitation;
-use Openbalans\Platform\Actions\Probes\GuestProbe;
-use Openbalans\Platform\Actions\Probes\UseLink;
-use Openbalans\Platform\Actions\Users\GrantRight;
-use Openbalans\Platform\Actions\Users\InviteUser;
-use Openbalans\Platform\Actions\Users\RevokeRight;
-use Openbalans\Platform\Invitations\InvitationLinks;
-use Openbalans\Platform\Invitations\Invitations;
-use Openbalans\Platform\Models\Administration;
-use Openbalans\Platform\Models\GrantedRight;
-use Openbalans\Platform\Models\Invitation;
-use Openbalans\Platform\Models\User;
+use Openbalans\Core\Actions\Administrations\AssignOwner;
+use Openbalans\Core\Actions\Administrations\CreateForOwner;
+use Openbalans\Core\Actions\Administrations\InviteOwner;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Installation\StartInstallation;
+use Openbalans\Core\Actions\Invitations\LinkFailure;
+use Openbalans\Core\Actions\Members\ChangeRole;
+use Openbalans\Core\Actions\Members\InviteMember;
+use Openbalans\Core\Actions\Members\LeaveAdministration;
+use Openbalans\Core\Actions\Members\MemberRefusal;
+use Openbalans\Core\Actions\Members\RemoveMember;
+use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Actions\Members\WithdrawInvitation;
+use Openbalans\Core\Actions\Probes\GuestProbe;
+use Openbalans\Core\Actions\Probes\UseLink;
+use Openbalans\Core\Actions\Users\GrantRight;
+use Openbalans\Core\Actions\Users\InviteUser;
+use Openbalans\Core\Actions\Users\RevokeRight;
+use Openbalans\Core\Contracts\Actions\InstallationRight;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Invitations\InvitationLinks;
+use Openbalans\Core\Invitations\Invitations;
+use Openbalans\Core\Models\Administration;
+use Openbalans\Core\Models\GrantedRight;
+use Openbalans\Core\Models\Invitation;
+use Openbalans\Core\Models\User;
 use Tests\Support\Installation\HasInstallation;
 
 pest()->use(HasInstallation::class);
@@ -108,9 +108,9 @@ it('uses a link in an action only (ARC-2)', function (): void {
 });
 
 it('refuses every link that was not given out, with one code and no account (SEC-5)', function (Closure $token): void {
-    $users = DB::table('users')->count();
+    $users = DB::table('people')->count();
 
-    expect(($this->isRefused)($token->call($this)))->toBeTrue()->and(DB::table('users')->count())->toBe($users)
+    expect(($this->isRefused)($token->call($this)))->toBeTrue()->and(DB::table('people')->count())->toBe($users)
         ->and($this->securityLog()->last()->refusal)->toBe(LinkFailure::INVALID_LINK);
 })->with([
     'unknown' => [fn (): string => str_repeat('a', 64)],

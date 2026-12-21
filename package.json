@@ -6,8 +6,8 @@
         "node": ">=24"
     },
     "scripts": {
-        "build": "vite build",
-        "test:browser": "vite build && playwright test",
+        "build": "vite build && cp -R core/resources/images public/vendor/openbalans/ && rm -rf core/dist && cp -R public/vendor/openbalans core/dist",
+        "test:browser": "npm run build && playwright test",
         "dev": "vite"
     },
     "dependencies": {

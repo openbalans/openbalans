@@ -37,6 +37,7 @@ jobs:
       - run: npm audit
       - run: npm run build
       - run: bin/check-assets
+      - run: bin/check-clean-install
 
   # In one process: the branches that Xdebug reports depend on what is loaded, so merging several processes counts some twice.
   coverage:

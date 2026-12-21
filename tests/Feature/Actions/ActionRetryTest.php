@@ -9,19 +9,19 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use Openbalans\Contracts\Actions\Changes;
-use Openbalans\Contracts\Actions\OutcomeUnknown;
-use Openbalans\Contracts\Actions\Output;
-use Openbalans\Contracts\Actions\Permission;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Probes\InstallationProbe;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Models\LoggedAction;
-use Openbalans\Platform\Runner\Permissions;
-use Openbalans\Platform\Transaction;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Probes\InstallationProbe;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Contracts\Actions\Changes;
+use Openbalans\Core\Contracts\Actions\OutcomeUnknown;
+use Openbalans\Core\Contracts\Actions\Output;
+use Openbalans\Core\Contracts\Actions\Permission;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Models\LoggedAction;
+use Openbalans\Core\Runner\Permissions;
+use Openbalans\Core\Transaction;
 use Tests\Support\Actions\BrokenConnection;
 use Tests\Support\Actions\CreateNote;
 use Tests\Support\Actions\FixedPermissions;
@@ -34,7 +34,7 @@ beforeEach(function (): void {
     $this->file = sys_get_temp_dir().'/openbalans-'.Str::uuid().'.sqlite';
     touch($this->file);
     config(['database.connections.retry' => [...config('database.connections.sqlite'), 'url' => null, 'database' => $this->file], 'database.default' => 'retry']);
-    Artisan::call('migrate', ['--path' => [base_path('packages/platform/database/migrations'), base_path('tests/Support/Administrations/migrations')], '--realpath' => true]);
+    Artisan::call('migrate', ['--path' => [base_path('core/database/migrations'), base_path('tests/Support/Administrations/migrations')], '--realpath' => true]);
     DB::table('administrations')->insert(['name' => 'Bakkerij A']);
     app()->instance(Permissions::class, new FixedPermissions(Permission::cases()));
 
@@ -273,23 +273,3 @@ it('runs an action of a job after the commit as a call of its own', function ():
     expect(DB::table('action_log')->pluck('action')->all())->toBe(['notes.probe', 'notes.create'])
         ->and(DB::table('notes')->pluck('body')->all())->toBe(['later']);
 });
-
-it('sends jobs after the commit on every queue outside the database (QUE-1)', function (?string $queueConnection, bool $isOutside): void {
-    $previous = $_SERVER['DB_QUEUE_CONNECTION'] ?? null;
-    $_SERVER['DB_QUEUE_CONNECTION'] = $queueConnection;
-
-    try {
-        $connections = array_filter((require config_path('queue.php'))['connections']);
-    } finally {
-        $_SERVER['DB_QUEUE_CONNECTION'] = $previous;
-    }
-
-    foreach ($connections as $name => $connection) {
-        expect($connection['after_commit'])->toBe($name !== 'database' || $isOutside, $name);
-    }
-})->with([
-    'default connection' => [null, false],
-    'empty' => ['', false],
-    'same connection' => [fn (): string => env('DB_CONNECTION', 'sqlite'), false],
-    'other connection' => ['elsewhere', true],
-]);

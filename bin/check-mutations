@@ -3,30 +3,28 @@
 
 declare(strict_types=1);
 
-// Minimum mutation score per package, from the quality chapter of the technical framework. Needs Xdebug or PCOV.
+// Minimum mutation score per part of the core, from the quality chapter of the technical framework. Needs Xdebug or PCOV.
 
 const MINIMUMS = [
-    'ledger' => 90,
-    'contracts' => 80,
-    'api' => 80,
-    'mcp' => 80,
+    'Ledger' => 90,
+    'Contracts' => 80,
 ];
 
 chdir(dirname(__DIR__));
 $failed = false;
 
-foreach (MINIMUMS as $package => $minimum) {
-    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("packages/{$package}/src", FilesystemIterator::SKIP_DOTS));
+foreach (MINIMUMS as $part => $minimum) {
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("core/src/{$part}", FilesystemIterator::SKIP_DOTS));
     $code = array_filter(iterator_to_array($files), fn (SplFileInfo $file): bool => ! str_ends_with($file->getFilename(), 'ServiceProvider.php'));
 
     if ($code === []) {
-        echo "{$package}: no code yet, skipped\n";
+        echo "{$part}: no code yet, skipped\n";
 
         continue;
     }
 
     passthru(implode(' ', array_map(escapeshellarg(...), [
-        PHP_BINARY, 'vendor/bin/pest', '--mutate', '--everything', '--parallel', "--path=packages/{$package}/src", "--min={$minimum}",
+        PHP_BINARY, 'vendor/bin/pest', '--mutate', '--everything', '--parallel', "--path=core/src/{$part}", "--min={$minimum}",
     ])), $exitCode);
     $failed = $failed || $exitCode !== 0;
 }

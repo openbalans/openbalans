@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Openbalans\Ledger\LedgerTriggers;
+use Openbalans\Core\Ledger\LedgerTriggers;
 use Tests\Support\LedgerRows;
 use Tests\Support\RefreshesLedger;
 
@@ -77,7 +77,7 @@ it('installs the triggers again over a migration that failed halfway (DB-2)', fu
 });
 
 it('removes and restores the triggers with their migration (DB-2)', function () use ($stillRefuses): void {
-    $migration = require base_path('packages/ledger/database/migrations/2026_12_19_000002_guard_final_entries.php');
+    $migration = require base_path('core/database/migrations/ledger/2026_12_19_000002_guard_final_entries.php');
     LedgerRows::final(LedgerRows::period());
 
     $migration->down();

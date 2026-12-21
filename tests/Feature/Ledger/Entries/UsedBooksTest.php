@@ -3,15 +3,15 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Ledger\Actions\Accounts\MapAccountToRgs;
-use Openbalans\Ledger\Actions\Accounts\RemoveRgsCode;
-use Openbalans\Ledger\Actions\Accounts\RgsCodeOutput;
-use Openbalans\Ledger\Actions\Accounts\UpdateAccount;
-use Openbalans\Ledger\Actions\FiscalYears\DeleteLastFiscalYear;
-use Openbalans\Ledger\Actions\Journals\BlockJournal;
-use Openbalans\Ledger\Actions\Journals\CreateJournal;
-use Openbalans\Ledger\Actions\Journals\UnblockJournal;
-use Openbalans\Ledger\Actions\LedgerRefusal;
+use Openbalans\Core\Ledger\Actions\Accounts\MapAccountToRgs;
+use Openbalans\Core\Ledger\Actions\Accounts\RemoveRgsCode;
+use Openbalans\Core\Ledger\Actions\Accounts\RgsCodeOutput;
+use Openbalans\Core\Ledger\Actions\Accounts\UpdateAccount;
+use Openbalans\Core\Ledger\Actions\FiscalYears\DeleteLastFiscalYear;
+use Openbalans\Core\Ledger\Actions\Journals\BlockJournal;
+use Openbalans\Core\Ledger\Actions\Journals\CreateJournal;
+use Openbalans\Core\Ledger\Actions\Journals\UnblockJournal;
+use Openbalans\Core\Ledger\Actions\LedgerRefusal;
 use Tests\Support\Ledger\KeepsEntries;
 
 pest()->use(KeepsEntries::class);

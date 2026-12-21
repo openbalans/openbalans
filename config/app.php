@@ -109,19 +109,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | HTTPS Only
-    |--------------------------------------------------------------------------
-    |
-    | For how many seconds a browser may refuse this site without HTTPS, sent
-    | as Strict-Transport-Security. Zero withdraws an earlier value. With
-    | anything but a whole number, every request gives an error.
-    |
-    */
-
-    'hsts_max_age' => env('HSTS_MAX_AGE', 31536000),
-
-    /*
-    |--------------------------------------------------------------------------
     | Maintenance Mode Driver
     |--------------------------------------------------------------------------
     |

@@ -6,7 +6,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Openbalans\Platform\Models\User;
+use Openbalans\Core\Models\User;
 
 pest()->use(RefreshDatabase::class);
 
@@ -15,7 +15,7 @@ $create = (fn (string $email): User => User::query()->create(['name' => 'Anna', 
 it('stores an address in lowercase, without spaces around it', function () use ($create): void {
     $create(' Anna@Example.ORG ');
 
-    expect(DB::table('users')->value('email'))->toBe('anna@example.org');
+    expect(DB::table('people')->value('email'))->toBe('anna@example.org');
 });
 
 it('looks up an address the way it is stored', function () use ($create): void {
@@ -53,26 +53,26 @@ it('really clears an app secret that was not loaded', function () use ($create):
     $user->forceFill(['totp_secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'])->save();
     User::query()->select('id')->findOrFail($user->id)->forceFill(['totp_secret' => null])->save();
 
-    expect(DB::table('users')->value('totp_secret'))->toBeNull();
+    expect(DB::table('people')->value('totp_secret'))->toBeNull();
 });
 
 it('has a handle for passkeys, whatever makes the row', function (): void {
-    expect(fn () => DB::table('users')->insert(['name' => 'Anna', 'email' => 'anna@example.org']))->toThrow(QueryException::class);
+    expect(fn () => DB::table('people')->insert(['name' => 'Anna', 'email' => 'anna@example.org']))->toThrow(QueryException::class);
 });
 
 // Around the model, because MySQL, MariaDB and SQL Server ignore case and accents by default.
 it('compares case and accents of addresses on every database (DB-1)', function (string $other): void {
     $row = ['name' => 'Anna', 'email' => 'anna@example.org', 'webauthn_handle' => User::newWebauthnHandle()];
-    DB::table('users')->insert($row);
+    DB::table('people')->insert($row);
 
-    expect(DB::table('users')->where('email', $other)->exists())->toBeFalse()
-        ->and(DB::table('users')->where('email', $row['email'])->exists())->toBeTrue()
-        ->and(DB::table('users')->insert([...$row, 'email' => $other]))->toBeTrue();
+    expect(DB::table('people')->where('email', $other)->exists())->toBeFalse()
+        ->and(DB::table('people')->where('email', $row['email'])->exists())->toBeTrue()
+        ->and(DB::table('people')->insert([...$row, 'email' => $other]))->toBeTrue();
 })->with(['Anna@example.org', 'änna@example.org', 'anna@example.orɢ']);
 
 it('refuses what is not a plain address, without repeating it (SEC-12)', function (string $email) use ($create): void {
     expect(fn (): User => $create($email))->toThrow(fn (InvalidArgumentException $exception) => expect($exception->getMessage())->not->toContain('example'))
-        ->and(DB::table('users')->count())->toBe(0);
+        ->and(DB::table('people')->count())->toBe(0);
 })->with([
     'no domain' => ['example'],
     'space inside' => ['an na@example.org'],

@@ -2,69 +2,48 @@
 
 declare(strict_types=1);
 
-use Openbalans\Platform\SignIns\PasskeyAnswer;
-use Openbalans\Platform\SignIns\PasskeyCheck;
-use Openbalans\Platform\SignIns\Totp;
+use Openbalans\Core\CoreServiceProvider;
+use Openbalans\Core\SignIns\PasskeyAnswer;
+use Openbalans\Core\SignIns\PasskeyCheck;
+use Openbalans\Core\SignIns\Totp;
 use Symfony\Component\Finder\Finder;
 
-// Pest only finds classes under an exact PSR-4 root, so every namespace is listed in full.
-$allowed = [
-    'Contracts' => [],
-    'Ui' => [],
-    'Platform' => ['Contracts', 'Ui'],
-    'Ledger' => ['Contracts', 'Platform'],
-    'Api' => ['Contracts', 'Platform', 'Ledger'],
-    'Mcp' => ['Contracts', 'Platform', 'Ledger'],
+$root = dirname(__DIR__, 2);
+$parts = array_map(fn (string $path): string => 'Openbalans\\Core\\'.basename($path, '.php'), (array) glob($root.'/core/src/*'));
+
+// What the other parts of the core may not know. The service provider starts everything, so it is left out.
+$closed = [
+    'Openbalans\Core\Contracts' => array_values(array_diff($parts, ['Openbalans\Core\Contracts'])),
+    'Openbalans\Core\Ui' => array_values(array_diff($parts, ['Openbalans\Core\Ui'])),
+    'Openbalans\Core\Ledger' => ['Openbalans\Core\Ui'],
+    ...array_fill_keys(
+        array_values(array_diff($parts, ['Openbalans\Core\Contracts', 'Openbalans\Core\Ui', 'Openbalans\Core\Ledger', CoreServiceProvider::class])),
+        ['Openbalans\Core\Ledger'],
+    ),
 ];
 
-$packages = array_keys($allowed);
-$namespaces = ['App', ...array_map(fn (string $name): string => "Openbalans\\{$name}", $packages)];
+foreach ($closed as $part => $forbidden) {
+    arch("{$part} only depends on what it may know (ADR-0015)")->expect($part)->not->toUse($forbidden);
+}
 
-it('covers every package', function () use ($packages): void {
-    $directories = array_map(basename(...), (array) glob(dirname(__DIR__, 2).'/packages/*', GLOB_ONLYDIR));
+arch('the core uses strict types')->expect('Openbalans\Core')->toUseStrictTypes();
+arch('the core has no debugging or environment calls')->expect('Openbalans\Core')->not->toUse(['dd', 'dump', 'ray', 'var_dump', 'env']);
 
-    expect(array_map(ucfirst(...), $directories))->toEqualCanonicalizing($packages);
+it('has no code in the application around the core (ADR-0015)', function () use ($root): void {
+    expect(array_filter(['app', 'lang', 'packages', 'resources', 'routes'], fn (string $directory): bool => file_exists("{$root}/{$directory}")))->toBe([]);
 });
-
-foreach ($allowed as $package => $dependencies) {
-    $forbidden = array_map(
-        fn (string $name): string => "Openbalans\\{$name}",
-        array_values(array_diff($packages, $dependencies, [$package])),
-    );
-
-    arch("{$package} only depends on allowed packages")
-        ->expect("Openbalans\\{$package}")
-        ->not->toUse($forbidden);
-}
-
-foreach ($namespaces as $namespace) {
-    arch("{$namespace} uses strict types")
-        ->expect($namespace)
-        ->toUseStrictTypes();
-
-    arch("{$namespace} has no debugging or environment calls")
-        ->expect($namespace)
-        ->not->toUse(['dd', 'dump', 'ray', 'var_dump', 'env']);
-}
 
 arch('only one class of our own uses google2fa (ADR-0010)')->expect('PragmaRX\Google2FA')->toOnlyBeUsedIn(Totp::class);
 arch('only one class of our own uses laravel/passkeys (ADR-0011)')->expect('Laravel\Passkeys')->toOnlyBeUsedIn(PasskeyCheck::class);
 arch('only these know webauthn-lib (ADR-0011)')->expect('Webauthn')->toOnlyBeUsedIn([PasskeyAnswer::class, PasskeyCheck::class]);
 
-// The rules above read classes only, and a view names another package as a component or a view.
-it('lets views use allowed packages only (ADR-0001)', function () use ($allowed): void {
+// The rules above read classes only.
+it('has components that know no screens (ADR-0015)', function () use ($root): void {
     $violations = [];
 
-    foreach ($allowed as $package => $dependencies) {
-        $views = dirname(__DIR__, 2).'/packages/'.strtolower($package).'/resources/views';
-
-        foreach (is_dir($views) ? Finder::create()->files()->name('*.blade.php')->in($views) : [] as $file) {
-            preg_match_all('/(?:<x-|[\'"])([a-z]+)::/', $file->getContents(), $matches);
-
-            foreach (array_diff(array_unique($matches[1]), array_map(strtolower(...), [$package, ...$dependencies])) as $other) {
-                $violations[] = "{$file->getRelativePathname()} of {$package} uses {$other}";
-            }
-        }
+    foreach (Finder::create()->files()->name('*.blade.php')->in($root.'/core/resources/views/components') as $file) {
+        preg_match_all('/openbalans::(?!alert\.|assets\b)[\w.-]+/', $file->getContents(), $matches);
+        array_push($violations, ...$matches[0]);
     }
 
     expect($violations)->toBe([]);
@@ -76,7 +55,7 @@ it('keeps extensions away from everything but contracts and ui (ARC-1, DS-1)', f
     $violations = [];
 
     foreach ($files as $file) {
-        if (preg_match('/Openbalans\\\\+(Api|Ledger|Mcp|Platform|Contracts\\\\+Money\\\\+(Input|RefusesSerialization))\b/', $file->getContents()) === 1) {
+        if (preg_match('/Openbalans\\\\+Core\b(?!\\\\+(Contracts|Ui)\b)|Core\\\\+Contracts\\\\+Money\\\\+(Input|RefusesSerialization)\b/', $file->getContents()) === 1) {
             $violations[] = $file->getRelativePathname();
         }
     }

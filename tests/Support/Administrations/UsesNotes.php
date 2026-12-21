@@ -8,9 +8,9 @@ use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
-use Openbalans\Platform\Administrations\CurrentAdministration;
-use Openbalans\Platform\Administrations\WriteAccess;
-use Openbalans\Platform\Models\Administration;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Administrations\WriteAccess;
+use Openbalans\Core\Models\Administration;
 
 /** Two administrations with one note each, on a table that exists in tests only. */
 trait UsesNotes

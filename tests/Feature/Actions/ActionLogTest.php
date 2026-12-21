@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Changes;
-use Openbalans\Contracts\Actions\Permission;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Platform\Models\LoggedAction;
+use Openbalans\Core\Contracts\Actions\Changes;
+use Openbalans\Core\Contracts\Actions\Permission;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Models\LoggedAction;
 use Tests\Support\Actions\ActsOnNotes;
 use Tests\Support\Actions\CreateNote;
 use Tests\Support\Actions\Probe;

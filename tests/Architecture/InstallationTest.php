@@ -2,40 +2,40 @@
 
 declare(strict_types=1);
 
-use Openbalans\Contracts\Actions\Operation;
-use Openbalans\Contracts\Actions\Scope;
-use Openbalans\Platform\Actions\Administrations\AssignOwner;
-use Openbalans\Platform\Actions\Administrations\CreateAdministration;
-use Openbalans\Platform\Actions\Administrations\ListAllAdministrations;
-use Openbalans\Platform\Actions\Administrations\ListMyAdministrations;
-use Openbalans\Platform\Actions\Administrations\PreviewOwner;
-use Openbalans\Platform\Actions\Installation\ViewSecurityLog;
-use Openbalans\Platform\Actions\Members\LeaveAdministration;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Administrations\WriteAccess;
-use Openbalans\Platform\Console\Install;
-use Openbalans\Platform\Installation\InstallationPermissions;
-use Openbalans\Platform\Installation\InstallationRights;
-use Openbalans\Platform\Invitations\InvitationLinks;
-use Openbalans\Platform\Invitations\Invitations;
-use Openbalans\Platform\Invitations\Recovery;
-use Openbalans\Platform\Invitations\RecoveryLinks;
-use Openbalans\Platform\Members\Access;
-use Openbalans\Platform\Members\CurrentUser;
-use Openbalans\Platform\Members\Members;
-use Openbalans\Platform\Members\RolePermissions;
-use Openbalans\Platform\Models\GrantedRight;
-use Openbalans\Platform\Models\Invitation;
-use Openbalans\Platform\Models\SecurityEvent;
-use Openbalans\Platform\Runner\ActionLog;
-use Openbalans\Platform\Runner\Definition;
-use Openbalans\Platform\Trace;
+use Openbalans\Core\Actions\Administrations\AssignOwner;
+use Openbalans\Core\Actions\Administrations\CreateAdministration;
+use Openbalans\Core\Actions\Administrations\ListAllAdministrations;
+use Openbalans\Core\Actions\Administrations\ListMyAdministrations;
+use Openbalans\Core\Actions\Administrations\PreviewOwner;
+use Openbalans\Core\Actions\Installation\ViewSecurityLog;
+use Openbalans\Core\Actions\Members\LeaveAdministration;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Administrations\WriteAccess;
+use Openbalans\Core\Console\Install;
+use Openbalans\Core\Contracts\Actions\Operation;
+use Openbalans\Core\Contracts\Actions\Scope;
+use Openbalans\Core\Installation\InstallationPermissions;
+use Openbalans\Core\Installation\InstallationRights;
+use Openbalans\Core\Invitations\InvitationLinks;
+use Openbalans\Core\Invitations\Invitations;
+use Openbalans\Core\Invitations\Recovery;
+use Openbalans\Core\Invitations\RecoveryLinks;
+use Openbalans\Core\Members\Access;
+use Openbalans\Core\Members\CurrentUser;
+use Openbalans\Core\Members\Members;
+use Openbalans\Core\Members\RolePermissions;
+use Openbalans\Core\Models\GrantedRight;
+use Openbalans\Core\Models\Invitation;
+use Openbalans\Core\Models\SecurityEvent;
+use Openbalans\Core\Runner\ActionLog;
+use Openbalans\Core\Runner\Definition;
+use Openbalans\Core\Trace;
 use Tests\Support\Actions\ActionClasses;
 use Tests\Support\SourceCode;
 
 $root = dirname(__DIR__, 2);
-$everywhere = [$root.'/app', $root.'/extensions', $root.'/packages', $root.'/resources', $root.'/routes'];
+$everywhere = [$root.'/core', $root.'/extensions'];
 $sources = ActionClasses::directories($root);
 
 it('never asks for whom an action on the own account is (SEC-5)', function () use ($sources): void {
@@ -86,8 +86,8 @@ arch('only the runner writes the security log, and one action shows it (AUD-1)')
 
 it('reaches the security log in no other way than its model and the clean-up (AUD-1)', function () use ($everywhere): void {
     expect(array_keys(new SourceCode(name: '~^$a~', text: '~\bsecurity_log\b~', code: '~^$a~')->in($everywhere)))->toBe([
-        'packages/platform/src/Console/CleanSecurityLog.php',
-        'packages/platform/src/Models/SecurityEvent.php',
+        'core/src/Console/CleanSecurityLog.php',
+        'core/src/Models/SecurityEvent.php',
     ]);
 });
 

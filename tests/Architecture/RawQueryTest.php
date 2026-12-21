@@ -32,27 +32,28 @@ $rawQueries = new SourceCode(
 
 // Everything else is refused, also in these files: the number counts every use. Each line needs a reason in review and a leak test.
 $allowed = [
-    'app/Providers/AppServiceProvider.php' => [DB::class => 1, 'DB::prohibitDestructiveCommands' => 1],
-    // Only runs the trigger files of the ledger and reads the names of the triggers, no administration data.
-    'packages/ledger/src/LedgerTriggers.php' => [DB::class => 1, 'DB::select' => 1, 'DB::statement' => 1, 'DB::connection' => 1],
-    'packages/platform/src/Administrations/AdministrationQuery.php' => [
+    'core/src/Administrations/AdministrationQuery.php' => [
         ConnectionInterface::class => 1, Builder::class => 1, Expression::class => 1, 'connection' => 1, 'from' => 2,
     ],
-    'packages/platform/src/Administrations/BelongsToAdministration.php' => ['newBaseQueryBuilder' => 1, 'getConnection' => 1],
-    'packages/platform/src/Administrations/SingleTableQuery.php' => [
+    'core/src/Administrations/BelongsToAdministration.php' => ['newBaseQueryBuilder' => 1, 'getConnection' => 1],
+    'core/src/Administrations/SingleTableQuery.php' => [
         ConnectionInterface::class => 1, Builder::class => 1, 'connection' => 1,
     ],
-    'packages/platform/src/Administrations/UsesSingleTable.php' => ['newBaseQueryBuilder' => 1, 'getConnection' => 1],
+    'core/src/Administrations/UsesSingleTable.php' => ['newBaseQueryBuilder' => 1, 'getConnection' => 1],
     // Deletes rows that expired, and the addresses of people after a year. The log has no administration data.
-    'packages/platform/src/Console/CleanSecurityLog.php' => [Illuminate\Contracts\Database\Query\Builder::class => 1, DB::class => 1, 'DB::table' => 2],
+    'core/src/Console/CleanSecurityLog.php' => [Illuminate\Contracts\Database\Query\Builder::class => 1, DB::class => 1, 'DB::table' => 2],
     // Only the type of a query that a command made.
-    'packages/platform/src/Console/CleanSignIns.php' => [Illuminate\Contracts\Database\Query\Builder::class => 1],
-    'packages/platform/src/Console/CleansInPortions.php' => [Illuminate\Contracts\Database\Query\Builder::class => 1],
+    'core/src/Console/CleanSignIns.php' => [Illuminate\Contracts\Database\Query\Builder::class => 1],
+    'core/src/Console/CleansInPortions.php' => [Illuminate\Contracts\Database\Query\Builder::class => 1],
+    // Refuses commands that empty the database in production.
+    'core/src/CoreServiceProvider.php' => [DB::class => 1, 'DB::prohibitDestructiveCommands' => 1],
+    // Only runs the trigger files of the ledger and reads the names of the triggers, no administration data.
+    'core/src/Ledger/LedgerTriggers.php' => [DB::class => 1, 'DB::select' => 1, 'DB::statement' => 1, 'DB::connection' => 1],
     // The only class that looks outside the administration. Each method takes one user or one administration, except the overview.
-    'packages/platform/src/Members/Access.php' => [Builder::class => 1, DB::class => 1, 'selectRaw' => 1, 'DB::table' => 1],
-    'packages/platform/src/Queue/SyncInAdministration.php' => ["'db.transactions'" => 1],
+    'core/src/Members/Access.php' => [Builder::class => 1, DB::class => 1, 'selectRaw' => 1, 'DB::table' => 1],
+    'core/src/Queue/SyncInAdministration.php' => ["'db.transactions'" => 1],
     // The scalar queries ask whether the transaction is still there, no administration data.
-    'packages/platform/src/Transaction.php' => [
+    'core/src/Transaction.php' => [
         ConcurrencyErrorDetector::class => 1, LostConnectionDetector::class => 1, DB::class => 1, PDO::class => 2, 'DB::transactionLevel' => 4,
         'DB::scalar' => 2, 'DB::getDriverName' => 2, 'DB::getPdo' => 1, 'getPdo' => 1, 'DB::rollBack' => 1, 'DB::getRawPdo' => 1, 'DB::disconnect' => 1,
         'DB::transaction' => 1,
@@ -66,7 +67,7 @@ $constructs = fn (array $found): array => array_map(
 );
 
 it('has no raw queries outside the allowed ones (DATA-1)', function () use ($rawQueries, $constructs, $root, $allowed): void {
-    $found = $rawQueries->in([$root.'/app', $root.'/extensions', $root.'/packages', $root.'/resources', $root.'/routes']);
+    $found = $rawQueries->in([$root.'/core', $root.'/extensions']);
 
     // Exact, so an exception that is no longer needed has to leave the list.
     expect($constructs($found))->toBe($allowed);
@@ -193,7 +194,7 @@ $pivotsWithoutModel = function (string $code): array {
 };
 
 it('gives every pivot table a model (DATA-1)', function () use ($pivotsWithoutModel, $root): void {
-    foreach (Finder::create()->files()->name('*.php')->in([$root.'/packages', $root.'/extensions'])->exclude('vendor') as $file) {
+    foreach (Finder::create()->files()->name('*.php')->in([$root.'/core', $root.'/extensions'])->exclude('vendor') as $file) {
         expect($pivotsWithoutModel($file->getContents()))->toBe([], $file->getPathname());
     }
 });

@@ -6,10 +6,8 @@ use Rector\Config\RectorConfig;
 
 return RectorConfig::configure()
     ->withPaths([
-        __DIR__.'/app',
         __DIR__.'/database',
-        __DIR__.'/packages',
-        __DIR__.'/routes',
+        __DIR__.'/core',
         __DIR__.'/tests',
     ])
     ->withPhpSets(php84: true)

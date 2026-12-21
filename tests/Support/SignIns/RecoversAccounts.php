@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Support\SignIns;
 
-use Openbalans\Platform\Actions\SignIns\SignInOutcome;
-use Openbalans\Platform\Actions\SignIns\SignInWithPasskey;
-use Openbalans\Platform\Actions\SignIns\StartPasskey;
-use Openbalans\Platform\Actions\Users\CreateRecoveryLink;
-use Openbalans\Platform\Actions\Users\Recover;
-use Openbalans\Platform\Actions\Users\Recovered;
-use Openbalans\Platform\Actions\Users\StartRecoveryApp;
-use Openbalans\Platform\Actions\Users\StartRecoveryPasskey;
-use Openbalans\Platform\Models\User;
+use Openbalans\Core\Actions\SignIns\SignInOutcome;
+use Openbalans\Core\Actions\SignIns\SignInWithPasskey;
+use Openbalans\Core\Actions\SignIns\StartPasskey;
+use Openbalans\Core\Actions\Users\CreateRecoveryLink;
+use Openbalans\Core\Actions\Users\Recover;
+use Openbalans\Core\Actions\Users\Recovered;
+use Openbalans\Core\Actions\Users\StartRecoveryApp;
+use Openbalans\Core\Actions\Users\StartRecoveryPasskey;
+use Openbalans\Core\Models\User;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 
 /** Eva administers the installation and makes recovery links. */

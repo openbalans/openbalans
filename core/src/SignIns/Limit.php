@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Openbalans\Core\SignIns;
+
+/** How many failures one IP address gets in a period, counted apart for each purpose. */
+final readonly class Limit
+{
+    /** @param  string  $purpose  at most 20 characters */
+    public function __construct(public string $purpose, public int $failures, public int $seconds) {}
+
+    public static function password(): self
+    {
+        return new self('password', 20, 15 * 60);
+    }
+
+    public static function passkey(): self
+    {
+        return new self('passkey', 20, 15 * 60);
+    }
+
+    /** Opening and accepting an invitation together. */
+    public static function link(): self
+    {
+        return new self('link', 10, 60 * 60);
+    }
+}

@@ -34,10 +34,11 @@ it('only has to-dos with an issue or task number', function () use ($files): voi
 
 it('explains every direct dependency in an ADR (SUP-3)', function () use ($root): void {
     $composer = json_decode((string) file_get_contents($root.'/composer.json'), true);
+    $core = json_decode((string) file_get_contents($root.'/core/composer.json'), true);
     $npm = json_decode((string) file_get_contents($root.'/package.json'), true);
     $decisions = implode("\n", array_map(file_get_contents(...), (array) glob($root.'/docs/decisions/*.md')));
 
-    $dependencies = array_keys([...$composer['require'], ...$composer['require-dev'], ...$npm['dependencies'], ...$npm['devDependencies']]);
+    $dependencies = array_keys([...$composer['require'], ...$core['require'], ...$composer['require-dev'], ...$npm['dependencies'], ...$npm['devDependencies']]);
     $missing = array_filter(
         $dependencies,
         fn (string $name): bool => $name !== 'php' && ! str_starts_with($name, 'openbalans/') && ! str_contains($decisions, "`{$name}`"),
@@ -50,7 +51,7 @@ it('uses no floating point in code that handles amounts (LED-3, LED-4)', functio
     $functions = ['round', 'floor', 'ceil', 'fdiv', 'fmod', 'floatval', 'doubleval', 'number_format'];
     $violations = [];
 
-    foreach (Finder::create()->files()->name('*.php')->in([$root.'/packages/ledger', $root.'/packages/contracts'])->exclude('vendor') as $file) {
+    foreach (Finder::create()->files()->name('*.php')->in([$root.'/core/src/Ledger', $root.'/core/src/Contracts', $root.'/core/data', $root.'/core/database'])->exclude('vendor') as $file) {
         $tokens = array_values(array_filter(PhpToken::tokenize($file->getContents()), fn (PhpToken $token): bool => ! $token->isIgnorable()));
 
         foreach ($tokens as $index => $token) {
@@ -76,7 +77,7 @@ $printsToken = fn (string $view): bool => preg_match('/@csrf\b|\bcsrf_field\s*\(
 it('keeps the CSRF token out of forms (SEC-6)', function () use ($root, $printsToken): void {
     $found = [];
 
-    foreach (Finder::create()->files()->name('*.blade.php')->in([$root.'/resources', $root.'/packages', $root.'/extensions'])->exclude('vendor') as $file) {
+    foreach (Finder::create()->files()->name('*.blade.php')->in([$root.'/core', $root.'/extensions'])->exclude('vendor') as $file) {
         if ($printsToken($file->getContents())) {
             $found[] = $file->getPathname();
         }

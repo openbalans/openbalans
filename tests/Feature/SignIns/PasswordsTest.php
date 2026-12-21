@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
-use Openbalans\Platform\SignIns\PasswordPolicy;
-use Openbalans\Platform\SignIns\Passwords;
+use Openbalans\Core\SignIns\PasswordPolicy;
+use Openbalans\Core\SignIns\Passwords;
 use Tests\Support\SignIns\MakesSignInMethods;
 
 pest()->use(MakesSignInMethods::class);
@@ -42,7 +42,7 @@ it('refuses a leaked password without any network (example 22)', function () use
 });
 
 it('ships enough leaked passwords, unreadable and with their source (ASVS 6.2.4)', function (): void {
-    $lines = file(base_path('packages/platform/data/leaked-passwords.txt'), FILE_IGNORE_NEW_LINES);
+    $lines = file(base_path('core/data/leaked-passwords.txt'), FILE_IGNORE_NEW_LINES);
     $hashes = preg_grep('/^[0-9a-f]{10}$/D', $lines);
     $comments = implode("\n", preg_grep('/^#/', $lines));
 

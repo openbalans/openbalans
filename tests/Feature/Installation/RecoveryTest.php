@@ -5,41 +5,41 @@ declare(strict_types=1);
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Openbalans\Contracts\Actions\InstallationRight;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Platform\Actions\Administrations\Person;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Installation\InstallationRefusal;
-use Openbalans\Platform\Actions\Invitations\AcceptAsNew;
-use Openbalans\Platform\Actions\Invitations\AcceptInvitation;
-use Openbalans\Platform\Actions\Invitations\InvitationOutput;
-use Openbalans\Platform\Actions\Invitations\LinkFailure;
-use Openbalans\Platform\Actions\Invitations\OpenInvitation;
-use Openbalans\Platform\Actions\Invitations\StartAppOutcome;
-use Openbalans\Platform\Actions\Invitations\StartPasskeyOutcome;
-use Openbalans\Platform\Actions\Members\ResumeMember;
-use Openbalans\Platform\Actions\Members\Role;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Actions\SignIns\AppQuestion;
-use Openbalans\Platform\Actions\SignIns\PasskeyQuestion;
-use Openbalans\Platform\Actions\SignIns\SignInOutcome;
-use Openbalans\Platform\Actions\SignIns\StartPasskey;
-use Openbalans\Platform\Actions\Users\CreateRecoveryLink;
-use Openbalans\Platform\Actions\Users\OpenedRecovery;
-use Openbalans\Platform\Actions\Users\OpenRecovery;
-use Openbalans\Platform\Actions\Users\PreviewRecovery;
-use Openbalans\Platform\Actions\Users\ProofKind;
-use Openbalans\Platform\Actions\Users\Recover;
-use Openbalans\Platform\Actions\Users\Recovered;
-use Openbalans\Platform\Actions\Users\RecoveryDetails;
-use Openbalans\Platform\Actions\Users\RecoveryPreview;
-use Openbalans\Platform\Actions\Users\RevokeRight;
-use Openbalans\Platform\Actions\Users\StartRecovery;
-use Openbalans\Platform\Actions\Users\StartRecoveryApp;
-use Openbalans\Platform\Actions\Users\StartRecoveryPasskey;
-use Openbalans\Platform\Models\User;
-use Openbalans\Platform\SignIns\RecoveryCodes;
+use Openbalans\Core\Actions\Administrations\Person;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Installation\InstallationRefusal;
+use Openbalans\Core\Actions\Invitations\AcceptAsNew;
+use Openbalans\Core\Actions\Invitations\AcceptInvitation;
+use Openbalans\Core\Actions\Invitations\InvitationOutput;
+use Openbalans\Core\Actions\Invitations\LinkFailure;
+use Openbalans\Core\Actions\Invitations\OpenInvitation;
+use Openbalans\Core\Actions\Invitations\StartAppOutcome;
+use Openbalans\Core\Actions\Invitations\StartPasskeyOutcome;
+use Openbalans\Core\Actions\Members\ResumeMember;
+use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Actions\SignIns\AppQuestion;
+use Openbalans\Core\Actions\SignIns\PasskeyQuestion;
+use Openbalans\Core\Actions\SignIns\SignInOutcome;
+use Openbalans\Core\Actions\SignIns\StartPasskey;
+use Openbalans\Core\Actions\Users\CreateRecoveryLink;
+use Openbalans\Core\Actions\Users\OpenedRecovery;
+use Openbalans\Core\Actions\Users\OpenRecovery;
+use Openbalans\Core\Actions\Users\PreviewRecovery;
+use Openbalans\Core\Actions\Users\ProofKind;
+use Openbalans\Core\Actions\Users\Recover;
+use Openbalans\Core\Actions\Users\Recovered;
+use Openbalans\Core\Actions\Users\RecoveryDetails;
+use Openbalans\Core\Actions\Users\RecoveryPreview;
+use Openbalans\Core\Actions\Users\RevokeRight;
+use Openbalans\Core\Actions\Users\StartRecovery;
+use Openbalans\Core\Actions\Users\StartRecoveryApp;
+use Openbalans\Core\Actions\Users\StartRecoveryPasskey;
+use Openbalans\Core\Contracts\Actions\InstallationRight;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Models\User;
+use Openbalans\Core\SignIns\RecoveryCodes;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\SignIns\FakePasskey;
 use Tests\Support\SignIns\RecoversAccounts;
@@ -51,11 +51,11 @@ beforeEach(function (): void {
     $this->open = fn (string $token): OpenedRecovery => $this->askOutside($this->guest(), OpenRecovery::class, ['token' => $token]);
     $this->suspended = fn (User $user): array => DB::table('memberships')->where('user_id', $user->id)->whereNotNull('suspended_at')->orderBy('administration_id')->pluck('administration_id')->map(fn (mixed $number): int => (int) $number)->all();
     $this->expectNothingChanged = function (Closure $work): void {
-        $read = fn (): array => array_map(fn (string $table): array => DB::table($table)->orderBy('id')->get()->all(), ['users', 'memberships', 'passkeys', 'recovery_codes', 'sign_ins']);
+        $read = fn (): array => array_map(fn (string $table): array => DB::table($table)->orderBy('id')->get()->all(), ['people', 'memberships', 'passkeys', 'recovery_codes', 'sign_ins']);
         $before = $read();
         $work();
         // Only how often somebody guessed, see RecoveryAbuseTest.
-        DB::table('users')->update(['proof_failures' => 0]);
+        DB::table('people')->update(['proof_failures' => 0]);
         expect($read())->toEqual($before);
     };
 });
@@ -115,7 +115,7 @@ it('tells a guest only the address and which proof it can take', function (Closu
 })->with([
     'password and app' => [fn (): null => null, [ProofKind::Password]],
     'codes too' => [fn (): array => app(RecoveryCodes::class)->renew($this->anna->id), [ProofKind::Password, ProofKind::RecoveryCode]],
-    'app whose key is gone' => [fn (): int => DB::table('users')->where('id', $this->anna->id)->update(['totp_secret' => 'damaged']), [ProofKind::Password]],
+    'app whose key is gone' => [fn (): int => DB::table('people')->where('id', $this->anna->id)->update(['totp_secret' => 'damaged']), [ProofKind::Password]],
     'only a passkey' => [function (): void {
         $this->giveMethod($this->anna, ['password' => null, 'totp_secret' => null, 'totp_confirmed_at' => null]);
         new FakePasskey()->belongsTo($this->anna);
@@ -260,7 +260,7 @@ it('stops a link when whoever made it or whoever it is for loses that', function
         $this->give($this->eva, InstallationRight::ManageInstallation);
     }],
     'right gone' => [fn (): int => DB::table('installation_rights')->delete()],
-    'person blocked' => [fn (): int => DB::table('users')->where('id', $this->anna->id)->update(['blocked_at' => now()])],
+    'person blocked' => [fn (): int => DB::table('people')->where('id', $this->anna->id)->update(['blocked_at' => now()])],
 ]);
 
 it('is no invitation, and an invitation is no recovery link', function () use ($invalid): void {

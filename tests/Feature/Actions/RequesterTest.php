@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Administrations\CurrentAdministration;
-use Openbalans\Platform\Queue\JobContext;
-use Openbalans\Platform\Trace;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Queue\JobContext;
+use Openbalans\Core\Trace;
 
 it('survives as text, with the one it acts for', function (): void {
     $requester = new Requester(RequesterKind::Ai, 'assistant', new Requester(RequesterKind::User, '5'));

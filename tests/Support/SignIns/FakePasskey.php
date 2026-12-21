@@ -6,8 +6,8 @@ namespace Tests\Support\SignIns;
 
 use Illuminate\Support\Facades\Date;
 use Laravel\Passkeys\Support\WebAuthn;
-use Openbalans\Platform\Models\Passkey;
-use Openbalans\Platform\Models\User;
+use Openbalans\Core\Models\Passkey;
+use Openbalans\Core\Models\User;
 use OpenSSLAsymmetricKey;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 use Symfony\Component\Uid\Uuid;

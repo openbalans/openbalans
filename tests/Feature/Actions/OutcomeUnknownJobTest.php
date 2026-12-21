@@ -11,7 +11,7 @@ use Illuminate\Queue\RedisQueue;
 use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\Facades\DB;
 use Mockery\MockInterface;
-use Openbalans\Contracts\Actions\OutcomeUnknown;
+use Openbalans\Core\Contracts\Actions\OutcomeUnknown;
 use Tests\Support\Actions\FailingJob;
 
 use function Pest\Laravel\artisan;

@@ -19,12 +19,11 @@
     </testsuites>
     <source>
         <include>
-            <directory>app</directory>
-            <directory>packages</directory>
+            <directory>core</directory>
         </include>
         <!-- PHP runs the compiled copy, so these would always count as not covered. The tests of the screens cover them. -->
         <exclude>
-            <directory suffix=".blade.php">packages</directory>
+            <directory suffix=".blade.php">core</directory>
         </exclude>
     </source>
     <!-- Without force, so CI can point DB_* at another database. -->

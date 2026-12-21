@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use Openbalans\Contracts\Actions\Changes;
-use Openbalans\Contracts\Actions\Input;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Contracts\Actions\Secret;
-use Openbalans\Platform\Runner\InputReader;
-use Openbalans\Platform\Runner\InvalidAction;
-use Openbalans\Platform\Runner\PlainData;
+use Openbalans\Core\Contracts\Actions\Changes;
+use Openbalans\Core\Contracts\Actions\Input;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Contracts\Actions\Secret;
+use Openbalans\Core\Runner\InputReader;
+use Openbalans\Core\Runner\InvalidAction;
+use Openbalans\Core\Runner\PlainData;
 
 final readonly class SecretFixture implements Input
 {

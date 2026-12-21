@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Ledger\Actions\Accounts\AccountOutput;
-use Openbalans\Ledger\Actions\Accounts\ListAccounts;
-use Openbalans\Ledger\Actions\Accounts\RgsCodeOutput;
-use Openbalans\Ledger\Actions\Journals\JournalOutput;
-use Openbalans\Ledger\Actions\Journals\ListJournals;
-use Openbalans\Ledger\Actions\LedgerRefusal;
-use Openbalans\Ledger\Actions\SetUpLedger;
-use Openbalans\Ledger\Actions\SetUpLedgerOutput;
-use Openbalans\Platform\Administrations\CurrentAdministration;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Ledger\Actions\Accounts\AccountOutput;
+use Openbalans\Core\Ledger\Actions\Accounts\ListAccounts;
+use Openbalans\Core\Ledger\Actions\Accounts\RgsCodeOutput;
+use Openbalans\Core\Ledger\Actions\Journals\JournalOutput;
+use Openbalans\Core\Ledger\Actions\Journals\ListJournals;
+use Openbalans\Core\Ledger\Actions\LedgerRefusal;
+use Openbalans\Core\Ledger\Actions\SetUpLedger;
+use Openbalans\Core\Ledger\Actions\SetUpLedgerOutput;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\Ledger\KeepsBooks;
 
@@ -127,7 +127,7 @@ it('stores the names in the language of that moment', function (): void {
 });
 
 it('has every name in Dutch and English', function (string $group, int $count): void {
-    [$dutch, $english] = array_map(fn (string $locale): array => Lang::get("ledger::{$group}", [], $locale, false), ['nl', 'en']);
+    [$dutch, $english] = array_map(fn (string $locale): array => Lang::get("openbalans::{$group}", [], $locale, false), ['nl', 'en']);
 
     expect($dutch)->toHaveCount($count)
         ->and(array_keys($english))->toBe(array_keys($dutch))

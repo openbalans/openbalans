@@ -1,6 +1,6 @@
 # ADR-0001: Foundation of the repository
 
-Date: 2026-12-18. Status: proposed.
+Date: 2026-12-18. Status: proposed. ADR-0015 replaces the package layout.
 
 ## Decision
 

@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Members\ChangeRole;
-use Openbalans\Platform\Actions\Members\ListMembers;
-use Openbalans\Platform\Actions\Members\MemberList;
-use Openbalans\Platform\Actions\Members\MemberOutput;
-use Openbalans\Platform\Actions\Members\MemberRefusal;
-use Openbalans\Platform\Actions\Members\Purpose;
-use Openbalans\Platform\Actions\Members\RemoveMember;
-use Openbalans\Platform\Actions\Members\ResumeMember;
-use Openbalans\Platform\Actions\Members\Role;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Administrations\CurrentAdministration;
-use Openbalans\Platform\Models\User;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Members\ChangeRole;
+use Openbalans\Core\Actions\Members\ListMembers;
+use Openbalans\Core\Actions\Members\MemberList;
+use Openbalans\Core\Actions\Members\MemberOutput;
+use Openbalans\Core\Actions\Members\MemberRefusal;
+use Openbalans\Core\Actions\Members\Purpose;
+use Openbalans\Core\Actions\Members\RemoveMember;
+use Openbalans\Core\Actions\Members\ResumeMember;
+use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Models\User;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\Members\HasMembers;
 
@@ -68,7 +68,7 @@ it('removes a member and keeps the history in the log (AUD-1)', function (): voi
     $row = $this->logged()->sole();
 
     expect($this->storedRole($this->cas))->toBeNull()
-        ->and(DB::table('users')->where('id', $this->cas->id)->exists())->toBeTrue()
+        ->and(DB::table('people')->where('id', $this->cas->id)->exists())->toBeTrue()
         ->and([$row->action, $row->subject_id])->toBe(['members.remove', (string) $this->cas->id])
         ->and(json_decode((string) $row->changes, true))->toBe(['role' => ['old' => 'preparer', 'new' => null]]);
 });

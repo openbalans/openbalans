@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+
+# Installs the core in a new Laravel application and opens the sign-in page, to prove that the core needs nothing else (ADR-0015).
+# Usage: bin/check-clean-install [empty directory]. Needs npm run build first, and the internet.
+
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+app=${1:-$(mktemp -d)}
+port=${PORT:-8124}
+
+test -f "$root/core/dist/manifest.json" || { echo 'Run npm run build first.' >&2; exit 1; }
+
+# No code runs before our own policy for new and unsafe versions applies (SUP-1, SUP-2).
+composer create-project laravel/laravel "$app" v13.10.0 --no-install --no-scripts --no-interaction --quiet
+cd "$app"
+php -r '
+    [, $root] = $argv;
+    $ours = json_decode(file_get_contents("{$root}/composer.json"), true);
+    $app = json_decode(file_get_contents("composer.json"), true);
+    $app["config"]["policy"] = $ours["config"]["policy"];
+    $app["repositories"] = [["type" => "path", "url" => "{$root}/core", "options" => ["symlink" => false]]];
+    $app["require"]["openbalans/core"] = "@dev";
+    file_put_contents("composer.json", json_encode($app, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+' "$root"
+cp .env.example .env
+touch database/database.sqlite
+composer update --no-dev --prefer-dist --no-interaction --quiet
+composer audit --locked --no-dev --quiet
+# The welcome page of Laravel would take the place of our home page.
+printf '<?php\n' > routes/web.php
+php artisan key:generate --quiet
+php artisan migrate --force --quiet
+php artisan vendor:publish --tag=openbalans-assets --quiet
+# Signing in goes through our own routes only.
+if php artisan route:list --json | grep -q 'Laravel.*Passkeys'; then echo 'The routes of laravel/passkeys are open.' >&2; exit 1; fi
+export APP_URL="http://localhost:$port"
+php artisan optimize --quiet
+
+php artisan serve --host=127.0.0.1 --port="$port" --no-reload > server.log 2>&1 &
+server=$!
+trap 'pkill -P $server 2> /dev/null || true; kill $server 2> /dev/null || true' EXIT
+
+for _ in $(seq 30); do curl -so /dev/null "$APP_URL/up" && break; sleep 0.5; done
+
+curl -sS -D headers.txt -o page.html "$APP_URL/sign-in"
+grep -q '^HTTP/1.1 200' headers.txt
+grep -qi "^content-security-policy: default-src 'none'" headers.txt
+style=$(grep -o '/vendor/openbalans/assets/[^"]*\.css' page.html | head -1)
+curl -sfo /dev/null "$APP_URL$style"
+curl -sfo /dev/null "$APP_URL/vendor/openbalans/images/openbalans-mark.svg"
+curl -sS -o /dev/null -D home.txt "$APP_URL/"
+grep -qi '^location: .*/sign-in' home.txt
+echo 'ok   the core works in a new Laravel application'

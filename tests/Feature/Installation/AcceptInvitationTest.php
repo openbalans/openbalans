@@ -6,25 +6,25 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Openbalans\Contracts\Actions\InstallationRight;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Invitations\AcceptAsNew;
-use Openbalans\Platform\Actions\Invitations\AcceptedAsNew;
-use Openbalans\Platform\Actions\Invitations\AcceptedInvitation;
-use Openbalans\Platform\Actions\Invitations\AcceptInvitation;
-use Openbalans\Platform\Actions\Invitations\InvitationDetails;
-use Openbalans\Platform\Actions\Invitations\LinkFailure;
-use Openbalans\Platform\Actions\Invitations\OpenedInvitation;
-use Openbalans\Platform\Actions\Invitations\OpenInvitation;
-use Openbalans\Platform\Actions\Members\MemberRefusal;
-use Openbalans\Platform\Actions\Members\Role;
-use Openbalans\Platform\Actions\Members\WithdrawInvitation;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Actions\SignIns\SignInOutcome;
-use Openbalans\Platform\Invitations\InvitationPurpose;
-use Openbalans\Platform\Models\User;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Invitations\AcceptAsNew;
+use Openbalans\Core\Actions\Invitations\AcceptedAsNew;
+use Openbalans\Core\Actions\Invitations\AcceptedInvitation;
+use Openbalans\Core\Actions\Invitations\AcceptInvitation;
+use Openbalans\Core\Actions\Invitations\InvitationDetails;
+use Openbalans\Core\Actions\Invitations\LinkFailure;
+use Openbalans\Core\Actions\Invitations\OpenedInvitation;
+use Openbalans\Core\Actions\Invitations\OpenInvitation;
+use Openbalans\Core\Actions\Members\MemberRefusal;
+use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Actions\Members\WithdrawInvitation;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Actions\SignIns\SignInOutcome;
+use Openbalans\Core\Contracts\Actions\InstallationRight;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Invitations\InvitationPurpose;
+use Openbalans\Core\Models\User;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\SignIns\AcceptsInvitations;
 use Tests\Support\SignIns\FakePasskey;
@@ -144,7 +144,7 @@ it('gives the same to somebody who has an account and is signed in', function (s
 
     expect($outcome->failure)->toBeNull()->and(($this->given)($this->bram))->toBe($expected->call($this))
         ->and($outcome->administration)->toBe(array_key_first(($this->given)($this->bram)[1]))
-        ->and(DB::table('users')->count())->toBe(5)->and(DB::table('sign_ins')->count())->toBe(1)
+        ->and(DB::table('people')->count())->toBe(5)->and(DB::table('sign_ins')->count())->toBe(1)
         ->and([($this->log)()->subject_type, ($this->log)()->subject_id])->toBe(['user', (string) $this->bram->id])
         ->and(($this->join)($this->bram, $token)->failure->code)->toBe(LinkFailure::INVALID_LINK);
 })->with([
@@ -175,10 +175,10 @@ it('never changes a membership that exists, suspended or not', function (): void
 it('gives one answer for every link that does not work, and leaves nothing behind (example 10)', function (Closure $arrange, string $reason = 'invalid_link') use ($invalid): void {
     $token = $this->link();
     $input = [...$this->withApp($token), ...$arrange->call($this, $token) ?? []];
-    $before = [DB::table('users')->count(), DB::table('memberships')->count(), DB::table('invitations')->get()->toArray()];
+    $before = [DB::table('people')->count(), DB::table('memberships')->count(), DB::table('invitations')->get()->toArray()];
 
     expect($this->accept($input))->toEqual(new AcceptedAsNew(null, null, [], null, $invalid))
-        ->and([DB::table('users')->count(), DB::table('memberships')->count(), DB::table('invitations')->get()->toArray()])->toEqual($before)
+        ->and([DB::table('people')->count(), DB::table('memberships')->count(), DB::table('invitations')->get()->toArray()])->toEqual($before)
         ->and(DB::table('sign_ins')->count() + DB::table('recovery_codes')->count())->toBe(0)
         ->and([($this->log)()->result, ($this->log)()->outcome, substr((string) ($this->log)()->delete_after, 0, 10)])->toBe(['succeeded', $reason, now()->addYear()->toDateString()])
         ->and(json_decode((string) DB::table('sign_in_brakes')->where('id', 'ip:link:192.0.2.1')->value('failures'), true))->toHaveCount(1);
@@ -210,12 +210,12 @@ it('gives that answer when opening and accepting with an account too', function 
 
 it('asks somebody with an account to sign in first, and does not use the link up', function (string $purpose, int $failures): void {
     $token = $this->link($purpose, 'bram@example.org');
-    $users = DB::table('users')->count();
+    $users = DB::table('people')->count();
     $failure = $this->accept(['token' => $token, 'name' => 'Bram', 'email' => ' BRAM@example.org', 'password' => self::PASSWORD, 'appSecret' => 'x', 'code' => 'x'])->failure;
     $brake = DB::table('sign_in_brakes')->where('id', 'ip:link:192.0.2.1')->value('failures');
 
     expect($failure)->toEqual(new LinkFailure(LinkFailure::SIGN_IN_FIRST, null, []))->and(DB::table('invitations')->whereNotNull('used_at')->count())->toBe(0)
-        ->and(DB::table('users')->count())->toBe($users)->and(count(json_decode((string) $brake, true) ?? []))->toBe($failures)
+        ->and(DB::table('people')->count())->toBe($users)->and(count(json_decode((string) $brake, true) ?? []))->toBe($failures)
         ->and($this->securityLog()->where('outcome', 'taken_address')->count())->toBe($failures);
     // The link of the first administrator names no address, so somebody could try any with it.
 })->with(['member' => ['member', 0], 'first owner' => ['first_owner', 0], 'user' => ['user', 0], 'install' => ['install', 1]]);
@@ -281,7 +281,7 @@ it('lets a guest accept on the screen only, and a signed-in person only with the
 it('stores no link, sign-in or recovery code that a stolen database gives away (example 19)', function (): void {
     $token = $this->link();
     $outcome = $this->accept($this->withPasskey($token, passkey: new FakePasskey));
-    $tables = json_encode(array_map(fn (string $table): array => DB::table($table)->get()->all(), ['invitations', 'sign_ins', 'recovery_codes', 'users', 'passkeys', 'passkey_challenges', 'security_log']));
+    $tables = json_encode(array_map(fn (string $table): array => DB::table($table)->get()->all(), ['invitations', 'sign_ins', 'recovery_codes', 'people', 'passkeys', 'passkey_challenges', 'security_log']));
 
     foreach ([$token, $outcome->signIn->token, ...$outcome->recoveryCodes, ...str_replace('-', '', $outcome->recoveryCodes)] as $secret) {
         expect(str_contains((string) $tables, (string) $secret))->toBeFalse();

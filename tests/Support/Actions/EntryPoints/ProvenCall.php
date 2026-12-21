@@ -7,14 +7,14 @@ namespace Tests\Support\Actions\EntryPoints;
 use BackedEnum;
 use Closure;
 use LogicException;
-use Openbalans\Contracts\Actions\Action;
-use Openbalans\Contracts\Actions\Input;
-use Openbalans\Contracts\Actions\Output;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Requester;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Contracts\Actions\Action;
+use Openbalans\Core\Contracts\Actions\Input;
+use Openbalans\Core\Contracts\Actions\Output;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Contracts\Actions\Runner;
 
 /** What a test asks of every entry point. */
 final readonly class ProvenCall

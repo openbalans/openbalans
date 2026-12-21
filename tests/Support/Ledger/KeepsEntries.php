@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Support\Ledger;
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Ledger\Actions\Entries\DraftEntry;
-use Openbalans\Ledger\Actions\Entries\EntryOutput;
-use Openbalans\Ledger\Actions\Entries\PostEntry;
-use Openbalans\Ledger\Actions\SetUpLedger;
+use Openbalans\Core\Ledger\Actions\Entries\DraftEntry;
+use Openbalans\Core\Ledger\Actions\Entries\EntryOutput;
+use Openbalans\Core\Ledger\Actions\Entries\PostEntry;
+use Openbalans\Core\Ledger\Actions\SetUpLedger;
 
 /** A and B both have the default chart and the year 2026. All amounts and rates are invented. */
 trait KeepsEntries

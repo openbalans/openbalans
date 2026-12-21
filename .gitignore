@@ -14,10 +14,12 @@
 /.zed
 /auth.json
 /node_modules
+/core/dist
 /public/build
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage
+/public/vendor
 /storage/*.key
 /storage/pail
 /vendor

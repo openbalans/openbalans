@@ -8,13 +8,13 @@ use Illuminate\Routing\Route;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Openbalans\Platform\Actions\SignIns\SignInOutcome;
-use Openbalans\Platform\Actions\SignIns\SignInWithPassword;
-use Openbalans\Platform\Models\SignIn;
-use Openbalans\Platform\Models\User;
-use Openbalans\Platform\Runner\FreshSignIn;
-use Openbalans\Platform\SignIns\SignIns;
-use Openbalans\Platform\SignIns\Visitor;
+use Openbalans\Core\Actions\SignIns\SignInOutcome;
+use Openbalans\Core\Actions\SignIns\SignInWithPassword;
+use Openbalans\Core\Models\SignIn;
+use Openbalans\Core\Models\User;
+use Openbalans\Core\Runner\FreshSignIn;
+use Openbalans\Core\SignIns\SignIns;
+use Openbalans\Core\SignIns\Visitor;
 use stdClass;
 use Tests\Support\Installation\HasInstallation;
 
@@ -68,7 +68,7 @@ trait HasSignIns
     /** Reads around the model, to see what is really stored. */
     protected function stored(User $user): stdClass
     {
-        return DB::table('users')->where('id', $user->id)->sole();
+        return DB::table('people')->where('id', $user->id)->sole();
     }
 
     protected function countHashChecks(): object

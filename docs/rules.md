@@ -33,7 +33,7 @@ This is a working copy for contributors, CI and review agents. The framework doc
 
 ## ARC: architecture
 
-- **ARC-1** An extension uses `contracts` only, never tables or classes of `ledger`.
+- **ARC-1** An extension uses `contracts` only, and `ui` for its screens, never tables or classes of `ledger`. All three are namespaces in the core (ADR-0015).
 - **ARC-2** Every user operation is one action with input, permission check, output and log entry.
 - **ARC-3** The contract follows semantic versioning. Deprecated parts keep working for at least twelve months.
 - **ARC-4** Events are stored in the same transaction as the change and sent afterwards.

@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
-use Openbalans\Platform\Models\User;
+use Openbalans\Core\Models\User;
 use Tests\Support\SignIns\FakePasskey;
 use Tests\Support\SignIns\MakesSignInMethods;
 

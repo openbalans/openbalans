@@ -20,8 +20,7 @@ $sharedStorage = new SourceCode(
 // Locks for unique, limited and debounced jobs have keys in the shared cache, so A could drop a job of B.
 it('reaches cache and files through the administration only, and leaves no work for later (DATA-2)', function () use ($sharedStorage, $root): void {
     expect($sharedStorage->in([
-        $root.'/app', $root.'/extensions', $root.'/packages/api', $root.'/packages/ledger', $root.'/packages/mcp',
-        $root.'/packages/ui', $root.'/resources', $root.'/routes',
+        $root.'/extensions', $root.'/core/src/Ledger', $root.'/core/src/Contracts', $root.'/core/src/Ui', $root.'/core/resources', $root.'/core/routes',
     ]))->toBe([]);
 });
 
@@ -60,8 +59,8 @@ it('reports shared cache, files and deferred work (DATA-2)', function (string $c
 it('accepts the administration helpers and unrelated code (DATA-2)', function (string $code) use ($sharedStorage): void {
     expect($sharedStorage->violations("<?php {$code}"))->toBe([]);
 })->with([
-    'cache' => 'use Openbalans\Platform\Administrations\AdministrationCache;',
-    'files' => 'use Openbalans\Platform\Administrations\AdministrationFiles;',
+    'cache' => 'use Openbalans\Core\Administrations\AdministrationCache;',
+    'files' => 'use Openbalans\Core\Administrations\AdministrationFiles;',
     'controller' => 'class Receipts { public function store(): void {} }',
     'own method' => '$this->cache();',
     'job' => 'ReadNotes::dispatch();',

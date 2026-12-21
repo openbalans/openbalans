@@ -9,13 +9,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Actions\SignIns\SignInOutcome;
-use Openbalans\Platform\Actions\SignIns\SignInWithPassword;
-use Openbalans\Platform\SignIns\Visitor;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Actions\SignIns\SignInOutcome;
+use Openbalans\Core\Actions\SignIns\SignInWithPassword;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\SignIns\Visitor;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\SignIns\HasSignIns;
 
@@ -76,7 +76,7 @@ it('tells nobody why it failed, with the same fields and the same work, and logs
     'no app' => [fn () => $this->giveMethod($this->anna, ['totp_secret' => null]), [], 'no_method'],
     'app never confirmed' => [fn () => $this->giveMethod($this->anna, ['totp_confirmed_at' => null]), [], 'no_method'],
     'waiting' => [fn () => $this->giveMethod($this->anna, ['password_failures' => 5, 'password_wait_until' => now()->addMinute()]), [], 'user_waits'],
-    'app secret that is damaged' => [fn () => DB::table('users')->where('id', $this->anna->id)->update(['totp_secret' => 'damaged']), [], 'no_method'],
+    'app secret that is damaged' => [fn () => DB::table('people')->where('id', $this->anna->id)->update(['totp_secret' => 'damaged']), [], 'no_method'],
     'app secret that is no secret' => [fn () => $this->giveMethod($this->anna, ['totp_secret' => 'JBSWY3DP']), [], 'no_method'],
     'too many codes' => [fn () => $this->giveMethod($this->anna, ['code_failures' => 10]), [], 'too_many_codes'],
 ]);
@@ -119,7 +119,7 @@ it('renews the hash when the cost changed, and only after signing in', function 
 
 it('reports an app secret that cannot be read, without its value (SEC-12)', function (): void {
     Exceptions::fake();
-    DB::table('users')->where('id', $this->anna->id)->update(['totp_secret' => 'damaged']);
+    DB::table('people')->where('id', $this->anna->id)->update(['totp_secret' => 'damaged']);
     $this->tryToSignIn();
 
     Exceptions::assertReportedCount(1);
@@ -128,7 +128,7 @@ it('reports an app secret that cannot be read, without its value (SEC-12)', func
 
 it('encrypts the app secret with the new APP_KEY at the next sign-in (SEC-7)', function (): void {
     $old = new Encrypter(random_bytes(32), config('app.cipher'));
-    DB::table('users')->where('id', $this->anna->id)->update(['totp_secret' => $old->encryptString(self::SECRET)]);
+    DB::table('people')->where('id', $this->anna->id)->update(['totp_secret' => $old->encryptString(self::SECRET)]);
     Crypt::previousKeys([$old->getKey()]);
 
     $this->tryToSignIn('wrong');

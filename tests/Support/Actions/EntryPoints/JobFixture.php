@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Actions\EntryPoints;
 
-use Openbalans\Platform\Actions\EntryPoint;
+use Openbalans\Core\Actions\EntryPoint;
 
 final class JobFixture implements EntryPointFixture
 {

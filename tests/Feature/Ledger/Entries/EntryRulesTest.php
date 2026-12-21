@@ -3,18 +3,18 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Ledger\Actions\Accounts\BlockAccount;
-use Openbalans\Ledger\Actions\Accounts\RemoveRgsCode;
-use Openbalans\Ledger\Actions\Entries\DraftEntry;
-use Openbalans\Ledger\Actions\Entries\PostEntry;
-use Openbalans\Ledger\Actions\Entries\RateBasis;
-use Openbalans\Ledger\Actions\Journals\BlockJournal;
-use Openbalans\Ledger\Actions\Journals\CreateJournal;
-use Openbalans\Ledger\Actions\LedgerRefusal;
-use Openbalans\Ledger\Entries\RateFit;
-use Openbalans\Ledger\Entries\RateRules;
-use Openbalans\Ledger\Models\JournalLine;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Ledger\Actions\Accounts\BlockAccount;
+use Openbalans\Core\Ledger\Actions\Accounts\RemoveRgsCode;
+use Openbalans\Core\Ledger\Actions\Entries\DraftEntry;
+use Openbalans\Core\Ledger\Actions\Entries\PostEntry;
+use Openbalans\Core\Ledger\Actions\Entries\RateBasis;
+use Openbalans\Core\Ledger\Actions\Journals\BlockJournal;
+use Openbalans\Core\Ledger\Actions\Journals\CreateJournal;
+use Openbalans\Core\Ledger\Actions\LedgerRefusal;
+use Openbalans\Core\Ledger\Entries\RateFit;
+use Openbalans\Core\Ledger\Entries\RateRules;
+use Openbalans\Core\Ledger\Models\JournalLine;
 use Tests\Support\Ledger\KeepsEntries;
 
 pest()->use(KeepsEntries::class);

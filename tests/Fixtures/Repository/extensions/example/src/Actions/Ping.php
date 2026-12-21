@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Example\Ping\Actions;
 
-use Openbalans\Contracts\Actions\Action;
-use Openbalans\Contracts\Actions\Changes;
-use Openbalans\Contracts\Actions\Operation;
-use Openbalans\Contracts\Actions\Permission;
+use Openbalans\Core\Contracts\Actions\Action;
+use Openbalans\Core\Contracts\Actions\Changes;
+use Openbalans\Core\Contracts\Actions\Operation;
+use Openbalans\Core\Contracts\Actions\Permission;
 
 /** @implements Action<PingInput, Pong> */
 #[Operation('ping.read', Permission::Read)]

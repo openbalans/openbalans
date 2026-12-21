@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Ledger\Actions\FiscalYears\CreateFiscalYear;
-use Openbalans\Ledger\Actions\FiscalYears\DeleteLastFiscalYear;
-use Openbalans\Ledger\Actions\FiscalYears\FiscalYearOutput;
-use Openbalans\Ledger\Actions\FiscalYears\PeriodOutput;
-use Openbalans\Ledger\Actions\LedgerRefusal;
-use Openbalans\Platform\Administrations\CurrentAdministration;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Ledger\Actions\FiscalYears\CreateFiscalYear;
+use Openbalans\Core\Ledger\Actions\FiscalYears\DeleteLastFiscalYear;
+use Openbalans\Core\Ledger\Actions\FiscalYears\FiscalYearOutput;
+use Openbalans\Core\Ledger\Actions\FiscalYears\PeriodOutput;
+use Openbalans\Core\Ledger\Actions\LedgerRefusal;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\Ledger\KeepsBooks;
 use Tests\Support\LedgerRows;

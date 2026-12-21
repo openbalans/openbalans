@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Support\Actions;
 
 use Closure;
-use Openbalans\Contracts\Actions\Action;
-use Openbalans\Contracts\Actions\Changes;
-use Openbalans\Contracts\Actions\Operation;
-use Openbalans\Contracts\Actions\Permission;
-use Openbalans\Contracts\Actions\Runner;
+use Openbalans\Core\Contracts\Actions\Action;
+use Openbalans\Core\Contracts\Actions\Changes;
+use Openbalans\Core\Contracts\Actions\Operation;
+use Openbalans\Core\Contracts\Actions\Permission;
+use Openbalans\Core\Contracts\Actions\Runner;
 
 /**
  * Does what a test asks.

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Support\Installation;
 
 use Illuminate\Contracts\Foundation\Application;
-use Openbalans\Platform\Installation\InstallationPermissions;
-use Openbalans\Platform\Installation\InstallationRights;
+use Openbalans\Core\Installation\InstallationPermissions;
+use Openbalans\Core\Installation\InstallationRights;
 
 final class GuestActions
 {

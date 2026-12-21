@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-use Openbalans\Platform\Administrations\BelongsToAdministration;
-use Openbalans\Platform\Administrations\UsesSingleTable;
-use Openbalans\Platform\Models\Administration;
-use Openbalans\Platform\Models\GrantedRight;
-use Openbalans\Platform\Models\Installation;
-use Openbalans\Platform\Models\Invitation;
-use Openbalans\Platform\Models\Passkey;
-use Openbalans\Platform\Models\PasskeyChallenge;
-use Openbalans\Platform\Models\RecoveryCode;
-use Openbalans\Platform\Models\SecurityEvent;
-use Openbalans\Platform\Models\SignIn;
-use Openbalans\Platform\Models\SignInBrake;
-use Openbalans\Platform\Models\User;
+use Openbalans\Core\Administrations\BelongsToAdministration;
+use Openbalans\Core\Administrations\UsesSingleTable;
+use Openbalans\Core\Models\Administration;
+use Openbalans\Core\Models\GrantedRight;
+use Openbalans\Core\Models\Installation;
+use Openbalans\Core\Models\Invitation;
+use Openbalans\Core\Models\Passkey;
+use Openbalans\Core\Models\PasskeyChallenge;
+use Openbalans\Core\Models\RecoveryCode;
+use Openbalans\Core\Models\SecurityEvent;
+use Openbalans\Core\Models\SignIn;
+use Openbalans\Core\Models\SignInBrake;
+use Openbalans\Core\Models\User;
 use Tests\Fixtures\MisplacedModel;
 use Tests\Fixtures\Models\ForgottenModel;
 use Tests\Fixtures\Models\HasOwner;
@@ -24,7 +24,7 @@ use Tests\Fixtures\Models\SoftDeletedModel;
 use Tests\Support\Models;
 
 $root = dirname(__DIR__, 2);
-$packageModels = fn (): array => Models::in((array) glob($root.'/packages/*/src', GLOB_ONLYDIR));
+$coreModels = fn (): array => Models::in([$root.'/core/src']);
 
 // Models without administration data.
 $exempt = [
@@ -39,24 +39,20 @@ it('finds every model in a directory', function (): void {
     ]);
 });
 
-it('keeps the models of every package in its Models namespace (ARC-2)', function () use ($packageModels): void {
-    expect(Models::misplaced($packageModels()))->toBe([]);
-});
-
-it('has no models in the application itself (ARC-2)', function () use ($root): void {
-    expect(Models::in([$root.'/app']))->toBe([]);
+it('keeps the models of the core in a Models namespace (ARC-2)', function () use ($coreModels): void {
+    expect(Models::misplaced($coreModels()))->toBe([]);
 });
 
 it('reports a model outside the Models namespace (ARC-2)', function (): void {
     expect(Models::misplaced([MisplacedModel::class, ScopedModel::class]))->toBe([MisplacedModel::class]);
 });
 
-it('scopes every model to its administration unless it is exempt (DATA-1)', function () use ($packageModels, $exempt): void {
-    expect(Models::withoutScope('administration', $packageModels(), exempt: $exempt))->toBe([]);
+it('scopes every model to its administration unless it is exempt (DATA-1)', function () use ($coreModels, $exempt): void {
+    expect(Models::withoutScope('administration', $coreModels(), exempt: $exempt))->toBe([]);
 });
 
-it('limits every query of those models, also without the scope (DATA-1)', function () use ($packageModels, $exempt): void {
-    expect(Models::withoutTrait(BelongsToAdministration::class, $packageModels(), $exempt))->toBe([])
+it('limits every query of those models, also without the scope (DATA-1)', function () use ($coreModels, $exempt): void {
+    expect(Models::withoutTrait(BelongsToAdministration::class, $coreModels(), $exempt))->toBe([])
         ->and(Models::withoutTrait(HasOwner::class, [ForgottenModel::class, ScopedModel::class]))->toBe([ForgottenModel::class]);
 });
 

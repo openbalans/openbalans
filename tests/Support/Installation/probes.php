@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 // Actions that do what a test asks. Their namespace is that of the core, because only the core works outside an administration.
 
-namespace Openbalans\Platform\Actions\Probes;
+namespace Openbalans\Core\Actions\Probes;
 
 use Closure;
-use Openbalans\Contracts\Actions\Action;
-use Openbalans\Contracts\Actions\Changes;
-use Openbalans\Contracts\Actions\Input;
-use Openbalans\Contracts\Actions\InstallationRight;
-use Openbalans\Contracts\Actions\Operation;
-use Openbalans\Contracts\Actions\Permission;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Contracts\Actions\Scope;
-use Openbalans\Contracts\Actions\Text;
-use Openbalans\Platform\Invitations\InvitationLinks;
+use Openbalans\Core\Contracts\Actions\Action;
+use Openbalans\Core\Contracts\Actions\Changes;
+use Openbalans\Core\Contracts\Actions\Input;
+use Openbalans\Core\Contracts\Actions\InstallationRight;
+use Openbalans\Core\Contracts\Actions\Operation;
+use Openbalans\Core\Contracts\Actions\Permission;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Contracts\Actions\Scope;
+use Openbalans\Core\Contracts\Actions\Text;
+use Openbalans\Core\Invitations\InvitationLinks;
 use Tests\Support\Actions\NoteInput;
 use Tests\Support\Actions\NoteOutput;
 

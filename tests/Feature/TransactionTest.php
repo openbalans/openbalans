@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use Openbalans\Platform\Transaction;
+use Openbalans\Core\Transaction;
 use Symfony\Component\Process\Process;
 
 // A database file of its own, without the transaction that RefreshDatabase puts around a test.

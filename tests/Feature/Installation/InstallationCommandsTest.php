@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Installation\SecurityLogPage;
-use Openbalans\Platform\Actions\Installation\SettingList;
-use Openbalans\Platform\Actions\Installation\SettingOutput;
-use Openbalans\Platform\Actions\Installation\StartInstallation;
-use Openbalans\Platform\Actions\Installation\ViewSecurityLog;
-use Openbalans\Platform\Actions\Installation\ViewSettings;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Installation\Settings;
-use Openbalans\Platform\Invitations\InvitationLinks;
-use Openbalans\Platform\Invitations\RecoveryLinks;
-use Openbalans\Platform\Models\GrantedRight;
-use Openbalans\Platform\Models\SecurityEvent;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Installation\SecurityLogPage;
+use Openbalans\Core\Actions\Installation\SettingList;
+use Openbalans\Core\Actions\Installation\SettingOutput;
+use Openbalans\Core\Actions\Installation\StartInstallation;
+use Openbalans\Core\Actions\Installation\ViewSecurityLog;
+use Openbalans\Core\Actions\Installation\ViewSettings;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Installation\Settings;
+use Openbalans\Core\Invitations\InvitationLinks;
+use Openbalans\Core\Invitations\RecoveryLinks;
+use Openbalans\Core\Models\GrantedRight;
+use Openbalans\Core\Models\SecurityEvent;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\Installation\HasInstallation;
 
@@ -67,8 +67,8 @@ it('marks a suspended owner, and stops when the account changed after the look',
     DB::table('memberships')->where('user_id', $this->anna->id)->update(['suspended_at' => '2026-12-19 12:00:00']);
     SecurityEvent::created(function (SecurityEvent $event): void {
         if ($event->action === 'administrations.preview_owner') {
-            DB::table('users')->where('id', $this->cas->id)->update(['email' => 'other@example.org']);
-            DB::table('users')->where('id', $this->bram->id)->update(['email' => 'cas@example.org']);
+            DB::table('people')->where('id', $this->cas->id)->update(['email' => 'other@example.org']);
+            DB::table('people')->where('id', $this->bram->id)->update(['email' => 'cas@example.org']);
         }
     });
 
@@ -228,5 +228,6 @@ it('shows every setting of the environment, and of a secret only whether it is s
         ->and($settings['MAIL_USERNAME'])->toEqual(new SettingOutput('MAIL_USERNAME', null, true, true))
         ->and($settings['APP_URL'])->toEqual(new SettingOutput('APP_URL', 'https://books.example.org', false, true))
         ->and($settings['APP_DEBUG']->value)->toBe('true')
+        ->and($settings['HSTS_MAX_AGE']->value)->toBe('31536000')
         ->and(json_encode($settings))->not->toContain('invented-secret')->not->toContain('invented-name')->not->toContain('aW52ZW50ZWQ');
 });

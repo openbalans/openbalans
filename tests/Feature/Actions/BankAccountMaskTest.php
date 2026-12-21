@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Openbalans\Contracts\Actions\Changes;
-use Openbalans\Contracts\Actions\Permission;
-use Openbalans\Platform\Runner\BankAccountMask;
+use Openbalans\Core\Contracts\Actions\Changes;
+use Openbalans\Core\Contracts\Actions\Permission;
+use Openbalans\Core\Runner\BankAccountMask;
 use Tests\Support\Actions\ActsOnNotes;
 use Tests\Support\Actions\Probe;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Openbalans\Contracts\Money\Decimal;
+use Openbalans\Core\Contracts\Money\Decimal;
 
 it('keeps the value and scale it was given (LED-4)', function (string|int $value, string $text, int $scale): void {
     $decimal = Decimal::of($value);

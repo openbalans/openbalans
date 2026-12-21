@@ -14,11 +14,11 @@ pest()->use(CommitsChanges::class, MakesMembers::class);
 it('gives people from before a handle of their own, and keeps what belongs to them', function (): void {
     $people = [$this->person('Anna'), $this->person('Bram')];
     $passkey = new FakePasskey()->belongsTo($people[0]);
-    $before = DB::table('users')->pluck('webauthn_handle');
-    $migration = require base_path('packages/platform/database/migrations/2026_12_20_000001_add_webauthn_handle_to_users_table.php');
+    $before = DB::table('people')->pluck('webauthn_handle');
+    $migration = require base_path('core/database/migrations/2026_12_20_000001_add_webauthn_handle_to_people_table.php');
     $migration->down();
     $migration->up();
-    $filled = DB::table('users')->pluck('webauthn_handle');
+    $filled = DB::table('people')->pluck('webauthn_handle');
 
     expect($filled->unique())->toHaveCount(2)->and($filled->intersect($before))->toHaveCount(0)
         ->and($filled->every(fn (string $handle): bool => strlen(Base64UrlSafe::decodeNoPadding($handle)) === 32))->toBeTrue()

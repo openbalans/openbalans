@@ -3,19 +3,19 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Platform\Actions\Administrations\AssignOwner;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Invitations\AcceptInvitation;
-use Openbalans\Platform\Actions\Invitations\LinkFailure;
-use Openbalans\Platform\Actions\Members\ListMembers;
-use Openbalans\Platform\Actions\Members\ResumeMember;
-use Openbalans\Platform\Actions\Members\Role;
-use Openbalans\Platform\Actions\Users\CreateRecoveryLink;
-use Openbalans\Platform\Actions\Users\OpenRecovery;
-use Openbalans\Platform\Actions\Users\ProofKind;
-use Openbalans\Platform\Models\User;
-use Openbalans\Platform\SignIns\RecoveryCodes;
+use Openbalans\Core\Actions\Administrations\AssignOwner;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Invitations\AcceptInvitation;
+use Openbalans\Core\Actions\Invitations\LinkFailure;
+use Openbalans\Core\Actions\Members\ListMembers;
+use Openbalans\Core\Actions\Members\ResumeMember;
+use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Actions\Users\CreateRecoveryLink;
+use Openbalans\Core\Actions\Users\OpenRecovery;
+use Openbalans\Core\Actions\Users\ProofKind;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Models\User;
+use Openbalans\Core\SignIns\RecoveryCodes;
 use Tests\Support\SignIns\RecoversAccounts;
 
 pest()->use(RecoversAccounts::class);
@@ -88,7 +88,7 @@ it('accepts nothing with a sign-in that ended, also while waiting', function (st
 })->with(['member', 'first_owner', 'user'])->with(['while waiting' => [true], 'before' => [false]]);
 
 it('refuses an administrator who is blocked while waiting (SEC-5)', function (): void {
-    ($this->before)(INSTALLATION, fn (): int => DB::table('users')->where('id', $this->eva->id)->update(['blocked_at' => now()]));
+    ($this->before)(INSTALLATION, fn (): int => DB::table('people')->where('id', $this->eva->id)->update(['blocked_at' => now()]));
 
     expect($this->refusal(fn () => $this->askOutside($this->eva, CreateRecoveryLink::class, ['user' => $this->anna->id]))->refusal)->toBe(Refused::FORBIDDEN)
         ->and(DB::table('invitations')->count())->toBe(0);

@@ -6,11 +6,11 @@ use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Openbalans\Platform\Actions\SignIns\SignInOutcome;
-use Openbalans\Platform\Models\User;
-use Openbalans\Platform\SignIns\Brakes;
-use Openbalans\Platform\SignIns\Limit;
-use Openbalans\Platform\SignIns\Visitor;
+use Openbalans\Core\Actions\SignIns\SignInOutcome;
+use Openbalans\Core\Models\User;
+use Openbalans\Core\SignIns\Brakes;
+use Openbalans\Core\SignIns\Limit;
+use Openbalans\Core\SignIns\Visitor;
 use Tests\Support\SignIns\HasSignIns;
 
 pest()->use(HasSignIns::class);

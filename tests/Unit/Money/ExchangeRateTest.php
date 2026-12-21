@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Openbalans\Contracts\Money\Currency;
-use Openbalans\Contracts\Money\Decimal;
-use Openbalans\Contracts\Money\ExchangeRate;
-use Openbalans\Contracts\Money\Money;
+use Openbalans\Core\Contracts\Money\Currency;
+use Openbalans\Core\Contracts\Money\Decimal;
+use Openbalans\Core\Contracts\Money\ExchangeRate;
+use Openbalans\Core\Contracts\Money\Money;
 
 $rate = fn (string $unit, string $quoted, string $rate): ExchangeRate => new ExchangeRate(Currency::of($unit), Currency::of($quoted), Decimal::of($rate));
 $mode = RoundingMode::HalfAwayFromZero;

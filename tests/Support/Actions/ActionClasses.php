@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Actions;
 
 use Composer\Autoload\ClassLoader;
-use Openbalans\Contracts\Actions\Action;
+use Openbalans\Core\Contracts\Actions\Action;
 use PhpToken;
 use ReflectionClass;
 use Symfony\Component\Finder\Finder;
@@ -15,7 +15,7 @@ final class ActionClasses
     /** @return list<string> every directory that can hold actions */
     public static function directories(string $root): array
     {
-        return array_values(array_filter([...(array) glob($root.'/packages/*/src'), ...(array) glob($root.'/extensions/*/src'), $root.'/app'], is_dir(...)));
+        return array_values(array_filter([$root.'/core/src', ...(array) glob($root.'/extensions/*/src')], is_dir(...)));
     }
 
     /**

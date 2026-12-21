@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Openbalans\Platform\Transaction;
+use Openbalans\Core\Transaction;
 use Tests\Support\LedgerRows;
 use Tests\Support\RefreshesLedger;
 

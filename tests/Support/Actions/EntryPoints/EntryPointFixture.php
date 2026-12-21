@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Actions\EntryPoints;
 
-use Openbalans\Platform\Actions\EntryPoint;
+use Openbalans\Core\Actions\EntryPoint;
 
 /** Stands in for a real entry point, with its own way to carry input and output. */
 interface EntryPointFixture

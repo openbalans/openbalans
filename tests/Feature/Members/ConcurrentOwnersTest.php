@@ -3,19 +3,19 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Members\ChangeRole;
-use Openbalans\Platform\Actions\Members\LeaveAdministration;
-use Openbalans\Platform\Actions\Members\RemoveMember;
-use Openbalans\Platform\Actions\Members\Role;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Models\Administration;
-use Openbalans\Platform\Models\LoggedAction;
-use Openbalans\Platform\Models\SecurityEvent;
-use Openbalans\Platform\Runner\FreshSignIn;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Members\ChangeRole;
+use Openbalans\Core\Actions\Members\LeaveAdministration;
+use Openbalans\Core\Actions\Members\RemoveMember;
+use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Models\Administration;
+use Openbalans\Core\Models\LoggedAction;
+use Openbalans\Core\Models\SecurityEvent;
+use Openbalans\Core\Runner\FreshSignIn;
 use Symfony\Component\Process\Process;
 use Tests\Support\Members\AlwaysFresh;
 use Tests\Support\Members\CommitsChanges;
@@ -30,7 +30,7 @@ beforeEach(function (): void {
     $this->enroll($this->administration, $this->anna, Role::Owner);
     $this->enroll($this->administration, $this->bram, Role::Owner);
     $this->enroll($this->administration, $this->cas, Role::Preparer);
-    $this->roles = fn (): array => DB::table('memberships')->join('users', 'users.id', '=', 'user_id')->orderBy('user_id')->pluck('role', 'name')->all();
+    $this->roles = fn (): array => DB::table('memberships')->join('people', 'people.id', '=', 'user_id')->orderBy('user_id')->pluck('role', 'name')->all();
 
     // Call it inside the transaction of Anna: when it returns, Bram waits for her. See run-action.php for what he has read by then.
     $this->startBram = function (string $action, array $input, ?int $administration = null): void {

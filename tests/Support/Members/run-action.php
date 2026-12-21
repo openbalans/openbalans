@@ -7,24 +7,24 @@ declare(strict_types=1);
 
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Invitations\AcceptAsNew;
-use Openbalans\Platform\Actions\Invitations\AcceptedAsNew;
-use Openbalans\Platform\Actions\Invitations\AcceptedInvitation;
-use Openbalans\Platform\Actions\Invitations\AcceptInvitation;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Actions\SignIns\SignInOutcome;
-use Openbalans\Platform\Actions\SignIns\SignInWithPasskey;
-use Openbalans\Platform\Actions\SignIns\SignInWithPassword;
-use Openbalans\Platform\Actions\Users\Recover;
-use Openbalans\Platform\Actions\Users\Recovered;
-use Openbalans\Platform\Models\SignIn;
-use Openbalans\Platform\Runner\FreshSignIn;
-use Openbalans\Platform\SignIns\Visitor;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Invitations\AcceptAsNew;
+use Openbalans\Core\Actions\Invitations\AcceptedAsNew;
+use Openbalans\Core\Actions\Invitations\AcceptedInvitation;
+use Openbalans\Core\Actions\Invitations\AcceptInvitation;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Actions\SignIns\SignInOutcome;
+use Openbalans\Core\Actions\SignIns\SignInWithPasskey;
+use Openbalans\Core\Actions\SignIns\SignInWithPassword;
+use Openbalans\Core\Actions\Users\Recover;
+use Openbalans\Core\Actions\Users\Recovered;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Models\SignIn;
+use Openbalans\Core\Runner\FreshSignIn;
+use Openbalans\Core\SignIns\Visitor;
 use Tests\Support\Installation\GuestActions;
 use Tests\Support\Members\AlwaysFresh;
 
@@ -55,9 +55,9 @@ $wait = function () use (&$hasWaited): void {
 $firstWait = match (true) {
     $action === AcceptInvitation::class && DB::getDriverName() === 'sqlsrv' => '/\[sign_ins\]/',
     in_array($action, [SignInWithPassword::class, SignInWithPasskey::class, AcceptAsNew::class, AcceptInvitation::class, Recover::class], true) => '/sign_in_brakes/',
-    str_contains($action, '\\Account\\') => DB::getDriverName() === 'sqlsrv' ? '/\[sign_ins\]/' : '/users[`"].* for (no key )?update/',
+    str_contains($action, '\\Account\\') => DB::getDriverName() === 'sqlsrv' ? '/\[sign_ins\]/' : '/people[`"].* for (no key )?update/',
     DB::getDriverName() !== 'sqlsrv' => '/(installation|administrations)[`"].* for (no key )?update/',
-    (int) $administration === 0 => '/\[(invitations|installation_rights|users)\]|\[(installation|administrations)\] with/',
+    (int) $administration === 0 => '/\[(invitations|installation_rights|people)\]|\[(installation|administrations)\] with/',
     default => '/\[memberships\]/',
 };
 

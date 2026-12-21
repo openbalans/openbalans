@@ -6,8 +6,8 @@ use Illuminate\Bus\Batch;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
-use Openbalans\Platform\Administrations\CurrentAdministration;
-use Openbalans\Platform\Administrations\NoCurrentAdministration;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Administrations\NoCurrentAdministration;
 use Tests\Support\Administrations\ReadNotes;
 use Tests\Support\Administrations\UsesNotes;
 

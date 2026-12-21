@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Support\SignIns;
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Platform\Actions\Account\SetApp;
-use Openbalans\Platform\Actions\Account\StartOwnApp;
-use Openbalans\Platform\Actions\Account\StartOwnPasskey;
-use Openbalans\Platform\Actions\SignIns\SignInOutcome;
-use Openbalans\Platform\Models\SignIn;
-use Openbalans\Platform\Models\User;
+use Openbalans\Core\Actions\Account\SetApp;
+use Openbalans\Core\Actions\Account\StartOwnApp;
+use Openbalans\Core\Actions\Account\StartOwnPasskey;
+use Openbalans\Core\Actions\SignIns\SignInOutcome;
+use Openbalans\Core\Models\SignIn;
+use Openbalans\Core\Models\User;
 
 /** Anna is signed in twice, with the password and app of HasSignIns. The second sign-in is the one she uses. */
 trait ManagesAccount

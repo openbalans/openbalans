@@ -6,25 +6,25 @@ namespace Tests\Support\Actions\EntryPoints;
 
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Action;
-use Openbalans\Contracts\Actions\Input;
-use Openbalans\Contracts\Actions\Output;
-use Openbalans\Contracts\Actions\Permission;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Contracts\Actions\Scope;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Administrations\CurrentAdministration;
-use Openbalans\Platform\Runner\Definition;
-use Openbalans\Platform\Runner\FreshSignIn;
-use Openbalans\Platform\Runner\Permissions;
-use Openbalans\Platform\Trace;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Contracts\Actions\Action;
+use Openbalans\Core\Contracts\Actions\Input;
+use Openbalans\Core\Contracts\Actions\Output;
+use Openbalans\Core\Contracts\Actions\Permission;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Contracts\Actions\Scope;
+use Openbalans\Core\Runner\Definition;
+use Openbalans\Core\Runner\FreshSignIn;
+use Openbalans\Core\Runner\Permissions;
+use Openbalans\Core\Trace;
 use Tests\Support\Actions\FixedPermissions;
 use Tests\Support\Members\AlwaysFresh;
 use Tests\Support\Members\NoFreshSignIn;
 
-/** Proves that an action behaves the same through every entry point (ARC-2). Every action in the packages needs it. */
+/** Proves that an action behaves the same through every entry point (ARC-2). Every action of the core and the extensions needs it. */
 final class SameEverywhere
 {
     /**

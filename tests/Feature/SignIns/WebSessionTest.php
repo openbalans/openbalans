@@ -9,14 +9,14 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\SignIns\ConfirmSignIn;
-use Openbalans\Platform\Actions\SignIns\SignInWithPassword;
-use Openbalans\Platform\Actions\SignIns\SignOut;
-use Openbalans\Platform\Http\SignInSession;
-use Openbalans\Platform\SignIns\Visitor;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\SignIns\ConfirmSignIn;
+use Openbalans\Core\Actions\SignIns\SignInWithPassword;
+use Openbalans\Core\Actions\SignIns\SignOut;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Http\SignInSession;
+use Openbalans\Core\SignIns\Visitor;
 use Symfony\Component\HttpFoundation\Cookie;
 use Tests\Support\SignIns\HasSignIns;
 
@@ -160,18 +160,6 @@ it('does not believe a proxy about the host name', function (): void {
     expect(get('http://books.example.org/fixture/url', ['X-Forwarded-Proto' => 'https', 'X-Forwarded-Host' => 'evil.example.com', 'X-Forwarded-Prefix' => '/evil'])->getContent())
         ->toBe('https://books.example.org/fixture/url');
 });
-
-it('binds the cookie to exactly this host when it has HTTPS (ASVS 3.3.1)', function (string $url, array $expected): void {
-    $before = $_SERVER;
-    $_SERVER = [...$before, 'APP_NAME' => 'Openbalans', 'APP_URL' => $url, 'SESSION_DOMAIN' => 'example.org', 'SESSION_PATH' => '/books', 'SESSION_ENCRYPT' => 'false'];
-    $config = require config_path('session.php');
-    $_SERVER = $before;
-
-    expect([$config['cookie'], $config['secure'], $config['path'], $config['domain'], $config['encrypt']])->toBe([...$expected, '/', null, true]);
-})->with([
-    ['https://books.example.org', ['__Host-openbalans-session', true]], ['HTTPS://books.example.org', ['__Host-openbalans-session', true]],
-    ['http://localhost:8000', ['openbalans-session', null]],
-]);
 
 it('gives a new CSRF token when the sign-in ended', function (): void {
     Route::middleware('web')->get('/fixture/token', fn (): string => csrf_token());

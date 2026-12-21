@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Openbalans\Contracts\Money\Currency;
+use Openbalans\Core\Contracts\Money\Currency;
 
 it('knows how many digits the minor unit of a currency has (LED-3)', function (string $code, int $digits): void {
     $currency = Currency::of($code);
@@ -49,7 +49,7 @@ it('never changes or drops a code', function (): void {
     }
 
     /** @var array{digits: array<string, int>, withdrawn: array<string, string>} $data */
-    $data = require dirname(__DIR__, 3).'/packages/contracts/data/currencies.php';
+    $data = require dirname(__DIR__, 3).'/core/data/currencies.php';
 
     expect($data['digits'])->toEqualCanonicalizing($expected)
         ->and(array_diff_assoc($expected, $data['digits']))->toBe([])

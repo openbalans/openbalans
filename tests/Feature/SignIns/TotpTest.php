@@ -5,8 +5,8 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
-use Openbalans\Platform\Models\User;
-use Openbalans\Platform\SignIns\Totp;
+use Openbalans\Core\Models\User;
+use Openbalans\Core\SignIns\Totp;
 use ParagonIE\ConstantTime\Base32;
 use Tests\Support\Members\MakesMembers;
 use Tests\Support\SignIns\MakesSignInMethods;
@@ -41,7 +41,7 @@ it('makes a new secret of 160 bits', function (): void {
 it('stores the secret encrypted, also when the key is replaced (SEC-7)', function (): void {
     $anna = $this->person('Anna');
     $anna->forceFill(['totp_secret' => self::SECRET])->save();
-    $stored = (string) DB::table('users')->value('totp_secret');
+    $stored = (string) DB::table('people')->value('totp_secret');
     $old = config('app.key');
 
     $useKeys = function (string $key, array $previous): void {

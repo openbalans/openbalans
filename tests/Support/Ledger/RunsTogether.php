@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Support\Ledger;
 
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Members\Role;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Models\Administration;
-use Openbalans\Platform\Models\User;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Models\Administration;
+use Openbalans\Core\Models\User;
 use Symfony\Component\Process\Process;
 use Tests\Support\Members\CommitsChanges;
 use Tests\Support\Members\MakesMembers;

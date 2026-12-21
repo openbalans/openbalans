@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Platform\Actions\Members\ChangeRole;
-use Openbalans\Platform\Actions\Members\ListMembers;
-use Openbalans\Platform\Actions\Members\RemoveMember;
-use Openbalans\Platform\Actions\Members\ResumeMember;
-use Openbalans\Platform\Actions\Members\Role;
-use Openbalans\Platform\Administrations\NoCurrentAdministration;
-use Openbalans\Platform\Members\Access;
-use Openbalans\Platform\Models\Membership;
+use Openbalans\Core\Actions\Members\ChangeRole;
+use Openbalans\Core\Actions\Members\ListMembers;
+use Openbalans\Core\Actions\Members\RemoveMember;
+use Openbalans\Core\Actions\Members\ResumeMember;
+use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Administrations\NoCurrentAdministration;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Members\Access;
+use Openbalans\Core\Models\Membership;
 use Tests\Support\Members\HasMembers;
 
 pest()->use(HasMembers::class);

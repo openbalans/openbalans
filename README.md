@@ -39,17 +39,11 @@ Zelf draaien kan straks op een server met PHP, een database, cron en een achterg
 
 ### Opbouw
 
-De kern bestaat uit losse Composer-pakketten in `packages/`. Ze zijn nu nog leeg; dit komt erin:
+De kern is één Composer-pakket, `openbalans/core` in `core/`. Daarin zit alles wat een installatie nodig heeft: grootboek, btw, accounts, rechten, beheer en schermen. De kern regelt zichzelf en past daardoor ook in een schone Laravel-installatie.
 
-| Pakket | Inhoud |
-| --- | --- |
-| `platform` | Accounts, rechten, instellingen, extensies, beheer en updates |
-| `ui` | Design tokens, componenten en stijlgids |
-| `contracts` | Gebeurtenissen, interfaces en testset voor extensies |
-| `ledger` | Grootboek, btw, relaties, openstaande posten en periodes |
-| `api` en `mcp` | Twee ingangen op dezelfde acties |
+Alles wat optioneel kan zijn, is een extensie in `extensions/`: facturen, bank, webshops, aangifte, en ook de API en MCP.
 
-Een extensie praat alleen via `contracts` met de kern en raakt nooit rechtstreeks de tabellen van `ledger`.
+Een extensie praat alleen via de contracten (`Openbalans\Core\Contracts`) met de kern en raakt nooit rechtstreeks de tabellen van het grootboek.
 
 ### Lokaal draaien
 

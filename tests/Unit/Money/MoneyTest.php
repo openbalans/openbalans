@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Openbalans\Contracts\Money\Currency;
-use Openbalans\Contracts\Money\Decimal;
-use Openbalans\Contracts\Money\Money;
+use Openbalans\Core\Contracts\Money\Currency;
+use Openbalans\Core\Contracts\Money\Decimal;
+use Openbalans\Core\Contracts\Money\Money;
 
 $eur = fn (int $amount): Money => new Money($amount, Currency::of('EUR'));
 $usd = fn (int $amount): Money => new Money($amount, Currency::of('USD'));

@@ -38,7 +38,7 @@ final class Models
     {
         return array_values(array_filter(
             $models,
-            fn (string $model): bool => preg_match('/^\w+\\\\\w+\\\\Models\\\\/', $model) !== 1,
+            fn (string $model): bool => preg_match('/^\w+\\\\\w+\\\\(Ledger\\\\)?Models\\\\/', $model) !== 1,
         ));
     }
 

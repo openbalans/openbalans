@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Openbalans\Platform\Administrations\AdministrationCache;
-use Openbalans\Platform\Administrations\AdministrationFiles;
-use Openbalans\Platform\Administrations\NoCurrentAdministration;
+use Openbalans\Core\Administrations\AdministrationCache;
+use Openbalans\Core\Administrations\AdministrationFiles;
+use Openbalans\Core\Administrations\NoCurrentAdministration;
 use Tests\Support\Administrations\UsesNotes;
 
 pest()->use(UsesNotes::class);

@@ -1,0 +1,27 @@
+{
+    "name": "openbalans/core",
+    "type": "library",
+    "description": "The core of Openbalans: ledger, VAT, administrations, accounts, permissions and screens.",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4.1",
+        "ext-bcmath": "*",
+        "laravel/framework": "^13.17",
+        "laravel/passkeys": "0.3.*",
+        "paragonie/constant_time_encoding": "^3.1",
+        "pragmarx/google2fa": "^9.1",
+        "web-auth/webauthn-lib": "^5.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "Openbalans\\Core\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Openbalans\\Core\\CoreServiceProvider"
+            ]
+        }
+    }
+}

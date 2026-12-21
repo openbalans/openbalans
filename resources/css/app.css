@@ -1,9 +1,0 @@
-@import '@fontsource-variable/bricolage-grotesque/wght.css';
-@import '@fontsource-variable/inter/wght.css';
-@import '@fontsource/manrope/800.css';
-@import 'tailwindcss' source(none);
-@import '../../packages/ui/resources/css/tokens.css';
-@import '../../packages/ui/resources/css/components.css';
-
-@source '../../packages/*/resources/views/**/*.blade.php';
-@source '../views/**/*.blade.php';

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-use Openbalans\Contracts\Actions\Input;
-use Openbalans\Contracts\Actions\Permission;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Runner\InputReader;
-use Openbalans\Platform\Trace;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Contracts\Actions\Input;
+use Openbalans\Core\Contracts\Actions\Permission;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Runner\InputReader;
+use Openbalans\Core\Trace;
 use Tests\Support\Actions\ActsOnNotes;
 use Tests\Support\Actions\Color;
 use Tests\Support\Actions\CreateNote;

@@ -8,7 +8,7 @@ A new administration needs accounts, journals and a fiscal year before anything 
 
 ## Decision
 
-- **Chart:** our own numbers and names, in `packages/ledger/data/chart.php`, per legal form. Names are stored in the language of that moment.
+- **Chart:** our own numbers and names, in `core/data/chart.php`, per legal form. Names are stored in the language of that moment.
 - **RGS:** an account has at most one code per RGS version, which can be removed, and accounts can share one. The list is not in this repository, so only the form is checked: B or W and three or four groups of a capital and two small letters. We found no source for digits in a group, so those are refused. B fits asset, liability and equity, W fits revenue and expense.
 - **Type and side:** the type decides between balance sheet and profit and loss, and does not move between them while an RGS code or journal contradicts that. The normal side is for display only.
 - **Codes** of accounts and journals are unique per administration: at most 35 capitals, digits, dots, dashes and underscores. Small letters become capitals.

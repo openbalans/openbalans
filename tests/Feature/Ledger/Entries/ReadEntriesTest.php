@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Schema;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Ledger\Actions\Entries\EntryList;
-use Openbalans\Ledger\Actions\Entries\EntryStatus;
-use Openbalans\Ledger\Actions\Entries\EntrySummary;
-use Openbalans\Ledger\Actions\Entries\GetEntry;
-use Openbalans\Ledger\Actions\Entries\ListEntries;
-use Openbalans\Platform\Administrations\CurrentAdministration;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Ledger\Actions\Entries\EntryList;
+use Openbalans\Core\Ledger\Actions\Entries\EntryStatus;
+use Openbalans\Core\Ledger\Actions\Entries\EntrySummary;
+use Openbalans\Core\Ledger\Actions\Entries\GetEntry;
+use Openbalans\Core\Ledger\Actions\Entries\ListEntries;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\Ledger\KeepsEntries;
 

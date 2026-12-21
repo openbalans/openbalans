@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Administrations;
 
 use Illuminate\Database\Eloquent\Relations\Pivot;
-use Openbalans\Platform\Administrations\BelongsToAdministration;
+use Openbalans\Core\Administrations\BelongsToAdministration;
 
 final class NoteLink extends Pivot
 {

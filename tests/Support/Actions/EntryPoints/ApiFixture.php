@@ -6,7 +6,7 @@ namespace Tests\Support\Actions\EntryPoints;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Openbalans\Platform\Actions\EntryPoint;
+use Openbalans\Core\Actions\EntryPoint;
 
 use function Pest\Laravel\postJson;
 

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Openbalans\Contracts\Actions\Output;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Administrations\CurrentAdministration;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Contracts\Actions\Output;
+use Openbalans\Core\Contracts\Actions\Refused;
 use PHPUnit\Framework\ExpectationFailedException;
 use Tests\Support\Actions\ActsOnNotes;
 use Tests\Support\Actions\CreateNote;

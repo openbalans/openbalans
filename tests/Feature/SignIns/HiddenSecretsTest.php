@@ -6,44 +6,44 @@ use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Openbalans\Platform\Actions\Account\AddPasskey;
-use Openbalans\Platform\Actions\Account\ChangePassword;
-use Openbalans\Platform\Actions\Account\RemovePasskey;
-use Openbalans\Platform\Actions\Account\RemovePassword;
-use Openbalans\Platform\Actions\Account\RenamePasskey;
-use Openbalans\Platform\Actions\Account\RenewRecoveryCodes;
-use Openbalans\Platform\Actions\Account\SetApp;
-use Openbalans\Platform\Actions\Account\StartOwnApp;
-use Openbalans\Platform\Actions\Account\StartOwnPasskey;
-use Openbalans\Platform\Actions\Account\ViewAccount;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Invitations\AcceptAsNew;
-use Openbalans\Platform\Actions\Invitations\AcceptInvitation;
-use Openbalans\Platform\Actions\Invitations\OpenInvitation;
-use Openbalans\Platform\Actions\Invitations\StartAppForLink;
-use Openbalans\Platform\Actions\Invitations\StartPasskeyForLink;
-use Openbalans\Platform\Actions\Members\ListMembers;
-use Openbalans\Platform\Actions\SignIns\ConfirmSignIn;
-use Openbalans\Platform\Actions\SignIns\ConfirmWithPasskey;
-use Openbalans\Platform\Actions\SignIns\ListSignIns;
-use Openbalans\Platform\Actions\SignIns\SignInWithPassword;
-use Openbalans\Platform\Actions\SignIns\SignOut;
-use Openbalans\Platform\Actions\SignIns\StartPasskeyConfirmation;
-use Openbalans\Platform\Actions\Users\BlockUser;
-use Openbalans\Platform\Actions\Users\CreateRecoveryLink;
-use Openbalans\Platform\Actions\Users\ListUsers;
-use Openbalans\Platform\Actions\Users\OpenRecovery;
-use Openbalans\Platform\Actions\Users\PreviewRecovery;
-use Openbalans\Platform\Actions\Users\Recover;
-use Openbalans\Platform\Actions\Users\StartRecovery;
-use Openbalans\Platform\Actions\Users\StartRecoveryApp;
-use Openbalans\Platform\Actions\Users\StartRecoveryPasskey;
-use Openbalans\Platform\Actions\Users\UnblockUser;
-use Openbalans\Platform\Models\RecoveryCode;
-use Openbalans\Platform\Models\SecurityEvent;
-use Openbalans\Platform\Models\User;
-use Openbalans\Platform\PlatformServiceProvider;
-use Openbalans\Platform\SignIns\RecoveryCodes;
+use Openbalans\Core\Actions\Account\AddPasskey;
+use Openbalans\Core\Actions\Account\ChangePassword;
+use Openbalans\Core\Actions\Account\RemovePasskey;
+use Openbalans\Core\Actions\Account\RemovePassword;
+use Openbalans\Core\Actions\Account\RenamePasskey;
+use Openbalans\Core\Actions\Account\RenewRecoveryCodes;
+use Openbalans\Core\Actions\Account\SetApp;
+use Openbalans\Core\Actions\Account\StartOwnApp;
+use Openbalans\Core\Actions\Account\StartOwnPasskey;
+use Openbalans\Core\Actions\Account\ViewAccount;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Invitations\AcceptAsNew;
+use Openbalans\Core\Actions\Invitations\AcceptInvitation;
+use Openbalans\Core\Actions\Invitations\OpenInvitation;
+use Openbalans\Core\Actions\Invitations\StartAppForLink;
+use Openbalans\Core\Actions\Invitations\StartPasskeyForLink;
+use Openbalans\Core\Actions\Members\ListMembers;
+use Openbalans\Core\Actions\SignIns\ConfirmSignIn;
+use Openbalans\Core\Actions\SignIns\ConfirmWithPasskey;
+use Openbalans\Core\Actions\SignIns\ListSignIns;
+use Openbalans\Core\Actions\SignIns\SignInWithPassword;
+use Openbalans\Core\Actions\SignIns\SignOut;
+use Openbalans\Core\Actions\SignIns\StartPasskeyConfirmation;
+use Openbalans\Core\Actions\Users\BlockUser;
+use Openbalans\Core\Actions\Users\CreateRecoveryLink;
+use Openbalans\Core\Actions\Users\ListUsers;
+use Openbalans\Core\Actions\Users\OpenRecovery;
+use Openbalans\Core\Actions\Users\PreviewRecovery;
+use Openbalans\Core\Actions\Users\Recover;
+use Openbalans\Core\Actions\Users\StartRecovery;
+use Openbalans\Core\Actions\Users\StartRecoveryApp;
+use Openbalans\Core\Actions\Users\StartRecoveryPasskey;
+use Openbalans\Core\Actions\Users\UnblockUser;
+use Openbalans\Core\CoreServiceProvider;
+use Openbalans\Core\Models\RecoveryCode;
+use Openbalans\Core\Models\SecurityEvent;
+use Openbalans\Core\Models\User;
+use Openbalans\Core\SignIns\RecoveryCodes;
 use Tests\Support\SignIns\FakePasskey;
 use Tests\Support\SignIns\RecoversAccounts;
 
@@ -126,7 +126,7 @@ it('keeps every secret out of logs, messages and exceptions (example 30)', funct
     $signIn(['email' => 'mistyped-secret']);
     $try(fn () => $this->askOutside($this->anna, SignOut::class));
 
-    $stored = json_encode([DB::table('users')->get(['password', 'totp_secret']), DB::table('sign_ins')->get(), DB::table('sign_in_brakes')->get()], JSON_UNESCAPED_SLASHES);
+    $stored = json_encode([DB::table('people')->get(['password', 'totp_secret']), DB::table('sign_ins')->get(), DB::table('sign_in_brakes')->get()], JSON_UNESCAPED_SLASHES);
 
     expect(implode("\n", $this->seen))->toContain('Failed on purpose')->toContain('SignInWithPassword')->and(DB::table('security_log')->count())->toBeGreaterThan(8);
     ($this->expectHidden)($secrets, $stored);
@@ -166,13 +166,13 @@ it('keeps every secret of a link and a new method out too (example 30)', functio
     RecoveryCode::creating(fn (): never => throw new RuntimeException('Failed at the last step.'));
     $guest(AcceptAsNew::class, $input);
     RecoveryCode::flushEventListeners();
-    expect(DB::table('users')->where('email', self::FRITS)->exists())->toBeFalse();
+    expect(DB::table('people')->where('email', self::FRITS)->exists())->toBeFalse();
     $accepted = $guest(AcceptAsNew::class, $input);
     array_push($secrets, $accepted->signIn->token, ...$accepted->recoveryCodes);
     ($this->try)(fn () => $this->askOutside($this->bram, AcceptInvitation::class, ['token' => $forBram]));
     expect($this->tryToSignIn(code: $codes[0])->token)->not->toBeNull();
 
-    $stored = json_encode([DB::table('users')->get(['password', 'totp_secret']), ...array_map(fn (string $table): mixed => DB::table($table)->get(), ['sign_ins', 'sign_in_brakes', 'passkeys', 'passkey_challenges', 'recovery_codes'])], JSON_UNESCAPED_SLASHES);
+    $stored = json_encode([DB::table('people')->get(['password', 'totp_secret']), ...array_map(fn (string $table): mixed => DB::table($table)->get(), ['sign_ins', 'sign_in_brakes', 'passkeys', 'passkey_challenges', 'recovery_codes'])], JSON_UNESCAPED_SLASHES);
     expect(implode("\n", $this->seen))->toContain('Failed on purpose')->toContain('AcceptAsNew')->toContain('Failed at the last step');
     ($this->expectHidden)($secrets, $stored);
 });
@@ -222,7 +222,7 @@ it('keeps every secret of the own account out too (example 30)', function (): vo
     $everything();
     expect(array_filter($tokens))->toHaveCount(7);
 
-    $stored = json_encode([DB::table('users')->get(['password', 'totp_secret']), ...array_map(fn (string $table): mixed => DB::table($table)->get(), ['sign_ins', 'sign_in_brakes', 'passkeys', 'passkey_challenges', 'recovery_codes'])], JSON_UNESCAPED_SLASHES);
+    $stored = json_encode([DB::table('people')->get(['password', 'totp_secret']), ...array_map(fn (string $table): mixed => DB::table($table)->get(), ['sign_ins', 'sign_in_brakes', 'passkeys', 'passkey_challenges', 'recovery_codes'])], JSON_UNESCAPED_SLASHES);
     expect(implode("\n", $this->seen))->toContain('Failed on purpose')->toContain('ChangePassword')->toContain('SetApp');
     ($this->expectHidden)([...$secrets, ...array_filter($tokens)], $stored);
 });
@@ -262,14 +262,14 @@ it('keeps every secret of a recovery out too (example 30)', function (): void {
     $eva(BlockUser::class, ['user' => $this->anna->id]);
     $eva(UnblockUser::class, ['user' => $this->anna->id]);
 
-    $stored = json_encode([DB::table('users')->get(['password', 'totp_secret']), ...array_map(fn (string $table): mixed => DB::table($table)->get(), ['invitations', 'sign_ins', 'sign_in_brakes', 'passkeys', 'passkey_challenges', 'recovery_codes'])], JSON_UNESCAPED_SLASHES);
+    $stored = json_encode([DB::table('people')->get(['password', 'totp_secret']), ...array_map(fn (string $table): mixed => DB::table($table)->get(), ['invitations', 'sign_ins', 'sign_in_brakes', 'passkeys', 'passkey_challenges', 'recovery_codes'])], JSON_UNESCAPED_SLASHES);
     expect(implode("\n", $this->seen))->toContain('Failed at the last step')->toContain('Recover');
     ($this->expectHidden)($secrets, $stored);
 });
 
 it('keeps arguments out of stack traces, so a query does not show what it looked for (SEC-12)', function (): void {
     ini_set('zend.exception_ignore_args', '0');
-    new PlatformServiceProvider(app())->register();
+    new CoreServiceProvider(app())->register();
 
     expect(ini_get('zend.exception_ignore_args'))->toBe('1');
 });

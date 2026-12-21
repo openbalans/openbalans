@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Facades\DB;
-use Openbalans\Platform\Administrations\CurrentAdministration;
-use Openbalans\Platform\Models\Administration;
-use Openbalans\Platform\Transaction;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Models\Administration;
+use Openbalans\Core\Transaction;
 use Tests\Support\Administrations\Note;
 use Tests\Support\Administrations\UsesNotes;
 

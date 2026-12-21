@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Support\Members;
 
-use Openbalans\Platform\Actions\Members\Role;
-use Openbalans\Platform\Administrations\CurrentAdministration;
-use Openbalans\Platform\Administrations\WriteAccess;
-use Openbalans\Platform\Models\Administration;
-use Openbalans\Platform\Models\Membership;
-use Openbalans\Platform\Models\User;
+use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Administrations\WriteAccess;
+use Openbalans\Core\Models\Administration;
+use Openbalans\Core\Models\Membership;
+use Openbalans\Core\Models\User;
 
 /** Invented people. */
 trait MakesMembers

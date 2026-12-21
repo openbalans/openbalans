@@ -26,12 +26,12 @@ it('shows the two ways to sign in, in the language of the visitor', function (st
     app()->setLocale($locale);
 
     get('/sign-in')->assertOk()->assertSee($welcome)->assertHeader('Cache-Control', 'no-store, private');
-    get('/sign-in/password')->assertOk()->assertSee($password)->assertDontSee('platform::')->assertDontSee('ui::');
+    get('/sign-in/password')->assertOk()->assertSee($password)->assertDontSee('openbalans::');
 })->with([['nl', 'Welkom terug', 'Log in met je wachtwoord'], ['en', 'Welcome back', 'Sign in with your password']]);
 
 it('has every text in both languages', function (string $file): void {
     expect(array_keys(require base_path(str_replace('*', 'en', $file))))->toBe(array_keys(require base_path(str_replace('*', 'nl', $file))));
-})->with(['packages/platform/lang/*/sign-in.php', 'packages/ui/lang/*/alert.php']);
+})->with(['core/lang/*/sign-in.php', 'core/lang/*/alert.php']);
 
 it('offers only the password where browsers have no passkeys', function (): void {
     config(['app.url' => 'http://192.0.2.1']);

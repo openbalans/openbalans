@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Broadcasting\PendingBroadcast;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Event;
-use Openbalans\Platform\Administrations\CurrentAdministration;
-use Openbalans\Platform\Administrations\NoCurrentAdministration;
-use Openbalans\Platform\Trace;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Administrations\NoCurrentAdministration;
+use Openbalans\Core\Trace;
 
 it('fails when no administration is set (SEC-5)', function (): void {
     expect(app(CurrentAdministration::class)->find())->toBeNull();

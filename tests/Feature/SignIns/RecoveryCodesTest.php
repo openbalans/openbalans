@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Openbalans\Platform\Actions\SignIns\ConfirmSignIn;
-use Openbalans\Platform\Actions\SignIns\SignInOutcome;
-use Openbalans\Platform\SignIns\RecoveryCodes;
+use Openbalans\Core\Actions\SignIns\ConfirmSignIn;
+use Openbalans\Core\Actions\SignIns\SignInOutcome;
+use Openbalans\Core\SignIns\RecoveryCodes;
 use Tests\Support\SignIns\HasSignIns;
 
 pest()->use(HasSignIns::class);
@@ -93,7 +93,7 @@ it('gets nobody past a block, a wait or a missing method', function (array $valu
 ]);
 
 it('works when the app secret cannot be read any more, and leaves that as it is', function (): void {
-    DB::table('users')->where('id', $this->anna->id)->update(['totp_secret' => 'damaged']);
+    DB::table('people')->where('id', $this->anna->id)->update(['totp_secret' => 'damaged']);
 
     expect($this->tryToSignIn(code: $this->codes[0])->token)->not->toBeNull()->and($this->stored($this->anna)->totp_secret)->toBe('damaged');
 });

@@ -3,16 +3,16 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\SignIns\SignInOutcome;
-use Openbalans\Platform\Actions\SignIns\SignInWithPasskey;
-use Openbalans\Platform\Actions\SignIns\SignInWithPassword;
-use Openbalans\Platform\Models\SecurityEvent;
-use Openbalans\Platform\SignIns\PasskeyRoute;
-use Openbalans\Platform\SignIns\RecoveryCodes;
-use Openbalans\Platform\SignIns\Visitor;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\SignIns\SignInOutcome;
+use Openbalans\Core\Actions\SignIns\SignInWithPasskey;
+use Openbalans\Core\Actions\SignIns\SignInWithPassword;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Models\SecurityEvent;
+use Openbalans\Core\SignIns\PasskeyRoute;
+use Openbalans\Core\SignIns\RecoveryCodes;
+use Openbalans\Core\SignIns\Visitor;
 use Symfony\Component\Process\Process;
 use Tests\Support\Members\CommitsChanges;
 use Tests\Support\Members\MakesMembers;
@@ -89,7 +89,7 @@ it('does not let two wrong passwords at the same time pass the limit of a user',
     $this->giveMethod($this->anna, ['password_failures' => 4]);
 
     expect(($this->race)(['password' => 'wrong'], ['password' => 'wrong'], $ip))->toBe([SignInOutcome::FAILED, "waiting\n".SignInOutcome::FAILED])
-        ->and(($this->reasons)())->toBe(['wrong_password', 'user_waits'])->and((int) DB::table('users')->value('password_failures'))->toBe(5);
+        ->and(($this->reasons)())->toBe(['wrong_password', 'user_waits'])->and((int) DB::table('people')->value('password_failures'))->toBe(5);
 })->with($addresses);
 
 it('makes tries for one email address wait for each other, whether somebody has it or not', function (string $email): void {

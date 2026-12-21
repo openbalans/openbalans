@@ -6,14 +6,14 @@ namespace Tests\Support\Installation;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\InstallationRight;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Models\GrantedRight;
-use Openbalans\Platform\Models\User;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Contracts\Actions\InstallationRight;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Models\GrantedRight;
+use Openbalans\Core\Models\User;
 use stdClass;
 use Tests\Support\Members\HasMembers;
 

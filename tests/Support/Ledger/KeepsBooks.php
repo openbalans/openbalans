@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Tests\Support\Ledger;
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Output;
-use Openbalans\Ledger\Actions\Accounts\AccountOutput;
-use Openbalans\Ledger\Actions\Accounts\CreateAccount;
-use Openbalans\Ledger\Actions\FiscalYears\CreateFiscalYear;
-use Openbalans\Ledger\Actions\FiscalYears\FiscalYearOutput;
-use Openbalans\Ledger\Actions\Journals\CreateJournal;
-use Openbalans\Ledger\Actions\Journals\JournalOutput;
-use Openbalans\Platform\Actions\Members\Role;
+use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Contracts\Actions\Output;
+use Openbalans\Core\Ledger\Actions\Accounts\AccountOutput;
+use Openbalans\Core\Ledger\Actions\Accounts\CreateAccount;
+use Openbalans\Core\Ledger\Actions\FiscalYears\CreateFiscalYear;
+use Openbalans\Core\Ledger\Actions\FiscalYears\FiscalYearOutput;
+use Openbalans\Core\Ledger\Actions\Journals\CreateJournal;
+use Openbalans\Core\Ledger\Actions\Journals\JournalOutput;
 use Tests\Support\Members\HasMembers;
 
 /** Bram is bookkeeper in A and B, so only the administration keeps the two apart. */

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support\Members;
 
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Runner\FreshSignIn;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Runner\FreshSignIn;
 
 /** In tests only: everybody has just proven who they are. */
 final class AlwaysFresh implements FreshSignIn

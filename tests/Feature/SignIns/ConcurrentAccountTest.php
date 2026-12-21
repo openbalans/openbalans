@@ -3,19 +3,19 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Platform\Actions\Account\AccountRefusal;
-use Openbalans\Platform\Actions\Account\ChangePassword;
-use Openbalans\Platform\Actions\Account\RemovePasskey;
-use Openbalans\Platform\Actions\Account\RemovePassword;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\SignIns\SignInOutcome;
-use Openbalans\Platform\Models\SecurityEvent;
-use Openbalans\Platform\Models\SignIn;
-use Openbalans\Platform\SignIns\SignIns;
-use Openbalans\Platform\SignIns\Visitor;
+use Openbalans\Core\Actions\Account\AccountRefusal;
+use Openbalans\Core\Actions\Account\ChangePassword;
+use Openbalans\Core\Actions\Account\RemovePasskey;
+use Openbalans\Core\Actions\Account\RemovePassword;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\SignIns\SignInOutcome;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Models\SecurityEvent;
+use Openbalans\Core\Models\SignIn;
+use Openbalans\Core\SignIns\SignIns;
+use Openbalans\Core\SignIns\Visitor;
 use Symfony\Component\Process\Process;
 use Tests\Support\Members\CommitsChanges;
 use Tests\Support\Members\MakesMembers;
@@ -71,7 +71,7 @@ it('keeps the passkey or the password when both are removed at the same time (SE
     $removals = [[RemovePasskey::class, ['passkey' => $this->passkey->id]], [RemovePassword::class, []]];
 
     expect(($this->race)(...[...$isPasskeyFirst ? $removals : array_reverse($removals), $this->signIn]))->toBe("waiting\n".AccountRefusal::LAST_METHOD)
-        ->and(DB::table('passkeys')->count())->toBe($isPasskeyFirst ? 0 : 1)->and(DB::table('users')->value('password') !== null)->toBe($isPasskeyFirst);
+        ->and(DB::table('passkeys')->count())->toBe($isPasskeyFirst ? 0 : 1)->and(DB::table('people')->value('password') !== null)->toBe($isPasskeyFirst);
 })->with(['passkey first' => [true], 'password first' => [false]]);
 
 it('does nothing for a sign-in that another one ended at the same time', function (): void {
@@ -80,5 +80,5 @@ it('does nothing for a sign-in that another one ended at the same time', functio
     $second = [ChangePassword::class, ['password' => 'the second invented horse']];
 
     expect(($this->race)($first, $second, ($this->open)()))->toBe("waiting\n".Refused::NOT_FOUND)
-        ->and(password_verify('the first invented horse', (string) DB::table('users')->value('password')))->toBeTrue();
+        ->and(password_verify('the first invented horse', (string) DB::table('people')->value('password')))->toBeTrue();
 });

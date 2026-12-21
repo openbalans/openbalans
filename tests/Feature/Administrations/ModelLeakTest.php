@@ -7,10 +7,10 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Openbalans\Platform\Administrations\CurrentAdministration;
-use Openbalans\Platform\Administrations\NoCurrentAdministration;
-use Openbalans\Platform\Administrations\OtherAdministration;
-use Openbalans\Platform\Models\Administration;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Administrations\NoCurrentAdministration;
+use Openbalans\Core\Administrations\OtherAdministration;
+use Openbalans\Core\Models\Administration;
 use Tests\Support\Administrations\Note;
 use Tests\Support\Administrations\UsesNotes;
 

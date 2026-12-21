@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support\Actions;
 
-use Openbalans\Contracts\Actions\Input;
-use Openbalans\Contracts\Actions\Text;
+use Openbalans\Core\Contracts\Actions\Input;
+use Openbalans\Core\Contracts\Actions\Text;
 
 final readonly class CreateNoteInput implements Input
 {

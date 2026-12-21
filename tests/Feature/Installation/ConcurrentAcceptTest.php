@@ -3,20 +3,20 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\InstallationRight;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Invitations\AcceptAsNew;
-use Openbalans\Platform\Actions\Invitations\AcceptedAsNew;
-use Openbalans\Platform\Actions\Invitations\LinkFailure;
-use Openbalans\Platform\Actions\Users\Recover;
-use Openbalans\Platform\Actions\Users\Recovered;
-use Openbalans\Platform\Models\GrantedRight;
-use Openbalans\Platform\Models\SecurityEvent;
-use Openbalans\Platform\SignIns\NewMethods;
-use Openbalans\Platform\SignIns\SetupFor;
-use Openbalans\Platform\SignIns\Visitor;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Invitations\AcceptAsNew;
+use Openbalans\Core\Actions\Invitations\AcceptedAsNew;
+use Openbalans\Core\Actions\Invitations\LinkFailure;
+use Openbalans\Core\Actions\Users\Recover;
+use Openbalans\Core\Actions\Users\Recovered;
+use Openbalans\Core\Contracts\Actions\InstallationRight;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Models\GrantedRight;
+use Openbalans\Core\Models\SecurityEvent;
+use Openbalans\Core\SignIns\NewMethods;
+use Openbalans\Core\SignIns\SetupFor;
+use Openbalans\Core\SignIns\Visitor;
 use Symfony\Component\Process\Process;
 use Tests\Support\Members\CommitsChanges;
 use Tests\Support\Members\MakesMembers;
@@ -77,7 +77,7 @@ it('makes one account when a link is accepted twice at the same time', function 
     $input = ($this->input)(($this->invite)('user', 'frits@example.org'), 'frits@example.org');
 
     expect(($this->race)($input, $input, $ip))->toBe([null, "waiting\n".LinkFailure::INVALID_LINK])
-        ->and(DB::table('users')->count())->toBe(2)->and(DB::table('recovery_codes')->count())->toBe(10)->and(DB::table('sign_ins')->count())->toBe(1);
+        ->and(DB::table('people')->count())->toBe(2)->and(DB::table('recovery_codes')->count())->toBe(10)->and(DB::table('sign_ins')->count())->toBe(1);
 })->with($addresses);
 
 it('uses a recovery link once when it is used twice at the same time', function (string $ip): void {
@@ -95,7 +95,7 @@ it('makes one first administrator when two people open the link at the same time
     $token = ($this->invite)('install', null);
 
     expect(($this->race)(($this->input)($token, 'frits@example.org'), ($this->input)($token, 'greet@example.org'), $ip))->toBe([null, "waiting\n".LinkFailure::INVALID_LINK])
-        ->and(DB::table('users')->pluck('email')->all())->toBe(['eva@example.org', 'frits@example.org'])->and(DB::table('installation_rights')->count())->toBe(1);
+        ->and(DB::table('people')->pluck('email')->all())->toBe(['eva@example.org', 'frits@example.org'])->and(DB::table('installation_rights')->count())->toBe(1);
 })->with($addresses);
 
 it('makes one account for an address with two links at the same time', function (): void {
@@ -103,5 +103,5 @@ it('makes one account for an address with two links at the same time', function 
     $inputs = array_map(fn (): array => ($this->input)(($this->invite)('user', 'frits@example.org'), 'frits@example.org'), [1, 2]);
 
     expect(($this->race)(...[...$inputs, '192.0.2.2']))->toBe([null, "waiting\n".LinkFailure::SIGN_IN_FIRST])
-        ->and(DB::table('users')->count())->toBe(2)->and(DB::table('invitations')->whereNotNull('used_at')->count())->toBe(1);
+        ->and(DB::table('people')->count())->toBe(2)->and(DB::table('invitations')->whereNotNull('used_at')->count())->toBe(1);
 });

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ce687e0f2cff39da7a789ecfe07657c9",
+    "content-hash": "88a325df68f1e16b34414f8e63711b7c",
     "packages": [
         {
             "name": "brick/math",
@@ -2577,161 +2577,17 @@
             "published-time": "2026-11-07T04:01:24+00:00"
         },
         {
-            "name": "openbalans/api",
+            "name": "openbalans/core",
             "version": "dev-main",
             "dist": {
                 "type": "path",
-                "url": "packages/api",
-                "reference": "5c77e71ebd0ef966d1d07f343f2cd599100e6f69"
-            },
-            "require": {
-                "laravel/framework": "^13.17",
-                "openbalans/contracts": "@dev",
-                "openbalans/platform": "@dev",
-                "php": "^8.4.1"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Openbalans\\Api\\ApiServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Openbalans\\Api\\": "src/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "description": "REST API on top of the shared actions.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "openbalans/contracts",
-            "version": "dev-main",
-            "dist": {
-                "type": "path",
-                "url": "packages/contracts",
-                "reference": "18f45a4e350bb8b6cb2bb3b194a8bd7f011ff6c6"
+                "url": "core",
+                "reference": "606f28439eb19af8eabd30619654f87ffbebaa64"
             },
             "require": {
                 "ext-bcmath": "*",
                 "laravel/framework": "^13.17",
-                "php": "^8.4.1"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Openbalans\\Contracts\\ContractsServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Openbalans\\Contracts\\": "src/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "description": "Events, interfaces and the test suite for Openbalans extensions.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "openbalans/ledger",
-            "version": "dev-main",
-            "dist": {
-                "type": "path",
-                "url": "packages/ledger",
-                "reference": "d7e26a79eec0820f09dadd59b36e61c7fa9c83b4"
-            },
-            "require": {
-                "laravel/framework": "^13.17",
-                "openbalans/contracts": "@dev",
-                "openbalans/platform": "@dev",
-                "php": "^8.4.1"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Openbalans\\Ledger\\LedgerServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Openbalans\\Ledger\\": "src/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "description": "General ledger, VAT, relations, open items and periods.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "openbalans/mcp",
-            "version": "dev-main",
-            "dist": {
-                "type": "path",
-                "url": "packages/mcp",
-                "reference": "a78f000a05cb9293f2cedd46356a511daf9939ac"
-            },
-            "require": {
-                "laravel/framework": "^13.17",
-                "openbalans/contracts": "@dev",
-                "openbalans/platform": "@dev",
-                "php": "^8.4.1"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Openbalans\\Mcp\\McpServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Openbalans\\Mcp\\": "src/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "description": "MCP server on top of the shared actions.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "openbalans/platform",
-            "version": "dev-main",
-            "dist": {
-                "type": "path",
-                "url": "packages/platform",
-                "reference": "3c829e3ebe15c618e54e5be21213933a473f9be4"
-            },
-            "require": {
-                "laravel/framework": "^13.17",
                 "laravel/passkeys": "0.3.*",
-                "openbalans/contracts": "@dev",
-                "openbalans/ui": "@dev",
                 "paragonie/constant_time_encoding": "^3.1",
                 "php": "^8.4.1",
                 "pragmarx/google2fa": "^9.1",
@@ -2741,53 +2597,19 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "Openbalans\\Platform\\PlatformServiceProvider"
+                        "Openbalans\\Core\\CoreServiceProvider"
                     ]
                 }
             },
             "autoload": {
                 "psr-4": {
-                    "Openbalans\\Platform\\": "src/"
+                    "Openbalans\\Core\\": "src/"
                 }
             },
             "license": [
                 "MIT"
             ],
-            "description": "Accounts, permissions, settings, extensions, administration and updates.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "openbalans/ui",
-            "version": "dev-main",
-            "dist": {
-                "type": "path",
-                "url": "packages/ui",
-                "reference": "7ca875b7f4540f6266b84f0e13cb55f1bf197285"
-            },
-            "require": {
-                "laravel/framework": "^13.17",
-                "php": "^8.4.1"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Openbalans\\Ui\\UiServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Openbalans\\Ui\\": "src/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "description": "Design tokens, Blade components and the style guide.",
+            "description": "The core of Openbalans: ledger, VAT, administrations, accounts, permissions and screens.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -10958,12 +10780,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "openbalans/api": 20,
-        "openbalans/contracts": 20,
-        "openbalans/ledger": 20,
-        "openbalans/mcp": 20,
-        "openbalans/platform": 20,
-        "openbalans/ui": 20
+        "openbalans/core": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

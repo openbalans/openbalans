@@ -3,24 +3,24 @@
 declare(strict_types=1);
 
 use Example\Ping\Actions\Ping;
-use Openbalans\Contracts\Actions\Input;
-use Openbalans\Contracts\Actions\Output;
-use Openbalans\Contracts\Actions\Scope;
-use Openbalans\Platform\Actions\Probes\AccountProbe;
-use Openbalans\Platform\Actions\Probes\InstallationProbe;
-use Openbalans\Platform\Administrations\AdministrationQuery;
-use Openbalans\Platform\Administrations\WriteAccess;
-use Openbalans\Platform\Installation\InstallationRights;
-use Openbalans\Platform\Invitations\InvitationLinks;
-use Openbalans\Platform\Invitations\Invitations;
-use Openbalans\Platform\Members\Access;
-use Openbalans\Platform\Models\LoggedAction;
-use Openbalans\Platform\PlatformServiceProvider;
-use Openbalans\Platform\Runner\ActionLog;
-use Openbalans\Platform\Runner\ActionRunner;
-use Openbalans\Platform\Runner\Definition;
-use Openbalans\Platform\Runner\InvalidAction;
-use Openbalans\Platform\Runner\PlainData;
+use Openbalans\Core\Actions\Probes\AccountProbe;
+use Openbalans\Core\Actions\Probes\InstallationProbe;
+use Openbalans\Core\Administrations\AdministrationQuery;
+use Openbalans\Core\Administrations\WriteAccess;
+use Openbalans\Core\Contracts\Actions\Input;
+use Openbalans\Core\Contracts\Actions\Output;
+use Openbalans\Core\Contracts\Actions\Scope;
+use Openbalans\Core\CoreServiceProvider;
+use Openbalans\Core\Installation\InstallationRights;
+use Openbalans\Core\Invitations\InvitationLinks;
+use Openbalans\Core\Invitations\Invitations;
+use Openbalans\Core\Members\Access;
+use Openbalans\Core\Models\LoggedAction;
+use Openbalans\Core\Runner\ActionLog;
+use Openbalans\Core\Runner\ActionRunner;
+use Openbalans\Core\Runner\Definition;
+use Openbalans\Core\Runner\InvalidAction;
+use Openbalans\Core\Runner\PlainData;
 use Symfony\Component\Finder\Finder;
 use Tests\Fixtures\Actions\BadName;
 use Tests\Fixtures\Actions\ChildAction;
@@ -66,7 +66,7 @@ require_once __DIR__.'/../Support/Installation/probes.php';
 
 $root = dirname(__DIR__, 2);
 $sources = ActionClasses::directories($root);
-$everywhere = [$root.'/app', $root.'/extensions', $root.'/packages', $root.'/resources', $root.'/routes'];
+$everywhere = [$root.'/core', $root.'/extensions'];
 
 /** @param list<class-string> $actions */
 $unproven = (fn (array $actions, string ...$code): array => array_values(array_diff($actions, ...array_map(ActionClasses::provenIn(...), array_values($code)))));
@@ -76,7 +76,7 @@ it('has only well-formed actions with a unique name, in the Actions namespace (A
     $names = array_map(fn (string $action): string => Definition::of($action)->operation->name, $actions);
 
     expect(array_unique($names))->toBe($names)
-        ->and(preg_grep('/^(App|\w+\\\\\w+)\\\\Actions\\\\/', $actions, PREG_GREP_INVERT))->toBe([]);
+        ->and(preg_grep('/^\w+\\\\\w+\\\\(Ledger\\\\)?Actions\\\\/', $actions, PREG_GREP_INVERT))->toBe([]);
 });
 
 it('has only plain data as input and output (ARC-2)', function () use ($sources): void {
@@ -84,7 +84,7 @@ it('has only plain data as input and output (ARC-2)', function () use ($sources)
     array_map(PlainData::output(...), ActionClasses::in($sources, Output::class));
 })->throwsNoExceptions();
 
-it('proves every action of the packages through every entry point (ARC-2)', function () use ($sources, $unproven, $root): void {
+it('proves every action of the core and the extensions through every entry point (ARC-2)', function () use ($sources, $unproven, $root): void {
     $tests = array_map(fn (SplFileInfo $file): string => (string) file_get_contents($file->getPathname()), iterator_to_array(
         Finder::create()->files()->name('*Test.php')->in($root.'/tests/Feature'), false,
     ));
@@ -96,7 +96,9 @@ it('proves every action of the packages through every entry point (ARC-2)', func
 $outsideAdministration = fn (array $actions): array => array_values(array_filter($actions, fn (string $action): bool => Definition::of($action)->operation->scope !== Scope::Administration));
 
 it('keeps extensions inside an administration (ARC-1)', function () use ($outsideAdministration, $sources): void {
-    expect($outsideAdministration(ActionClasses::in(array_values(preg_grep('~/packages/~', $sources, PREG_GREP_INVERT)))))->toBe([]);
+    $extensions = array_values(preg_grep('~/extensions/~', $sources));
+
+    expect($extensions === [] ? [] : $outsideAdministration(ActionClasses::in($extensions)))->toBe([]);
 });
 
 it('reports an action that works outside an administration (ARC-1)', function () use ($outsideAdministration): void {
@@ -108,7 +110,7 @@ it('finds the actions of an extension too (ARC-1)', function () use ($unproven):
 
     expect($unproven($actions, '<?php'))->toBe([Ping::class])
         ->and(Definition::of(Ping::class)->operation->name)->toBe('ping.read')
-        ->and(ActionClasses::directories(dirname(__DIR__, 2)))->toContain(dirname(__DIR__, 2).'/app', dirname(__DIR__, 2).'/packages/ledger/src');
+        ->and(ActionClasses::directories(dirname(__DIR__, 2)))->toContain(dirname(__DIR__, 2).'/core/src');
 });
 
 it('proves actions through every entry point, not a selection (ARC-2)', function () use ($root): void {
@@ -203,9 +205,9 @@ $wayAroundRunner = new SourceCode(
 
 it('opens no protected work outside the runner (ARC-2)', function () use ($wayAroundRunner, $everywhere): void {
     expect(array_keys($wayAroundRunner->in($everywhere)))->toBe([
-        'packages/platform/src/Runner/Definition.php',
-        'packages/platform/src/Runner/InputReader.php',
-        'packages/platform/src/Runner/PlainData.php',
+        'core/src/Runner/Definition.php',
+        'core/src/Runner/InputReader.php',
+        'core/src/Runner/PlainData.php',
     ]);
 });
 
@@ -246,8 +248,8 @@ it('has actions that do not know their entry point and reach nothing outside the
 it('reports an action that knows its entry point or reaches outside (ARC-2, QUE-1)', function (string $code) use ($knowsTheEntrance): void {
     expect($knowsTheEntrance->violations("<?php {$code}"))->not->toBe([]);
 })->with([
-    'use Openbalans\Platform\Trace;',
-    'use Openbalans\Platform\Actions\{Entrance, EntryPoint};',
+    'use Openbalans\Core\Trace;',
+    'use Openbalans\Core\Actions\{Entrance, EntryPoint};',
     'use Illuminate\Support\Facades\Auth;',
     'use Illuminate\Http\Request;',
     'use Illuminate\Support\Facades\Http;',
@@ -259,14 +261,14 @@ arch('only the runner writes the log (AUD-1)')->expect(LoggedAction::class)->toO
 
 arch('only the runner opens administration data for writing (ARC-2)')
     ->expect(WriteAccess::class)
-    ->toOnlyBeUsedIn([ActionRunner::class, ActionLog::class, AdministrationQuery::class, Access::class, InstallationRights::class, Invitations::class, InvitationLinks::class, PlatformServiceProvider::class]);
+    ->toOnlyBeUsedIn([ActionRunner::class, ActionLog::class, AdministrationQuery::class, Access::class, InstallationRights::class, Invitations::class, InvitationLinks::class, CoreServiceProvider::class]);
 
-$coreModels = new SourceCode(name: '~^\\\\?Openbalans\\\\(Ledger|Platform)\\\\(Models|\{)~', text: '~^$a~', code: '~Openbalans\\\\(Ledger|Platform)\\\\\{?Models~');
+$coreModels = new SourceCode(name: '~^\\\\?Openbalans\\\\Core\\\\(Ledger\\\\)?(Models|\{)~', text: '~^$a~', code: '~Openbalans\\\\Core\\\\(Ledger\\\\)?\{?(Ledger\\\\)?Models~');
 
-it('uses no models outside the core, where a change would skip the runner (ARC-2)', function () use ($coreModels, $root): void {
-    expect($coreModels->in([$root.'/app', $root.'/extensions', $root.'/packages/ui', $root.'/resources', $root.'/routes']))->toBe([]);
+it('uses no models in extensions, views and routes, where a change would skip the runner (ARC-2)', function () use ($coreModels, $root): void {
+    expect($coreModels->in([$root.'/extensions', $root.'/core/src/Ui', $root.'/core/resources', $root.'/core/routes']))->toBe([]);
 });
 
 it('reports a model outside the core (ARC-2)', function (string $code) use ($coreModels): void {
     expect($coreModels->violations("<?php {$code}"))->not->toBe([]);
-})->with(['use Openbalans\Ledger\Models\Entry;', '\Openbalans\Platform\Models\Administration::query();', 'use Openbalans\Ledger\{Models\Entry};']);
+})->with(['use Openbalans\Core\Ledger\Models\Entry;', '\Openbalans\Core\Models\Administration::query();', 'use Openbalans\Core\Ledger\{Models\Entry};', 'use Openbalans\Core\{Ledger\Models\Entry};']);

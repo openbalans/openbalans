@@ -3,11 +3,12 @@ includes:
 
 parameters:
     level: max
+    configDirectories:
+        - config
+        - core/config
     paths:
-        - app
         - bootstrap/app.php
         - database
-        - packages
-        - routes
+        - core
         # Traits are only analysed where they are used.
         - tests/Support/Administrations/Note.php

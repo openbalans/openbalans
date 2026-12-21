@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Support\SignIns;
 
-use Openbalans\Platform\Actions\Administrations\CreateForOwner;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Installation\StartInstallation;
-use Openbalans\Platform\Actions\Invitations\AcceptAsNew;
-use Openbalans\Platform\Actions\Invitations\AcceptedAsNew;
-use Openbalans\Platform\Actions\Invitations\StartAppForLink;
-use Openbalans\Platform\Actions\Invitations\StartPasskeyForLink;
-use Openbalans\Platform\Actions\Members\InviteMember;
-use Openbalans\Platform\Actions\Users\InviteUser;
-use Openbalans\Platform\Models\GrantedRight;
+use Openbalans\Core\Actions\Administrations\CreateForOwner;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Installation\StartInstallation;
+use Openbalans\Core\Actions\Invitations\AcceptAsNew;
+use Openbalans\Core\Actions\Invitations\AcceptedAsNew;
+use Openbalans\Core\Actions\Invitations\StartAppForLink;
+use Openbalans\Core\Actions\Invitations\StartPasskeyForLink;
+use Openbalans\Core\Actions\Members\InviteMember;
+use Openbalans\Core\Actions\Users\InviteUser;
+use Openbalans\Core\Models\GrantedRight;
 
 /** Frits gets a link, and has no account yet. Anna and Bram can sign in, see HasSignIns. */
 trait AcceptsInvitations

@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Ledger\Actions\Entries\DeleteDraftEntry;
-use Openbalans\Ledger\Actions\Entries\DraftEntry;
-use Openbalans\Ledger\Actions\Entries\EntryStatus;
-use Openbalans\Ledger\Actions\Entries\PostEntry;
-use Openbalans\Ledger\Actions\Entries\SourceOutput;
-use Openbalans\Ledger\Actions\Entries\UpdateDraftEntry;
-use Openbalans\Ledger\Actions\LedgerRefusal;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Ledger\Actions\Entries\DeleteDraftEntry;
+use Openbalans\Core\Ledger\Actions\Entries\DraftEntry;
+use Openbalans\Core\Ledger\Actions\Entries\EntryStatus;
+use Openbalans\Core\Ledger\Actions\Entries\PostEntry;
+use Openbalans\Core\Ledger\Actions\Entries\SourceOutput;
+use Openbalans\Core\Ledger\Actions\Entries\UpdateDraftEntry;
+use Openbalans\Core\Ledger\Actions\LedgerRefusal;
 use Tests\Support\Ledger\KeepsEntries;
 
 pest()->use(KeepsEntries::class);

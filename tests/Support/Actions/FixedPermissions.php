@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Support\Actions;
 
-use Openbalans\Contracts\Actions\Operation;
-use Openbalans\Contracts\Actions\Permission;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Runner\Permissions;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Contracts\Actions\Operation;
+use Openbalans\Core\Contracts\Actions\Permission;
+use Openbalans\Core\Runner\Permissions;
 
 /** Grants rights in tests only. */
 final readonly class FixedPermissions implements Permissions

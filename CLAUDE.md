@@ -37,7 +37,7 @@ Rules with a code are binding; `docs/rules.md` lists them in short. Deviating fr
 
 PHP 8.4+, Laravel 13, Blade with htmx 4, Tailwind CSS 4, Pest, Larastan and Playwright. PostgreSQL 17+ is the reference database; MySQL, MariaDB, SQL Server and SQLite are supported too. No Livewire, Inertia, Alpine or daisyUI, and no CDN assets.
 
-The root is a thin Laravel app. The core lives in `packages/`: `platform`, `ui`, `contracts`, `ledger`, `api`, `mcp`. Own extensions go in `extensions/`, decisions in `docs/decisions/`. Third-party services, including Exact and Mollie, are always extensions.
+The root is an ordinary Laravel app without code. Everything an installation needs is one package, `openbalans/core` in `core/`, which sets itself up in `CoreServiceProvider` and must keep working in a new Laravel app. Whatever can be optional, including the API and MCP, is an extension in `extensions/` (ADR-0015). Decisions go in `docs/decisions/`. Third-party services, including Exact and Mollie, are always extensions.
 
 ## Commands
 
@@ -49,6 +49,7 @@ composer test     # Pest, on in-memory SQLite
 composer format   # apply Rector and Pint
 composer audit --locked # advisories, malware and the seven-day cooldown (SUP-2); the cooldown needs Composer 2.11
 bin/check-assets        # size limits, after npm run build
+bin/check-clean-install # the core in a new Laravel app, after npm run build
 ```
 
 Coverage and mutation tests need Xdebug:
@@ -77,7 +78,7 @@ Change Composer dependencies with Composer 2.11 or newer. Older versions ignore 
 - **Database:** the core enforces every rule on all supported databases. PostgreSQL features are only an extra lock.
 - **Tenancy:** every query on administration data is scoped to its administration. No raw queries on those tables outside the core (DATA-1).
 - **Actions:** each user operation is one action class, shared by the UI, API and MCP (ARC-2).
-- **Extensions:** they use `contracts` only, never `ledger` tables or classes (ARC-1).
+- **Extensions:** they use the namespace `Openbalans\Core\Contracts` only, never `Ledger` tables or classes (ARC-1).
 - **AI proposes, a human confirms.** Text from invoices and emails is untrusted input (AI-1, AI-5).
 - **Design first:** no screen or component without an approved design (DS-0).
 

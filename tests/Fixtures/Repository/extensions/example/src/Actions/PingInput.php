@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Example\Ping\Actions;
 
-use Openbalans\Contracts\Actions\Input;
+use Openbalans\Core\Contracts\Actions\Input;
 
 final readonly class PingInput implements Input
 {

@@ -2,18 +2,19 @@
 
 declare(strict_types=1);
 
+use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Route as RouteFacade;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
-use Openbalans\Ledger\LedgerServiceProvider;
-use Openbalans\Platform\PlatformServiceProvider;
+use Laravel\Passkeys\PasskeysServiceProvider;
+use Openbalans\Core\CoreServiceProvider;
 use Tests\Fixtures\DeferredProvider;
 
 use function Pest\Laravel\get;
 
 // Extensions are symlinked into vendor, so the real path tells where a provider comes from.
 $origins = [
-    'app/',
-    'packages/',
+    'core/',
     'vendor/laravel/framework/',
     'vendor/nesbot/carbon/',
     'vendor/nunomaduro/collision/',
@@ -29,7 +30,7 @@ $foreignProviders = fn (): array => array_values(array_filter(
 
 it('starts without any extension (ARC-5)', function () use ($foreignProviders): void {
     expect(array_keys(app()->getLoadedProviders()))
-        ->toContain(LedgerServiceProvider::class, PlatformServiceProvider::class)
+        ->toContain(CoreServiceProvider::class)
         ->and($foreignProviders())->toBe([]);
 
     get('/up')->assertNoContent();
@@ -51,4 +52,11 @@ it('reports a deferred provider from outside the core (ARC-5)', function () use 
 it('reports a provider from a vendor package that is not listed (ARC-5)', function () use ($isForeign): void {
     expect($isForeign(base_path('vendor/acme/extension/src/Provider.php')))->toBeTrue()
         ->and($isForeign(base_path('vendor/laravel/framework/src/Provider.php')))->toBeFalse();
+});
+
+it('keeps the routes of laravel/passkeys closed when an application discovers that package (ARC-2, SEC-5)', function (): void {
+    app()->register(PasskeysServiceProvider::class);
+    $actions = array_map(fn (Route $route): string => $route->getActionName(), iterator_to_array(RouteFacade::getRoutes(), false));
+
+    expect(preg_grep('/^Laravel\\\\Passkeys/', $actions))->toBe([]);
 });

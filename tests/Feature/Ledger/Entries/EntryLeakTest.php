@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Ledger\Actions\Entries\DeleteDraftEntry;
-use Openbalans\Ledger\Actions\Entries\DraftEntry;
-use Openbalans\Ledger\Actions\Entries\GetEntry;
-use Openbalans\Ledger\Actions\Entries\ListEntries;
-use Openbalans\Ledger\Actions\Entries\PostEntry;
-use Openbalans\Ledger\Actions\Entries\UpdateDraftEntry;
-use Openbalans\Ledger\Models\JournalEntry;
-use Openbalans\Ledger\Models\JournalLine;
-use Openbalans\Ledger\Models\JournalSequence;
-use Openbalans\Platform\Administrations\NoCurrentAdministration;
+use Openbalans\Core\Administrations\NoCurrentAdministration;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Ledger\Actions\Entries\DeleteDraftEntry;
+use Openbalans\Core\Ledger\Actions\Entries\DraftEntry;
+use Openbalans\Core\Ledger\Actions\Entries\GetEntry;
+use Openbalans\Core\Ledger\Actions\Entries\ListEntries;
+use Openbalans\Core\Ledger\Actions\Entries\PostEntry;
+use Openbalans\Core\Ledger\Actions\Entries\UpdateDraftEntry;
+use Openbalans\Core\Ledger\Models\JournalEntry;
+use Openbalans\Core\Ledger\Models\JournalLine;
+use Openbalans\Core\Ledger\Models\JournalSequence;
 use Tests\Support\Ledger\KeepsEntries;
 
 pest()->use(KeepsEntries::class);

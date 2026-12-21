@@ -7,8 +7,8 @@ namespace Tests\Support\Administrations;
 use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Openbalans\Platform\Administrations\CurrentAdministration;
-use Openbalans\Platform\Trace;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Trace;
 use RuntimeException;
 use Throwable;
 

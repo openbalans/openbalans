@@ -6,7 +6,7 @@ namespace Tests\Support\SignIns;
 
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Hash;
-use Openbalans\Platform\Models\User;
+use Openbalans\Core\Models\User;
 use ParagonIE\ConstantTime\Base32;
 
 /** An invented password and app secret, as if they were set up before. */

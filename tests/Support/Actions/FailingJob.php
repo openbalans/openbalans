@@ -6,7 +6,7 @@ namespace Tests\Support\Actions;
 
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Openbalans\Contracts\Actions\OutcomeUnknown;
+use Openbalans\Core\Contracts\Actions\OutcomeUnknown;
 use RuntimeException;
 
 final class FailingJob implements ShouldQueue

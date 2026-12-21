@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Fixtures\Actions;
 
-use Openbalans\Contracts\Actions\Action;
-use Openbalans\Contracts\Actions\Changes;
-use Openbalans\Contracts\Actions\Input;
-use Openbalans\Contracts\Actions\InstallationRight;
-use Openbalans\Contracts\Actions\ListOf;
-use Openbalans\Contracts\Actions\Operation;
-use Openbalans\Contracts\Actions\Output;
-use Openbalans\Contracts\Actions\Permission;
-use Openbalans\Contracts\Actions\Scope;
+use Openbalans\Core\Contracts\Actions\Action;
+use Openbalans\Core\Contracts\Actions\Changes;
+use Openbalans\Core\Contracts\Actions\Input;
+use Openbalans\Core\Contracts\Actions\InstallationRight;
+use Openbalans\Core\Contracts\Actions\ListOf;
+use Openbalans\Core\Contracts\Actions\Operation;
+use Openbalans\Core\Contracts\Actions\Output;
+use Openbalans\Core\Contracts\Actions\Permission;
+use Openbalans\Core\Contracts\Actions\Scope;
 use Tests\Support\Actions\ListInput;
 use Tests\Support\Actions\NoteInput;
 use Tests\Support\Actions\NoteOutput;

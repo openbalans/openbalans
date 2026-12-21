@@ -9,9 +9,9 @@ use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Openbalans\Platform\Administrations\CurrentAdministration;
-use Openbalans\Platform\Administrations\NoCurrentAdministration;
-use Openbalans\Platform\Trace;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Administrations\NoCurrentAdministration;
+use Openbalans\Core\Trace;
 use Tests\Support\Administrations\ReadNotes;
 use Tests\Support\Administrations\UsesNotes;
 

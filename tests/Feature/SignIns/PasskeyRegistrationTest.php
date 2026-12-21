@@ -5,14 +5,14 @@ declare(strict_types=1);
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Openbalans\Platform\Actions\Invitations\LinkFailure;
-use Openbalans\Platform\Actions\Invitations\StartPasskeyForLink;
-use Openbalans\Platform\Actions\Invitations\StartPasskeyOutcome;
-use Openbalans\Platform\Actions\SignIns\PasskeyQuestion;
-use Openbalans\Platform\Actions\SignIns\SignInOutcome;
-use Openbalans\Platform\Actions\SignIns\SignInWithPasskey;
-use Openbalans\Platform\Actions\SignIns\StartPasskey;
-use Openbalans\Platform\Models\User;
+use Openbalans\Core\Actions\Invitations\LinkFailure;
+use Openbalans\Core\Actions\Invitations\StartPasskeyForLink;
+use Openbalans\Core\Actions\Invitations\StartPasskeyOutcome;
+use Openbalans\Core\Actions\SignIns\PasskeyQuestion;
+use Openbalans\Core\Actions\SignIns\SignInOutcome;
+use Openbalans\Core\Actions\SignIns\SignInWithPasskey;
+use Openbalans\Core\Actions\SignIns\StartPasskey;
+use Openbalans\Core\Models\User;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\SignIns\AcceptsInvitations;
@@ -32,7 +32,7 @@ beforeEach(function (): void {
     $this->expectRefused = function (array $input, string $reason, string $code = 'invalid'): void {
         expect($this->accept($input)->failure)->toEqual(new LinkFailure(LinkFailure::INVALID_INPUT, null, ['passkey' => $code]))
             ->and($this->securityLog()->last()->outcome)->toBe($reason)
-            ->and(DB::table('users')->where('email', self::FRITS)->exists())->toBeFalse()->and(DB::table('invitations')->value('used_at'))->toBeNull();
+            ->and(DB::table('people')->where('email', self::FRITS)->exists())->toBeFalse()->and(DB::table('invitations')->value('used_at'))->toBeNull();
     };
 });
 
@@ -135,7 +135,7 @@ it('gives no challenge for a link that does not work, an address with an account
 });
 
 it('gives every person a handle of their own', function (): void {
-    $handles = DB::table('users')->pluck('webauthn_handle');
+    $handles = DB::table('people')->pluck('webauthn_handle');
 
     expect($handles->unique())->toHaveCount(5)->and($handles->every(fn (string $handle): bool => strlen(Base64UrlSafe::decodeNoPadding($handle)) === 32))->toBeTrue();
 });

@@ -6,7 +6,7 @@ namespace Tests\Support\Actions\EntryPoints;
 
 use Illuminate\Foundation\Console\ClosureCommand;
 use Illuminate\Support\Facades\Artisan;
-use Openbalans\Platform\Actions\EntryPoint;
+use Openbalans\Core\Actions\EntryPoint;
 
 final class CommandFixture implements EntryPointFixture
 {

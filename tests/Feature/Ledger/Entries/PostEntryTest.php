@@ -3,19 +3,19 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Permission;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Ledger\Actions\Entries\DraftEntry;
-use Openbalans\Ledger\Actions\Entries\EntryOutput;
-use Openbalans\Ledger\Actions\Entries\EntryStatus;
-use Openbalans\Ledger\Actions\Entries\GetEntry;
-use Openbalans\Ledger\Actions\Entries\PostEntry;
-use Openbalans\Ledger\Actions\Entries\UpdateDraftEntry;
-use Openbalans\Ledger\Actions\LedgerRefusal;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Administrations\CurrentAdministration;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Contracts\Actions\Permission;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Ledger\Actions\Entries\DraftEntry;
+use Openbalans\Core\Ledger\Actions\Entries\EntryOutput;
+use Openbalans\Core\Ledger\Actions\Entries\EntryStatus;
+use Openbalans\Core\Ledger\Actions\Entries\GetEntry;
+use Openbalans\Core\Ledger\Actions\Entries\PostEntry;
+use Openbalans\Core\Ledger\Actions\Entries\UpdateDraftEntry;
+use Openbalans\Core\Ledger\Actions\LedgerRefusal;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\Ledger\KeepsEntries;
 

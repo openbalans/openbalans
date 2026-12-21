@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Ledger\Actions\Accounts\BlockAccount;
-use Openbalans\Ledger\Actions\Accounts\RemoveRgsCode;
-use Openbalans\Ledger\Actions\Entries\DraftEntry;
-use Openbalans\Ledger\Actions\Entries\PostEntry;
-use Openbalans\Ledger\Actions\Journals\BlockJournal;
-use Openbalans\Ledger\Actions\SetUpLedger;
-use Openbalans\Platform\Models\LoggedAction;
+use Openbalans\Core\Ledger\Actions\Accounts\BlockAccount;
+use Openbalans\Core\Ledger\Actions\Accounts\RemoveRgsCode;
+use Openbalans\Core\Ledger\Actions\Entries\DraftEntry;
+use Openbalans\Core\Ledger\Actions\Entries\PostEntry;
+use Openbalans\Core\Ledger\Actions\Journals\BlockJournal;
+use Openbalans\Core\Ledger\Actions\SetUpLedger;
+use Openbalans\Core\Models\LoggedAction;
 use Symfony\Component\Process\Process;
 use Tests\Support\Ledger\RunsTogether;
 

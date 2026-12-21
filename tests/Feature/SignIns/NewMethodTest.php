@@ -9,18 +9,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Invitations\AcceptAsNew;
-use Openbalans\Platform\Actions\Invitations\LinkFailure;
-use Openbalans\Platform\Actions\Invitations\StartAppForLink;
-use Openbalans\Platform\Actions\Invitations\StartAppOutcome;
-use Openbalans\Platform\Actions\SignIns\AppQuestion;
-use Openbalans\Platform\Models\User;
-use Openbalans\Platform\SignIns\PasswordPolicy;
-use Openbalans\Platform\SignIns\Totp;
-use Openbalans\Platform\SignIns\Visitor;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Invitations\AcceptAsNew;
+use Openbalans\Core\Actions\Invitations\LinkFailure;
+use Openbalans\Core\Actions\Invitations\StartAppForLink;
+use Openbalans\Core\Actions\Invitations\StartAppOutcome;
+use Openbalans\Core\Actions\SignIns\AppQuestion;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Models\User;
+use Openbalans\Core\SignIns\PasswordPolicy;
+use Openbalans\Core\SignIns\Totp;
+use Openbalans\Core\SignIns\Visitor;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\SignIns\AcceptsInvitations;
 
@@ -34,7 +34,7 @@ beforeEach(function (): void {
     $this->expectMistake = function (array $input, array $fields, int $failures = 0): void {
         expect($this->accept($input)->failure)->toEqual(new LinkFailure(LinkFailure::INVALID_INPUT, null, $fields))
             ->and(($this->failures)())->toBe($failures)
-            ->and(DB::table('users')->where('email', self::FRITS)->exists())->toBeFalse()->and(DB::table('invitations')->value('used_at'))->toBeNull();
+            ->and(DB::table('people')->where('email', self::FRITS)->exists())->toBeFalse()->and(DB::table('invitations')->value('used_at'))->toBeNull();
     };
 });
 

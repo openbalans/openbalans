@@ -3,22 +3,22 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Ledger\Actions\Accounts\AccountList;
-use Openbalans\Ledger\Actions\Accounts\AccountOutput;
-use Openbalans\Ledger\Actions\Accounts\AccountType;
-use Openbalans\Ledger\Actions\Accounts\BlockAccount;
-use Openbalans\Ledger\Actions\Accounts\CreateAccount;
-use Openbalans\Ledger\Actions\Accounts\ListAccounts;
-use Openbalans\Ledger\Actions\Accounts\MapAccountToRgs;
-use Openbalans\Ledger\Actions\Accounts\NormalSide;
-use Openbalans\Ledger\Actions\Accounts\RemoveRgsCode;
-use Openbalans\Ledger\Actions\Accounts\RgsCodeOutput;
-use Openbalans\Ledger\Actions\Accounts\UnblockAccount;
-use Openbalans\Ledger\Actions\Accounts\UpdateAccount;
-use Openbalans\Ledger\Actions\Journals\BlockJournal;
-use Openbalans\Ledger\Actions\LedgerRefusal;
-use Openbalans\Platform\Administrations\CurrentAdministration;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Ledger\Actions\Accounts\AccountList;
+use Openbalans\Core\Ledger\Actions\Accounts\AccountOutput;
+use Openbalans\Core\Ledger\Actions\Accounts\AccountType;
+use Openbalans\Core\Ledger\Actions\Accounts\BlockAccount;
+use Openbalans\Core\Ledger\Actions\Accounts\CreateAccount;
+use Openbalans\Core\Ledger\Actions\Accounts\ListAccounts;
+use Openbalans\Core\Ledger\Actions\Accounts\MapAccountToRgs;
+use Openbalans\Core\Ledger\Actions\Accounts\NormalSide;
+use Openbalans\Core\Ledger\Actions\Accounts\RemoveRgsCode;
+use Openbalans\Core\Ledger\Actions\Accounts\RgsCodeOutput;
+use Openbalans\Core\Ledger\Actions\Accounts\UnblockAccount;
+use Openbalans\Core\Ledger\Actions\Accounts\UpdateAccount;
+use Openbalans\Core\Ledger\Actions\Journals\BlockJournal;
+use Openbalans\Core\Ledger\Actions\LedgerRefusal;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\Ledger\KeepsBooks;
 

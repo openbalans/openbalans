@@ -3,35 +3,35 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\InstallationRight;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Installation\InstallationRefusal;
-use Openbalans\Platform\Actions\Installation\StartInstallation;
-use Openbalans\Platform\Actions\Invitations\AcceptInvitation;
-use Openbalans\Platform\Actions\Invitations\LinkFailure;
-use Openbalans\Platform\Actions\Members\ChangeRole;
-use Openbalans\Platform\Actions\Members\InviteMember;
-use Openbalans\Platform\Actions\Members\Role;
-use Openbalans\Platform\Actions\Probes\UseLink;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Actions\Users\BlockUser;
-use Openbalans\Platform\Actions\Users\CreateRecoveryLink;
-use Openbalans\Platform\Actions\Users\Recover;
-use Openbalans\Platform\Actions\Users\RevokeRight;
-use Openbalans\Platform\Models\Administration;
-use Openbalans\Platform\Models\GrantedRight;
-use Openbalans\Platform\Models\LoggedAction;
-use Openbalans\Platform\Models\SecurityEvent;
-use Openbalans\Platform\Models\SignIn;
-use Openbalans\Platform\Models\User;
-use Openbalans\Platform\Runner\FreshSignIn;
-use Openbalans\Platform\SignIns\NewMethods;
-use Openbalans\Platform\SignIns\SetupFor;
-use Openbalans\Platform\SignIns\SignIns;
-use Openbalans\Platform\SignIns\Visitor;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Installation\InstallationRefusal;
+use Openbalans\Core\Actions\Installation\StartInstallation;
+use Openbalans\Core\Actions\Invitations\AcceptInvitation;
+use Openbalans\Core\Actions\Invitations\LinkFailure;
+use Openbalans\Core\Actions\Members\ChangeRole;
+use Openbalans\Core\Actions\Members\InviteMember;
+use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Actions\Probes\UseLink;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Actions\Users\BlockUser;
+use Openbalans\Core\Actions\Users\CreateRecoveryLink;
+use Openbalans\Core\Actions\Users\Recover;
+use Openbalans\Core\Actions\Users\RevokeRight;
+use Openbalans\Core\Contracts\Actions\InstallationRight;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Models\Administration;
+use Openbalans\Core\Models\GrantedRight;
+use Openbalans\Core\Models\LoggedAction;
+use Openbalans\Core\Models\SecurityEvent;
+use Openbalans\Core\Models\SignIn;
+use Openbalans\Core\Models\User;
+use Openbalans\Core\Runner\FreshSignIn;
+use Openbalans\Core\SignIns\NewMethods;
+use Openbalans\Core\SignIns\SetupFor;
+use Openbalans\Core\SignIns\SignIns;
+use Openbalans\Core\SignIns\Visitor;
 use Symfony\Component\Process\Process;
 use Tests\Support\Installation\GuestActions;
 use Tests\Support\Members\AlwaysFresh;
@@ -144,7 +144,7 @@ it('keeps one administrator who is not blocked when two block each other at the 
     );
 
     // Forbidden where the second one reads its own account after the wait, and otherwise the last administrator.
-    expect($answer)->toBeIn(["waiting\nforbidden", "waiting\n".InstallationRefusal::LAST_ADMINISTRATOR])->and(DB::table('users')->whereNotNull('blocked_at')->pluck('name')->all())->toBe(['Bram']);
+    expect($answer)->toBeIn(["waiting\nforbidden", "waiting\n".InstallationRefusal::LAST_ADMINISTRATOR])->and(DB::table('people')->whereNotNull('blocked_at')->pluck('name')->all())->toBe(['Bram']);
 });
 
 it('makes no recovery link for an administrator who is blocked at that moment', function (): void {

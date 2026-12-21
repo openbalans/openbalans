@@ -45,7 +45,7 @@ final readonly class SourceCode
                 $found[] = "{$token->line} {$token->text}{$suffix}";
             }
 
-            $before = substr($before.$value, -20);
+            $before = substr($before.$value, -40);
         }
 
         return $found;

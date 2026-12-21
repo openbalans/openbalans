@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Openbalans\Ui\DutchAmount;
+use Openbalans\Core\Ui\DutchAmount;
 
 // The same examples drive the browser test of <ob-amount-input>, so both sides agree.
 $examples = json_decode((string) file_get_contents(__DIR__.'/../Fixtures/amounts.json'), true);

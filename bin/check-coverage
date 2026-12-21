@@ -6,14 +6,14 @@ declare(strict_types=1);
 // Minimum line and branch coverage per directory, from the quality chapter of the technical framework.
 // Usage: bin/check-coverage <clover.xml>. CLAUDE.md has the command that makes the report.
 
+// The first directory that fits counts.
 const MINIMUMS = [
-    'packages/ledger' => 100,
-    'packages/contracts' => 95,
-    'packages/api' => 95,
-    'packages/mcp' => 95,
-    'packages/platform' => 80,
-    'packages/ui' => 80,
-    'app' => 80,
+    'core/src/Ledger' => 100,
+    'core/database/migrations/ledger' => 100,
+    'core/data' => 100,
+    'core/src/Contracts' => 95,
+    'core/src/Ui' => 80,
+    'core' => 80,
 ];
 
 $fail = function (string $message): never {

@@ -14,7 +14,14 @@
     "repositories": [
         {
             "type": "path",
-            "url": "packages/*",
+            "url": "core",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "extensions/*",
             "options": {
                 "symlink": true
             }
@@ -23,12 +30,7 @@
     "require": {
         "php": "^8.4.1",
         "laravel/framework": "^13.17",
-        "openbalans/api": "@dev",
-        "openbalans/contracts": "@dev",
-        "openbalans/ledger": "@dev",
-        "openbalans/mcp": "@dev",
-        "openbalans/platform": "@dev",
-        "openbalans/ui": "@dev"
+        "openbalans/core": "@dev"
     },
     "require-dev": {
         "ext-gmp": "*",

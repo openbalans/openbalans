@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Tests\Support\Members;
 
 use Illuminate\Support\Facades\DB;
-use Openbalans\Contracts\Actions\Runner;
-use Openbalans\Platform\Actions\Entrance;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Members\Role;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Models\User;
-use Openbalans\Platform\Runner\FreshSignIn;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Models\User;
+use Openbalans\Core\Runner\FreshSignIn;
 use Tests\Support\Actions\ActsOnNotes;
 
 /** Anna owns administration A. Bram is bookkeeper, Cas preparer and Dina viewer in A. */

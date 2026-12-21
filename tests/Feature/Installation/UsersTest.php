@@ -5,30 +5,30 @@ declare(strict_types=1);
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Openbalans\Contracts\Actions\InstallationRight;
-use Openbalans\Contracts\Actions\Refused;
-use Openbalans\Platform\Actions\Administrations\Person;
-use Openbalans\Platform\Actions\EntryPoint;
-use Openbalans\Platform\Actions\Installation\InstallationRefusal;
-use Openbalans\Platform\Actions\Installation\StartInstallation;
-use Openbalans\Platform\Actions\Invitations\LinkFailure;
-use Openbalans\Platform\Actions\Invitations\OpenInvitation;
-use Openbalans\Platform\Actions\Members\ChangeRole;
-use Openbalans\Platform\Actions\Members\LeaveAdministration;
-use Openbalans\Platform\Actions\Members\MemberRefusal;
-use Openbalans\Platform\Actions\Probes\UseLink;
-use Openbalans\Platform\Actions\Requester;
-use Openbalans\Platform\Actions\RequesterKind;
-use Openbalans\Platform\Actions\Users\BlockedUser;
-use Openbalans\Platform\Actions\Users\BlockUser;
-use Openbalans\Platform\Actions\Users\ListUsers;
-use Openbalans\Platform\Actions\Users\OpenRecovery;
-use Openbalans\Platform\Actions\Users\RevokeRight;
-use Openbalans\Platform\Actions\Users\UnblockUser;
-use Openbalans\Platform\Actions\Users\UserList;
-use Openbalans\Platform\Actions\Users\UserSummary;
-use Openbalans\Platform\Models\User;
-use Openbalans\Platform\Runner\FreshSignIn;
+use Openbalans\Core\Actions\Administrations\Person;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Installation\InstallationRefusal;
+use Openbalans\Core\Actions\Installation\StartInstallation;
+use Openbalans\Core\Actions\Invitations\LinkFailure;
+use Openbalans\Core\Actions\Invitations\OpenInvitation;
+use Openbalans\Core\Actions\Members\ChangeRole;
+use Openbalans\Core\Actions\Members\LeaveAdministration;
+use Openbalans\Core\Actions\Members\MemberRefusal;
+use Openbalans\Core\Actions\Probes\UseLink;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Actions\Users\BlockedUser;
+use Openbalans\Core\Actions\Users\BlockUser;
+use Openbalans\Core\Actions\Users\ListUsers;
+use Openbalans\Core\Actions\Users\OpenRecovery;
+use Openbalans\Core\Actions\Users\RevokeRight;
+use Openbalans\Core\Actions\Users\UnblockUser;
+use Openbalans\Core\Actions\Users\UserList;
+use Openbalans\Core\Actions\Users\UserSummary;
+use Openbalans\Core\Contracts\Actions\InstallationRight;
+use Openbalans\Core\Contracts\Actions\Refused;
+use Openbalans\Core\Models\User;
+use Openbalans\Core\Runner\FreshSignIn;
 use Tests\Support\Actions\EntryPoints\SameEverywhere;
 use Tests\Support\Members\NoFreshSignIn;
 use Tests\Support\SignIns\RecoversAccounts;
@@ -129,7 +129,7 @@ it('keeps an administrator who is not blocked', function (): void {
 });
 
 it('does not count blocked administrators when the server asks for a first one', function (): void {
-    DB::table('users')->where('id', $this->eva->id)->update(['blocked_at' => now()]);
+    DB::table('people')->where('id', $this->eva->id)->update(['blocked_at' => now()]);
 
     expect($this->askOutside($this->command(), StartInstallation::class, [], EntryPoint::Command)->token)->not->toBeEmpty();
 });
@@ -150,7 +150,7 @@ it('gives no use to a link of somebody who is blocked, also one that was made at
     $recovery = $this->recoveryLink($this->bram);
     $method = $this->newAppFor($recovery);
     // As if blocking could not see the links yet.
-    DB::table('users')->whereIn('id', [$this->anna->id, $this->eva->id])->update(['blocked_at' => now()]);
+    DB::table('people')->whereIn('id', [$this->anna->id, $this->eva->id])->update(['blocked_at' => now()]);
 
     foreach ($accept as $input) {
         expect($this->askOutside($this->guest(), OpenInvitation::class, ['token' => $input['token']])->failure?->code)->toBe(LinkFailure::INVALID_LINK)
@@ -168,9 +168,9 @@ it('gives no use to a link of somebody who is blocked, also one that was made at
 
 it('withdraws what was made at the moment of blocking when somebody is unblocked', function (): void {
     ($this->block)($this->anna);
-    DB::table('users')->where('id', $this->anna->id)->update(['blocked_at' => null]);
+    DB::table('people')->where('id', $this->anna->id)->update(['blocked_at' => null]);
     $token = $this->link();
-    DB::table('users')->where('id', $this->anna->id)->update(['blocked_at' => now()]);
+    DB::table('people')->where('id', $this->anna->id)->update(['blocked_at' => now()]);
     ($this->unblock)($this->anna);
     $changes = ($this->changes)();
     $open = fn (string $token): ?string => $this->askOutside($this->guest(), OpenInvitation::class, ['token' => $token])->failure?->code;
