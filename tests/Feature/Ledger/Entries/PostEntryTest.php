@@ -101,6 +101,12 @@ it('tells a description apart from the rate it mimics (AI-1)', function (): void
     expect($changed->fingerprint)->not->toBe($draft->fingerprint);
 });
 
+it('takes the fingerprint the person saw in capitals too (AI-1)', function (): void {
+    $draft = $this->draft();
+
+    expect($this->ask($this->bram, PostEntry::class, ['entry' => $draft->id, 'seen' => strtoupper($draft->fingerprint)])->number)->toBe('2026-MEM-00001');
+});
+
 it('needs to know what the person saw (AI-1)', function (): void {
     expect($this->refusedWith(PostEntry::class, ['entry' => $this->draft()->id]))->toBe([Refused::INVALID_INPUT, ['seen' => 'required']]);
 });
@@ -200,7 +206,7 @@ it('gives a rate back exactly, on every database (LED-4)', function (string $rat
     expect([$entry->lines[0]->rate, $entry->lines[0]->rateBasis->value, $entry->lines[0]->rateDate, $entry->lines[0]->rateSource])->toBe([$stored, 'base_per_foreign', '2026-01-15', 'ecb']);
 })->with([
     ['0.123456789012', '0.123456789012', 12], ['1.0700', '1.07', 107], ['100', '100', 10000], ['123456789012.123456789012', '123456789012.123456789012', 12345678901212], ['0.000000000001', '0.000000000001', 0],
-    ['01.07', '1.07', 107], ['0001.5', '1.5', 150], ['00.5', '0.5', 50], ['000.000000000001', '0.000000000001', 0],
+    ['01.07', '1.07', 107], ['0001.5', '1.5', 150], ['00.5', '0.5', 50], ['000.000000000001', '0.000000000001', 0], ['1.000', '1', 100],
 ]);
 
 it('lets only a bookkeeper and an owner post (API-2)', function (): void {

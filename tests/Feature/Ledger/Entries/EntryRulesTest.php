@@ -13,6 +13,7 @@ use Openbalans\Core\Ledger\Actions\Journals\BlockJournal;
 use Openbalans\Core\Ledger\Actions\Journals\CreateJournal;
 use Openbalans\Core\Ledger\Actions\LedgerRefusal;
 use Openbalans\Core\Ledger\Entries\RateFit;
+use Openbalans\Core\Ledger\Entries\RateMargin;
 use Openbalans\Core\Ledger\Entries\RateRules;
 use Openbalans\Core\Ledger\Models\JournalLine;
 use Tests\Support\Ledger\KeepsEntries;
@@ -41,6 +42,8 @@ it('refuses a line that is wrong in itself, already in a draft (LED-3, LED-4, AP
     'euro with another base amount' => [['baseAmount' => 99], LedgerRefusal::BASE_AMOUNT_DIFFERS, 'baseAmount'],
     'exchange difference in euro' => [['amount' => 0, 'kind' => 'exchange_difference'], LedgerRefusal::BASE_AMOUNT_DIFFERS, 'baseAmount'],
     'debit and credit at once' => [['baseAmount' => -93, 'currency' => 'USD', ...$usd], LedgerRefusal::BASE_AMOUNT_HAS_OTHER_SIGN, 'baseAmount'],
+    'one cent debit, one cent credit' => [['amount' => 1, 'baseAmount' => -1, 'currency' => 'USD', ...$usd], LedgerRefusal::BASE_AMOUNT_HAS_OTHER_SIGN, 'baseAmount'],
+    'one cent credit, one cent debit' => [['amount' => -1, 'baseAmount' => 1, 'currency' => 'USD', ...$usd], LedgerRefusal::BASE_AMOUNT_HAS_OTHER_SIGN, 'baseAmount'],
     'an amount that cannot be reversed' => [['amount' => PHP_INT_MIN, 'baseAmount' => PHP_INT_MIN], LedgerRefusal::AMOUNT_TOO_LARGE, 'amount'],
     'a base amount that cannot be reversed' => [['amount' => -5, 'baseAmount' => PHP_INT_MIN, 'currency' => 'USD', ...$usd], LedgerRefusal::AMOUNT_TOO_LARGE, 'baseAmount'],
     'unknown currency' => [['currency' => 'ZZZ'], LedgerRefusal::CURRENCY_UNKNOWN, 'currency'],
@@ -175,7 +178,20 @@ it('allows each line less than a cent, and one line per currency the rest, betwe
     'three decimals' => [125500, 3, '3.0450', 'base_per_foreign', 1, 38214, [RateFit::DoesNotFit, RateFit::Rounded, RateFit::DoesNotFit]],
     'four decimals' => [1234567, 4, '1.234567', 'foreign_per_base', 1, 9999, [RateFit::DoesNotFit, RateFit::Rounded, RateFit::DoesNotFit]],
     'four decimals, the other way' => [1000000, 4, '40.123456', 'base_per_foreign', 1, 401234, [RateFit::DoesNotFit, RateFit::Rounded, RateFit::DoesNotFit]],
+    // One cent is ten euro cents, so one euro cent off is already too much.
+    'a currency worth more than the euro' => [1, 2, '0.1', 'foreign_per_base', 1, 9, [RateFit::DoesNotFit, RateFit::Rounded, RateFit::DoesNotFit]],
 ]);
+
+it('counts the lines with an amount in a currency to know the margin of each (LED-4)', function (): void {
+    $line = fn (int $amount, int $base): JournalLine => new JournalLine([
+        'amount' => $amount, 'currency' => 'USD', 'currency_exponent' => 2, 'base_amount' => $base, 'rate' => '10', 'rate_basis' => RateBasis::ForeignPerBase,
+    ]);
+    // 0.8 cent off: too much with two lines, within the margin with three.
+    $allows = fn (array $lines): bool => new RateMargin(collect($lines))->allows($line(1008, 100));
+
+    expect($allows([$line(1008, 100), $line(-1008, -100), $line(0, 5)]))->toBeFalse()
+        ->and($allows([$line(1008, 100), $line(1, 0), $line(-1009, -100)]))->toBeTrue();
+});
 
 it('lets only one line per currency take the rest of the rounding (LED-4)', function (Closure $lines, string $field): void {
     expect(($this->whenDrafting)(['lines' => $lines->call($this)]))->toBe([LedgerRefusal::BASE_AMOUNT_DOES_NOT_FIT_RATE, [$field => LedgerRefusal::BASE_AMOUNT_DOES_NOT_FIT_RATE]])

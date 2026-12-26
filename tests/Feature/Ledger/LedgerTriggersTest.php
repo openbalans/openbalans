@@ -111,7 +111,7 @@ it('reports triggers that are gone, by name (DB-2)', function (): void {
 
     expect(LedgerTriggers::missing())->toBe($gone)
         ->and(Artisan::call('ledger:check-triggers'))->toBe(1)
-        ->and(Str::squish(Artisan::output()))->toContain("Missing or switched off: {$gone[0]}, {$gone[1]}.");
+        ->and(Str::squish(Artisan::output()))->toContain("ERROR Missing or switched off: {$gone[0]}, {$gone[1]}.");
 
     LedgerTriggers::create();
     expect(LedgerTriggers::missing())->toBe([]);

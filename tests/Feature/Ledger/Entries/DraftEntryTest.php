@@ -88,6 +88,25 @@ it('logs the id of a source whole, also when the type before it ends in two lett
     expect($this->lastLogged()[3]['source_id'])->toBe(['old' => null, 'new' => '0195cd05-c9ed-4596-b2e4-edfff05e45f2']);
 });
 
+it('logs the rule that made the draft (AUD-1)', function (): void {
+    $this->draft(['ruleCode' => 'bank_fee', 'ruleVersion' => '3']);
+
+    expect($this->lastLogged()[3]['rule'])->toBe(['old' => null, 'new' => 'bank_fee 3']);
+});
+
+it('finds an account by its id in capitals too', function (): void {
+    $draft = $this->draft(['lines' => [[...$this->euro('4500', 5), 'account' => strtoupper($this->accountId('4500'))]]]);
+
+    expect($draft->lines[0]->account)->toBe($this->accountId('4500'));
+});
+
+it('has the same fingerprint whatever the order in which the lines were read (AI-1)', function (): void {
+    $draft = $this->draft();
+    $entry = $this->in($this->a, fn (): JournalEntry => JournalEntry::query()->with(JournalEntry::DETAILS)->where('uuid', $draft->id)->firstOrFail());
+
+    expect(EntryChanges::fingerprint($entry->setRelation('lines', $entry->lines->reverse()->values())))->toBe($draft->fingerprint);
+});
+
 it('takes a draft that is out of balance or has no lines yet', function (array $amounts): void {
     $draft = $this->draft(['lines' => array_map(fn (int $amount): array => $this->euro('4500', $amount), $amounts)]);
 

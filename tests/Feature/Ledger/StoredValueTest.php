@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Openbalans\Core\Ledger\Models\Journal;
+use Openbalans\Core\Ledger\Models\JournalEntry;
+use Openbalans\Core\Ledger\Models\JournalLine;
+use Openbalans\Core\Ledger\Models\JournalSequence;
+use Openbalans\Core\Ledger\Models\Period;
 use Tests\Support\LedgerRows;
 use Tests\Support\RefreshesLedger;
 
@@ -182,3 +187,15 @@ it('keeps types that SQLite does not enforce itself (LED-3, LED-8)', function ()
         LedgerRows::assertRefused(fn (): int => LedgerRows::february(['ends_on' => $date]), 'LED-8:');
     }
 })->skip(fn (): bool => LedgerRows::driver() !== 'sqlite', 'The column types of the other databases refuse or convert these values.');
+
+it('reads ids and numbers as integers, also from a database that gives them as text (LED-3)', function (string $model, array $columns): void {
+    $row = new $model()->setRawAttributes(array_map(fn (int $value): string => (string) $value, $columns));
+
+    expect(array_map(fn (string $column): mixed => $row->getAttribute($column), array_keys($columns)))->toBe(array_values($columns));
+})->with([
+    'line' => [JournalLine::class, ['line_no' => 2, 'account_id' => 7, 'amount' => -1250, 'currency_exponent' => 3, 'base_amount' => -1168]],
+    'entry' => [JournalEntry::class, ['journal_id' => 3, 'fiscal_year_id' => 4, 'period_id' => 5, 'number' => 12]],
+    'period' => [Period::class, ['fiscal_year_id' => 4, 'number' => 11]],
+    'journal' => [Journal::class, ['offset_account_id' => 7]],
+    'series' => [JournalSequence::class, ['last_number' => 41]],
+]);

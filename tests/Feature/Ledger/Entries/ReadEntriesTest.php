@@ -66,7 +66,7 @@ it('goes through the pages without losing or repeating an entry', function (): v
     }
     $first = ($this->list)();
     $this->draft(['description' => 'Later toegevoegd', 'entryDate' => '2026-12-31', 'lines' => []]);
-    $second = ($this->list)(['after' => $first->next]);
+    $second = ($this->list)(['after' => strtoupper((string) $first->next)]);
     $names = array_column([...$first->entries, ...$second->entries], 'description');
 
     expect([count($first->entries), count($second->entries), $second->next])->toBe([50, 2, null])
