@@ -108,6 +108,18 @@
                         "constraint": "3.6.2",
                         "reason": "Security update"
                     },
+                    "league/commonmark": {
+                        "constraint": "2.11.5",
+                        "reason": "Security update"
+                    },
+                    "nesbot/carbon": {
+                        "constraint": "3.17.0",
+                        "reason": "Security update"
+                    },
+                    "spomky-labs/pki-framework": {
+                        "constraint": "1.6.5",
+                        "reason": "Security update"
+                    },
                     "laravel/*": {
                         "reason": "Maintained by the Laravel team; fixes should not wait"
                     },

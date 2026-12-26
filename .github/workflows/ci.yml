@@ -86,10 +86,11 @@ jobs:
       - run: bin/check-coverage coverage-*.xml
 
   # PCOV, because pest-mutate passes the coverage mode of Xdebug on to every mutant, which makes each one slower.
+  # The Ledger takes long, so it runs only when the ledger or its tests change.
   mutations:
     name: mutations (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -98,14 +99,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+          fetch-depth: 0
+      - name: See whether the part needs a run
+        id: changed
+        env:
+          PART: ${{ matrix.part }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$PART" != Ledger ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null \
+            || ! git diff --quiet "$BASE" HEAD -- core/src/Ledger core/database/migrations/ledger core/data tests/Feature/Ledger tests/Support/Ledger; then
+            echo run=true >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changed.outputs.run
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
           extensions: gmp
           coverage: pcov
           ini-values: pcov.directory=core
-      - run: composer install --no-interaction --prefer-dist
-      - run: bin/check-mutations ${{ matrix.part }}
+      - if: steps.changed.outputs.run
+        run: composer install --no-interaction --prefer-dist
+      - if: steps.changed.outputs.run
+        run: bin/check-mutations ${{ matrix.part }}
 
   # Uses the Chrome of the runner image, so nothing is downloaded.
   browser:
