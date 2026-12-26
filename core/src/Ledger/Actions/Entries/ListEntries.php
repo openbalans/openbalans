@@ -48,8 +48,9 @@ final readonly class ListEntries implements Action
         $entries = $this->query($input)->limit(self::PAGE + 1)->get();
         $page = $entries->take(self::PAGE);
 
+        // Not EntrySummary::of(...): Xdebug counts a method called that way apart from the method, as never run.
         return new EntryList(
-            array_values($page->map(EntrySummary::of(...))->all()),
+            array_values($page->map(fn (JournalEntry $entry): EntrySummary => EntrySummary::of($entry))->all()),
             count($entries) > self::PAGE ? $page->last()?->uuid : null,
         );
     }
