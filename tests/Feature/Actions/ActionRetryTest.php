@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 use Openbalans\Core\Actions\Entrance;
 use Openbalans\Core\Actions\EntryPoint;
 use Openbalans\Core\Actions\Probes\InstallationProbe;
@@ -26,15 +25,16 @@ use Tests\Support\Actions\BrokenConnection;
 use Tests\Support\Actions\CreateNote;
 use Tests\Support\Actions\FixedPermissions;
 use Tests\Support\Actions\Probe;
+use Tests\Support\TemplateDatabase;
 
 require_once __DIR__.'/../../Support/Installation/probes.php';
 
 // A database file of its own, because only a real outermost transaction is tried again.
 beforeEach(function (): void {
-    $this->file = sys_get_temp_dir().'/openbalans-'.Str::uuid().'.sqlite';
-    touch($this->file);
-    config(['database.connections.retry' => [...config('database.connections.sqlite'), 'url' => null, 'database' => $this->file], 'database.default' => 'retry']);
-    Artisan::call('migrate', ['--path' => [base_path('core/database/migrations'), base_path('tests/Support/Administrations/migrations')], '--realpath' => true]);
+    config(['database.connections.retry' => config('database.connections.sqlite'), 'database.default' => 'retry']);
+    $this->file = TemplateDatabase::copy('retry', 'retry', fn (): int => Artisan::call('migrate', [
+        '--path' => [base_path('core/database/migrations'), base_path('tests/Support/Administrations/migrations')], '--realpath' => true,
+    ]));
     DB::table('administrations')->insert(['name' => 'Bakkerij A']);
     app()->instance(Permissions::class, new FixedPermissions(Permission::cases()));
 
@@ -45,10 +45,7 @@ beforeEach(function (): void {
     };
 });
 
-afterEach(function (): void {
-    DB::purge('retry');
-    File::delete($this->file);
-});
+afterEach(fn () => TemplateDatabase::delete('retry', $this->file));
 
 it('logs once and starts jobs once when the transaction is tried again (QUE-1)', function (bool $nestedRefusal): void {
     $tries = $jobs = 0;

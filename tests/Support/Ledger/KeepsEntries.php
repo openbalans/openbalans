@@ -4,24 +4,72 @@ declare(strict_types=1);
 
 namespace Tests\Support\Ledger;
 
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Openbalans\Core\Ledger\Actions\Entries\DraftEntry;
 use Openbalans\Core\Ledger\Actions\Entries\EntryOutput;
 use Openbalans\Core\Ledger\Actions\Entries\PostEntry;
 use Openbalans\Core\Ledger\Actions\SetUpLedger;
+use Openbalans\Core\Models\Administration;
+use Tests\Support\TemplateDatabase;
 
-/** A and B both have the default chart and the year 2026. All amounts and rates are invented. */
+/**
+ * A has the default chart and the year 2026, and so has B after setUpLedgerOf(). All amounts and rates are invented.
+ *
+ * On SQLite each test file sets up the books once, in a file that every test copies and still rolls back. That saves most
+ * of the time of these tests. The other databases set them up for every test.
+ */
 trait KeepsEntries
 {
-    use KeepsBooks;
+    use KeepsBooks {
+        refreshDatabase as refreshSharedDatabase;
+    }
+
+    /** @var array<string, Model> the properties that the template of this file was set up with */
+    private static array $ofTemplate = [];
+
+    private bool $hasBooks = false;
+
+    public function refreshDatabase(): void
+    {
+        if (! $this->usingInMemoryDatabase()) {
+            $this->refreshSharedDatabase();
+
+            return;
+        }
+
+        $this->beforeRefreshingDatabase();
+        $file = TemplateDatabase::copy('sqlite', static::class, function (): void {
+            $this->artisan('migrate:fresh', $this->migrateFreshUsing());
+            $this->app[Kernel::class]->setArtisan(null);
+            $this->afterRefreshingDatabase();
+            $this->setUpEntries();
+            self::$ofTemplate = array_filter(get_object_vars($this), fn (mixed $value): bool => $value instanceof Model);
+        });
+
+        foreach (self::$ofTemplate as $name => $model) {
+            $this->{$name} = clone $model;
+        }
+
+        $this->hasBooks = true;
+        $this->beginDatabaseTransaction();
+        $this->beforeApplicationDestroyed(fn () => TemplateDatabase::delete('sqlite', $file));
+    }
 
     protected function setUpEntries(): void
     {
-        $this->setUpBooks();
-
-        foreach ([$this->a, $this->b] as $administration) {
-            $this->ask($this->bram, SetUpLedger::class, ['legalForm' => 'sole_trader', 'startsOn' => '2026-01-01', 'endsOn' => '2026-12-31'], administration: $administration->id);
+        if ($this->hasBooks) {
+            return;
         }
+
+        $this->setUpBooks();
+        $this->setUpLedgerOf($this->a);
+    }
+
+    protected function setUpLedgerOf(Administration $administration): void
+    {
+        $this->ask($this->bram, SetUpLedger::class, ['legalForm' => 'sole_trader', 'startsOn' => '2026-01-01', 'endsOn' => '2026-12-31'], administration: $administration->id);
     }
 
     protected function accountId(string $code, ?int $administration = null): string

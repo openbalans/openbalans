@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Openbalans\Core\Ledger\Models;
 
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,17 +26,11 @@ use Openbalans\Core\Ledger\Actions\Journals\JournalType;
 final class Journal extends Model
 {
     use BelongsToAdministration;
-    use HasUuids;
+    use HasPublicUuid;
 
     public $timestamps = false;
 
     protected $guarded = [];
-
-    /** @return list<string> the id for the outside; the key stays a number */
-    public function uniqueIds(): array
-    {
-        return ['uuid'];
-    }
 
     /** @return BelongsTo<Account, $this> */
     public function offsetAccount(): BelongsTo

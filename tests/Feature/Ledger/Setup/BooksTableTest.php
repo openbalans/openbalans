@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Openbalans\Core\Administrations\WriteAccess;
 use Openbalans\Core\Ledger\Actions\Accounts\AccountType;
 use Openbalans\Core\Ledger\Actions\Accounts\BlockAccount;
 use Openbalans\Core\Ledger\Actions\Accounts\NormalSide;
@@ -43,3 +44,16 @@ it('compares codes exactly on every database (DB-1)', function (string $table): 
     expect(DB::table($table)->where('code', 'vre')->pluck('code')->all())->toBe(['vre'])
         ->and(fn () => DB::transaction(fn (): bool => DB::table($table)->insert($row('VRE'))))->toThrow(UniqueConstraintViolationException::class);
 })->with(['accounts', 'journals']);
+
+it('gives a new account, journal and year a uuid, and keeps one that was given', function (): void {
+    $given = Str::uuid7()->toString();
+
+    // Directly, because no action passes a uuid of its own.
+    [$made, $kept] = $this->in($this->a, fn (): array => app(WriteAccess::class)->during(true, fn (): array => [
+        Account::query()->create(['code' => 'X1', 'name' => 'X', 'type' => AccountType::Asset, 'normal_side' => NormalSide::Debit]),
+        Account::query()->create(['uuid' => $given, 'code' => 'X2', 'name' => 'X', 'type' => AccountType::Asset, 'normal_side' => NormalSide::Debit]),
+    ]));
+
+    expect(Str::isUuid($made->uuid, 7))->toBeTrue()->and($made->getKey())->toBeInt()->and($kept->uuid)->toBe($given)
+        ->and(Str::isUuid($this->journal()->id, 7))->toBeTrue()->and(Str::isUuid($this->year('2026-01-01', '2026-12-31')->id, 7))->toBeTrue();
+});

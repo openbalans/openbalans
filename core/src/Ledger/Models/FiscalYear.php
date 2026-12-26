@@ -6,7 +6,6 @@ namespace Openbalans\Core\Ledger\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Openbalans\Core\Administrations\BelongsToAdministration;
@@ -27,17 +26,11 @@ use function substr;
 final class FiscalYear extends Model
 {
     use BelongsToAdministration;
-    use HasUuids;
+    use HasPublicUuid;
 
     public $timestamps = false;
 
     protected $guarded = [];
-
-    /** @return list<string> the id for the outside; the key stays a number */
-    public function uniqueIds(): array
-    {
-        return ['uuid'];
-    }
 
     /** As XAF writes it: 2026, or 2026-2027. */
     public function label(): string

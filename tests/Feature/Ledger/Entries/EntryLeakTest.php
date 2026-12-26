@@ -20,6 +20,7 @@ pest()->use(KeepsEntries::class);
 // Bram is bookkeeper in both, and both have the same chart, journals and year: only the administration keeps them apart.
 beforeEach(function (): void {
     $this->setUpEntries();
+    $this->setUpLedgerOf($this->b);
     $this->posted(administration: $this->b->id);
     $this->draftOfB = $this->draft(administration: $this->b->id);
     $this->draftOfA = $this->draft();

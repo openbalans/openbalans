@@ -161,7 +161,13 @@ final class AdministrationQuery extends Builder
     private function restrict(): void
     {
         $id = app(CurrentAdministration::class)->id();
-        $column = $this->table().'.'.self::COLUMN;
+
+        if (! is_string($this->from)) {
+            throw new LogicException('A raw table cannot be limited to one administration.');
+        }
+
+        // Read from the table name here rather than through the grammar, because this runs several times for every statement.
+        $column = preg_replace('/^.*\sas\s+/i', '', $this->from).'.'.self::COLUMN;
 
         if ($this->restricted === [$column, $id, $this->wheres]) {
             return;
@@ -174,15 +180,6 @@ final class AdministrationQuery extends Builder
         // Part of the SQL, so no change to the bindings can replace it.
         $this->where($column, '=', new Expression($id));
         $this->restricted = [$column, $id, $this->wheres];
-    }
-
-    private function table(): string
-    {
-        if (! is_string($this->from)) {
-            throw new LogicException('A raw table cannot be limited to one administration.');
-        }
-
-        return (string) preg_replace('/^.*\sas\s+/i', '', $this->from);
     }
 
     /**
@@ -201,22 +198,38 @@ final class AdministrationQuery extends Builder
         /** @var list<array<string, mixed>> $rows */
         $rows = is_array(array_first($values)) ? array_values($values) : [$values];
 
-        return array_map(fn (array $row): array => $this->verify($row) ? $row : [...$row, self::COLUMN => $id], $rows);
+        foreach ($rows as $index => $row) {
+            if (! $this->verify($row, $id)) {
+                $rows[$index] = [...$row, self::COLUMN => $id];
+            }
+        }
+
+        return $rows;
     }
 
     /**
      * Tells whether the values name an administration, which can only be the current one.
      *
      * @param  array<string, mixed>  $values
+     * @param  int|null  $id  the current administration, when the caller has it already
      */
-    private function verify(array $values): bool
+    private function verify(array $values, ?int $id = null): bool
     {
-        $named = array_filter($values, fn (string $column): bool => strtolower(Str::afterLast($column, '.')) === self::COLUMN, ARRAY_FILTER_USE_KEY);
+        $isNamed = false;
 
-        if (array_any($named, fn (mixed $value): bool => self::toId($value) !== app(CurrentAdministration::class)->id())) {
-            throw new OtherAdministration;
+        // Loops instead of callbacks, because this runs for every row that is written.
+        foreach ($values as $column => $value) {
+            if (strtolower(Str::afterLast((string) $column, '.')) !== self::COLUMN) {
+                continue;
+            }
+
+            if (self::toId($value) !== ($id ??= app(CurrentAdministration::class)->id())) {
+                throw new OtherAdministration;
+            }
+
+            $isNamed = true;
         }
 
-        return $named !== [];
+        return $isNamed;
     }
 }

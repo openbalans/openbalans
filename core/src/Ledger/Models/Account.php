@@ -7,7 +7,6 @@ namespace Openbalans\Core\Ledger\Models;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Openbalans\Core\Administrations\BelongsToAdministration;
@@ -29,17 +28,11 @@ use Openbalans\Core\Ledger\Actions\Entries\EntryStatus;
 final class Account extends Model
 {
     use BelongsToAdministration;
-    use HasUuids;
+    use HasPublicUuid;
 
     public $timestamps = false;
 
     protected $guarded = [];
-
-    /** @return list<string> the id for the outside; the key stays a number */
-    public function uniqueIds(): array
-    {
-        return ['uuid'];
-    }
 
     /** @return HasMany<AccountRgsMapping, $this> */
     public function rgsMappings(): HasMany

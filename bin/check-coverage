@@ -4,7 +4,8 @@
 declare(strict_types=1);
 
 // Minimum line and branch coverage per directory, from the quality chapter of the technical framework.
-// Usage: bin/check-coverage <clover.xml>. CLAUDE.md has the command that makes the report.
+// Usage: bin/check-coverage <clover.xml>..., the reports of bin/coverage. Together they must hold every file that
+// phpunit.xml measures, each exactly once.
 
 // The first directory that fits counts.
 const MINIMUMS = [
@@ -21,26 +22,36 @@ $fail = function (string $message): never {
     exit(1);
 };
 
-$report = is_file($argv[1] ?? '') ? simplexml_load_file($argv[1]) : false;
-$report !== false || $fail('Usage: bin/check-coverage <clover.xml>');
+$reports = array_slice($argv, 1);
+($reports !== [] && array_all($reports, fn (string $report): bool => is_file($report))) || $fail('Usage: bin/check-coverage <clover.xml>...');
 
 $root = dirname(__DIR__).'/';
 $totals = [];
 $branches = 0;
 $failed = false;
+$seen = [];
 
-foreach ($report->xpath('//file') as $file) {
-    $path = str_replace($root, '', (string) $file['name']);
-    $directory = array_find(array_keys(MINIMUMS), fn (string $directory): bool => str_starts_with($path, $directory.'/'))
-        ?? $fail("No minimum set for {$path}");
+foreach ($reports as $name) {
+    $report = simplexml_load_file($name);
+    $report !== false || $fail("{$name} is not a report.");
 
-    $metrics = $file->metrics;
-    $totals[$directory]['lines'][] = [(int) $metrics['coveredstatements'], (int) $metrics['statements']];
-    $totals[$directory]['branches'][] = [(int) $metrics['coveredconditionals'], (int) $metrics['conditionals']];
-    $branches += (int) $metrics['conditionals'];
+    foreach ($report->xpath('//file') as $file) {
+        $path = str_replace($root, '', (string) $file['name']);
+        isset($seen[$path]) && $fail("{$path} is in {$seen[$path]} and in {$name}.");
+        $seen[$path] = $name;
+        $directory = array_find(array_keys(MINIMUMS), fn (string $directory): bool => str_starts_with($path, $directory.'/'))
+            ?? $fail("No minimum set for {$path}");
+
+        $metrics = $file->metrics;
+        $totals[$directory]['lines'][] = [(int) $metrics['coveredstatements'], (int) $metrics['statements']];
+        $totals[$directory]['branches'][] = [(int) $metrics['coveredconditionals'], (int) $metrics['conditionals']];
+        $branches += (int) $metrics['conditionals'];
+    }
 }
 
-$branches > 0 || $fail('The report has no branch coverage. Run Pest with Xdebug and --branch-coverage.');
+$missing = array_diff(measuredFiles($root), array_keys($seen));
+$missing === [] || $fail("In no report:\n".implode("\n", $missing));
+$branches > 0 || $fail('The report has no branch coverage. Run XDEBUG_MODE=coverage bin/coverage.');
 
 foreach ($totals as $directory => $kinds) {
     foreach ($kinds as $kind => $counts) {
@@ -54,3 +65,40 @@ foreach ($totals as $directory => $kinds) {
 }
 
 exit($failed ? 1 : 0);
+
+/**
+ * What the source element of phpunit.xml takes in: its directories and files, without what it excludes.
+ *
+ * @return list<string>
+ */
+function measuredFiles(string $root): array
+{
+    $source = simplexml_load_file($root.'phpunit.xml')->source;
+    $matches = function (SimpleXMLElement $list, string $path): bool {
+        foreach ($list->children() as $element) {
+            $isMatch = $element->getName() === 'file'
+                ? $path === (string) $element
+                : str_starts_with($path, $element.'/') && str_ends_with($path, (string) ($element['suffix'] ?? '.php'));
+
+            if ($isMatch) {
+                return true;
+            }
+        }
+
+        return false;
+    };
+    $files = [];
+
+    foreach ($source->include->directory as $directory) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.$directory, FilesystemIterator::SKIP_DOTS)) as $file) {
+            $files[] = str_replace($root, '', $file->getPathname());
+        }
+    }
+
+    foreach ($source->include->file as $file) {
+        $files[] = (string) $file;
+    }
+
+    return array_values(array_unique(array_filter($files, fn (string $path): bool => $matches($source->include, $path)
+        && ! (isset($source->exclude) && $matches($source->exclude, $path)))));
+}

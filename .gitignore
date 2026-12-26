@@ -27,6 +27,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
-coverage.xml
+/.phpunit.coverage-*.xml
+/coverage-*.xml
 /.claude/settings.local.json
 /.claude/worktrees/

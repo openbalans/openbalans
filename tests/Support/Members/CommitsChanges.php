@@ -4,29 +4,38 @@ declare(strict_types=1);
 
 namespace Tests\Support\Members;
 
-use Illuminate\Foundation\Testing\DatabaseMigrations;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
+use Illuminate\Contracts\Console\Kernel;
+use Tests\Support\RefreshesLedger;
+use Tests\Support\TemplateDatabase;
 
-/** Really commits, so a second connection sees the changes. SQLite in memory has only one connection, so it gets a file. */
+/**
+ * Really commits, so a second connection sees the changes. SQLite in memory has only one connection, so it gets a copy
+ * of a migrated file. The other databases are migrated once and emptied after each test.
+ */
 trait CommitsChanges
 {
-    use DatabaseMigrations;
+    use RefreshesLedger {
+        refreshDatabase as refreshSharedDatabase;
+    }
 
     /** @var array<string, string> what another process needs to reach the same database */
     protected array $databaseOfProcess = [];
 
-    protected function beforeRefreshingDatabase(): void
+    public function refreshDatabase(): void
     {
         if (config('database.default') !== 'sqlite') {
+            $this->refreshSharedDatabase();
+
             return;
         }
 
-        $file = sys_get_temp_dir().'/openbalans-'.Str::uuid().'.sqlite';
-        touch($file);
-        config(['database.connections.sqlite.url' => null, 'database.connections.sqlite.database' => $file]);
-        $this->app['db']->purge('sqlite');
+        $this->beforeRefreshingDatabase();
+        $file = TemplateDatabase::copy('sqlite', 'default', function (): void {
+            $this->artisan('migrate:fresh', $this->migrateFreshUsing());
+            $this->app[Kernel::class]->setArtisan(null);
+        });
         $this->databaseOfProcess = ['DB_URL' => '', 'DB_DATABASE' => $file];
-        register_shutdown_function(fn () => File::delete($file));
+        $this->beforeApplicationDestroyed(fn () => TemplateDatabase::delete('sqlite', $file));
+        $this->afterRefreshingDatabase();
     }
 }

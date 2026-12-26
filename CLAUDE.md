@@ -52,11 +52,11 @@ bin/check-assets        # size limits, after npm run build
 bin/check-clean-install # the core in a new Laravel app, after npm run build
 ```
 
-Coverage and mutation tests need Xdebug:
+Coverage needs Xdebug; mutation tests need PCOV, or Xdebug, which is slower (ADR-0016):
 
 ```bash
-XDEBUG_MODE=coverage php -d auto_prepend_file=bin/coverage-filter.php vendor/bin/pest --branch-coverage --coverage-clover=coverage.xml && bin/check-coverage coverage.xml
-XDEBUG_MODE=coverage bin/check-mutations
+XDEBUG_MODE=coverage bin/coverage && bin/check-coverage coverage-*.xml
+bin/check-mutations [Ledger|Contracts]
 ```
 
 Tests run on another database when `DB_*` environment variables are set, for example:

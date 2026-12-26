@@ -1,0 +1,122 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Measures line and branch coverage into coverage-<group>.xml, for bin/check-coverage. Needs Xdebug.
+// Usage: bin/coverage [group] [Pest arguments]. Without a group, all groups run side by side; CI runs each on a runner of its own.
+// Xdebug keeps every branch it visits until the process ends, so each call into measured code makes later calls slower.
+// Each group of source folders therefore gets a Pest process of its own, which runs every test but measures only that group.
+// Merging coverage from several processes loses branches of closures and trait methods, so a group is never split.
+
+// Split by how often the tests call into the code, not by its size: AdministrationQuery alone is called half a million times.
+const GROUPS = [
+    'ledger' => ['core/src/Ledger', 'core/database/migrations/ledger', 'core/data', 'core/src/Contracts'],
+    'query' => ['core/src/Administrations/AdministrationQuery.php'],
+    'scope' => ['core/src/Administrations/BelongsToAdministration.php'],
+    'administrations' => ['core/src/Administrations'],
+    'plain-data' => ['core/src/Runner/PlainData.php'],
+    'runner' => ['core/src/Runner', 'core/src/Transaction.php'],
+    'models' => ['core/src/Models'],
+    // Everything else that phpunit.xml measures.
+    'rest' => [],
+];
+
+chdir(dirname(__DIR__));
+$base = new DOMDocument;
+$base->load('phpunit.xml');
+
+if ($base->getElementsByTagName('source')->length !== 1) {
+    fwrite(STDERR, "phpunit.xml needs exactly one source element.\n");
+    exit(1);
+}
+
+$all = array_merge(...array_values(GROUPS));
+$arguments = array_slice($argv, 1);
+$groups = GROUPS;
+
+if (isset($arguments[0]) && ! str_starts_with($arguments[0], '-')) {
+    $group = array_shift($arguments);
+    if (! array_key_exists($group, GROUPS)) {
+        fwrite(STDERR, "No group {$group}; the groups are ".implode(', ', array_keys(GROUPS)).".\n");
+        exit(1);
+    }
+
+    $groups = [$group => GROUPS[$group]];
+}
+
+// A report of an earlier run would otherwise count in bin/check-coverage.
+$old = $groups === GROUPS ? glob('coverage-*.xml') : glob("coverage-{$group}.xml");
+array_map(unlink(...), $old ?: []);
+
+$processes = [];
+
+foreach ($groups as $group => $paths) {
+    $config = ".phpunit.coverage-{$group}.xml";
+    file_put_contents($config, configFor($base, $paths, $all));
+    $command = [
+        PHP_BINARY, '-d', 'auto_prepend_file=bin/coverage-filter.php', 'vendor/bin/pest', "--configuration={$config}",
+        "--coverage-clover=coverage-{$group}.xml", '--do-not-cache-result', '--colors=never', ...$arguments,
+    ];
+    $log = tmpfile();
+    $processes[$group] = [proc_open($command, [1 => $log, 2 => $log], $pipes), $log, $config, hrtime(true)];
+}
+
+$failed = false;
+
+while ($processes !== []) {
+    usleep(200_000);
+
+    foreach ($processes as $group => [$process, $log, $config, $start]) {
+        $status = proc_get_status($process);
+
+        if ($status['running']) {
+            continue;
+        }
+
+        unset($processes[$group]);
+        proc_close($process);
+        unlink($config);
+        $failed = $failed || $status['exitcode'] !== 0;
+        rewind($log);
+        $output = (string) stream_get_contents($log);
+        printf("== %s: exit %d after %ds\n", $group, $status['exitcode'], (hrtime(true) - $start) / 1e9);
+        echo $status['exitcode'] === 0 ? implode("\n", array_slice(explode("\n", rtrim($output)), -2))."\n" : $output;
+    }
+}
+
+exit($failed ? 1 : 0);
+
+/**
+ * phpunit.xml with branch coverage, measuring the given paths without the paths of other groups inside them. An empty list
+ * measures everything but the paths of other groups.
+ *
+ * @param  list<string>  $paths
+ * @param  list<string>  $all  the paths of all groups
+ */
+function configFor(DOMDocument $base, array $paths, array $all): string
+{
+    $document = clone $base;
+    $source = $document->getElementsByTagName('source')->item(0);
+    $include = $source->getElementsByTagName('include')->item(0);
+    $exclude = $source->getElementsByTagName('exclude')->item(0) ?? $source->appendChild($document->createElement('exclude'));
+    $others = array_diff($all, $paths);
+
+    if ($paths !== []) {
+        $include->replaceChildren(...array_map(fn (string $path): DOMElement => element($document, $path), $paths));
+        $others = array_filter($others, fn (string $other): bool => array_any($paths, fn (string $path): bool => str_starts_with($other, $path.'/')));
+    }
+
+    $exclude->append(...array_map(fn (string $path): DOMElement => element($document, $path), $others));
+
+    $coverage = $document->createElement('coverage');
+    $coverage->setAttribute('branchCoverage', 'true');
+    $source->after($coverage);
+
+    return (string) $document->saveXML();
+}
+
+function element(DOMDocument $document, string $path): DOMElement
+{
+    return $document->createElement(is_dir($path) ? 'directory' : 'file', $path);
+}

@@ -64,6 +64,7 @@ it('takes another version, part, type or spelling as another source (LED-9, DB-1
 })->with([[['sourceVersion' => '2']], [['sourcePart' => '2']], [['sourceType' => 'bank']], [['sourceId' => 'nl-2026/01#7']]]);
 
 it('keeps the sources of administrations apart (DATA-1)', function (): void {
+    $this->setUpLedgerOf($this->b);
     $ofB = $this->draft($this->source, $this->b->id);
 
     expect($this->draft([...$this->source, 'description' => 'Anders'])->id)->not->toBe($ofB->id)

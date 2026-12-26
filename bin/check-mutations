@@ -3,7 +3,8 @@
 
 declare(strict_types=1);
 
-// Minimum mutation score per part of the core, from the quality chapter of the technical framework. Needs Xdebug or PCOV.
+// Minimum mutation score per part of the core, from the quality chapter of the technical framework. Needs PCOV or Xdebug.
+// Usage: bin/check-mutations [part], for one part or, without an argument, all of them.
 
 const MINIMUMS = [
     'Ledger' => 90,
@@ -11,9 +12,16 @@ const MINIMUMS = [
 ];
 
 chdir(dirname(__DIR__));
+$parts = isset($argv[1]) ? [$argv[1] => MINIMUMS[$argv[1]] ?? null] : MINIMUMS;
+
+if (in_array(null, $parts, true)) {
+    fwrite(STDERR, 'Usage: bin/check-mutations ['.implode('|', array_keys(MINIMUMS))."]\n");
+    exit(1);
+}
+
 $failed = false;
 
-foreach (MINIMUMS as $part => $minimum) {
+foreach ($parts as $part => $minimum) {
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("core/src/{$part}", FilesystemIterator::SKIP_DOTS));
     $code = array_filter(iterator_to_array($files), fn (SplFileInfo $file): bool => ! str_ends_with($file->getFilename(), 'ServiceProvider.php'));
 
