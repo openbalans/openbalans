@@ -25,6 +25,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | block | blokkeren |
 | blocked (user) | geblokkeerd |
 | bookkeeper (role) | boekhouder |
+| capability (of an extension: what it may do) | bevoegdheid |
 | cash journal | kasboek |
 | challenge (that a passkey signs) | opgave |
 | channel (through which a draft came in) | kanaal |
@@ -43,6 +44,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | device | apparaat |
 | document date | documentdatum |
 | draft | concept |
+| enable, disable (an extension) | aanzetten, uitzetten |
 | entry date | boekdatum |
 | entry number | boekingsnummer |
 | entry point | ingang |
@@ -52,6 +54,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | exchange result (exchange differences and revaluations together, in profit and loss) | koersresultaat |
 | expense | kosten |
 | expired | verlopen |
+| extension | extensie |
 | final | definitief |
 | finalize | definitief maken |
 | fiscal year | boekjaar |
@@ -72,6 +75,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | liability | schuld |
 | line kind | soort regel |
 | link (of an invitation) | link |
+| maker (of an extension) | maker |
 | manage (permission) | beheren |
 | member | lid |
 | membership | lidmaatschap |
@@ -85,6 +89,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | open item | openstaande post |
 | opening journal | beginbalansboek |
 | owner (role) | eigenaar |
+| package (of an extension) | pakket |
 | passkey | passkey |
 | password | wachtwoord |
 | payables | crediteuren |

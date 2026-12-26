@@ -38,6 +38,22 @@ final readonly class Entrance
         return $this->open($entryPoint, $requester, null, fn (): mixed => $this->administration->lock($callback));
     }
 
+    /** Inside a route of an extension, everything acts through it, whatever the requester says (ADR-0017). */
+    private function throughExtension(Requester $requester): Requester
+    {
+        $extension = $this->trace->extension();
+
+        if ($extension === null || $requester->extension === $extension) {
+            return $requester;
+        }
+
+        if ($requester->extension !== null) {
+            throw new InvalidArgumentException('An extension cannot act through another one.');
+        }
+
+        return new Requester($requester->kind, $requester->id, $requester->onBehalfOf, $extension);
+    }
+
     /**
      * @template T
      *
@@ -50,11 +66,12 @@ final readonly class Entrance
             throw new InvalidArgumentException('Through MCP only AI asks, on behalf of a user.');
         }
 
+        $requester = $this->throughExtension($requester);
         $previousAdministration = $this->administration->find();
         $correlationId = $this->trace->correlationId();
         $previous = $this->trace->snapshot();
         $this->administration->set($administration);
-        $this->trace->set((string) $requester, $correlationId, $requester->onBehalfOf?->__toString(), $entryPoint);
+        $this->trace->set((string) $requester, $correlationId, $requester->onBehalfOf?->__toString(), $entryPoint, $requester->extension);
 
         try {
             return $callback();

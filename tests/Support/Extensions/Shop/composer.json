@@ -1,0 +1,15 @@
+{
+    "name": "acme/example-shop",
+    "type": "openbalans-extension",
+    "authors": [
+        {
+            "name": "Acme Invented B.V.",
+            "email": "extensions@example.org"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Tests\\Support\\Extensions\\Shop\\": ""
+        }
+    }
+}

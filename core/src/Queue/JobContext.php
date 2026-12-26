@@ -18,7 +18,7 @@ final class JobContext
 {
     private const string KEY = 'openbalans';
 
-    /** @var WeakMap<Job, array{array{?int, ?string, ?string, ?string, ?EntryPoint}, array{?string, ?string, ?SignIn}}> */
+    /** @var WeakMap<Job, array{array{?int, ?string, ?string, ?string, ?EntryPoint, ?string}, array{?string, ?string, ?SignIn}}> */
     private WeakMap $previous;
 
     public function __construct(private readonly CurrentAdministration $administration, private readonly Trace $trace, private readonly Visitor $visitor)
@@ -34,6 +34,7 @@ final class JobContext
             'requester' => $this->trace->requester(),
             'on_behalf_of' => $this->trace->onBehalfOf(),
             'correlation' => $this->trace->correlationId(),
+            'extension' => $this->trace->extension(),
         ]];
     }
 
@@ -51,7 +52,7 @@ final class JobContext
     /** A synchronous job gives its caller the previous context back; a worker had none. */
     public function leave(Job $job): void
     {
-        [$context, $visitor] = $this->previous[$job] ?? [[null, null, null, null, null], [null, null, null]];
+        [$context, $visitor] = $this->previous[$job] ?? [[null, null, null, null, null, null], [null, null, null]];
         $this->apply(...$context);
         $this->visitor->arrive(...$visitor);
     }
@@ -76,7 +77,7 @@ final class JobContext
         }
     }
 
-    /** @return array{?int, ?string, ?string, ?string, ?EntryPoint} */
+    /** @return array{?int, ?string, ?string, ?string, ?EntryPoint, ?string} */
     private function snapshot(): array
     {
         return [$this->administration->find(), ...$this->trace->snapshot()];
@@ -92,6 +93,7 @@ final class JobContext
         $requester = $context['requester'] ?? null;
         $correlation = $context['correlation'] ?? null;
         $onBehalfOf = $context['on_behalf_of'] ?? null;
+        $extension = $context['extension'] ?? null;
 
         $this->apply(
             is_int($administration) ? $administration : null,
@@ -99,12 +101,13 @@ final class JobContext
             is_string($correlation) ? $correlation : null,
             is_string($onBehalfOf) ? $onBehalfOf : null,
             EntryPoint::Job,
+            is_string($extension) ? $extension : null,
         );
     }
 
-    private function apply(?int $administration, ?string $requester, ?string $correlation, ?string $onBehalfOf, ?EntryPoint $entryPoint): void
+    private function apply(?int $administration, ?string $requester, ?string $correlation, ?string $onBehalfOf, ?EntryPoint $entryPoint, ?string $extension = null): void
     {
         $this->administration->set($administration);
-        $this->trace->set($requester, $correlation, $onBehalfOf, $entryPoint);
+        $this->trace->set($requester, $correlation, $onBehalfOf, $entryPoint, $extension);
     }
 }

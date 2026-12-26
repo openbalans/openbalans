@@ -29,10 +29,15 @@ use Openbalans\Core\Administrations\WriteAccess;
 use Openbalans\Core\Console\AssignOwner;
 use Openbalans\Core\Console\CleanSecurityLog;
 use Openbalans\Core\Console\CleanSignIns;
+use Openbalans\Core\Console\DisableExtension;
+use Openbalans\Core\Console\EnableExtension;
 use Openbalans\Core\Console\Install;
+use Openbalans\Core\Console\ListExtensions;
 use Openbalans\Core\Console\Recover;
 use Openbalans\Core\Contracts\Actions\OutcomeUnknown;
 use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Extensions\ExtensionServiceProvider;
+use Openbalans\Core\Extensions\Manifest;
 use Openbalans\Core\Http\Middleware\IdentifyVisitor;
 use Openbalans\Core\Http\Middleware\RequireCsrfToken;
 use Openbalans\Core\Http\Middleware\RequireHttps;
@@ -80,6 +85,8 @@ final class CoreServiceProvider extends ServiceProvider
         $this->app->scoped(Runner::class, ActionRunner::class);
         $this->app->bind(Permissions::class, RolePermissions::class);
         $this->app->bind(FreshSignIn::class, RecentSignIn::class);
+        $this->app->singleton(Manifest::class, fn (): Manifest => new Manifest($this->app->basePath('vendor/composer/installed.php')));
+        $this->app->register(ExtensionServiceProvider::class);
         $this->app->extend(RetryCommand::class, fn (): RetryCommand => new RetryInAdministration);
 
         $this->callAfterResolving(ExceptionHandler::class, function (ExceptionHandler $handler): void {
@@ -102,7 +109,10 @@ final class CoreServiceProvider extends ServiceProvider
         $this->loadResources();
         $this->keepAdministrationInJobs();
 
-        $this->commands([AssignOwner::class, CheckTriggers::class, CleanSecurityLog::class, CleanSignIns::class, Install::class, Recover::class]);
+        $this->commands([
+            AssignOwner::class, CheckTriggers::class, CleanSecurityLog::class, CleanSignIns::class, DisableExtension::class, EnableExtension::class,
+            Install::class, ListExtensions::class, Recover::class,
+        ]);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command(CleanSecurityLog::class)->daily();
             $schedule->command(CleanSignIns::class)->daily();

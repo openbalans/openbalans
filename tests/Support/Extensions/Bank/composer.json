@@ -1,0 +1,10 @@
+{
+    "name": "openbalans/example-bank",
+    "type": "openbalans-extension",
+    "description": "Invented, for the tests of the extension manager.",
+    "autoload": {
+        "psr-4": {
+            "Tests\\Support\\Extensions\\Bank\\": ""
+        }
+    }
+}

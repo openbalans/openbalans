@@ -18,6 +18,7 @@ use Openbalans\Core\Administrations\UsesSingleTable;
  * @property string $correlation_id
  * @property string|null $requester
  * @property string|null $on_behalf_of
+ * @property string|null $extension the package that the requester acted through
  * @property string|null $entry_point
  * @property string $action
  * @property string|null $subject_type

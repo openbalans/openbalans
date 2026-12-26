@@ -13,9 +13,16 @@ enum SecurityEventKind: string
     /** Rights, roles, administrations and recovery. */
     case Access = 'access';
 
+    /** Turning extensions on and off, which gives them access as Access does for people. */
+    case Extension = 'extension';
+
     /** By the name of the action, so a new one about signing in cannot forget it. */
     public static function of(string $action): self
     {
-        return str_starts_with($action, 'sign_in.') ? self::SignIn : self::Access;
+        return match (true) {
+            str_starts_with($action, 'sign_in.') => self::SignIn,
+            str_starts_with($action, 'extensions.') => self::Extension,
+            default => self::Access,
+        };
     }
 }

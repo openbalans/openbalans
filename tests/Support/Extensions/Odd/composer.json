@@ -1,0 +1,14 @@
+{
+    "name": "acme/example-odd",
+    "type": "openbalans-extension",
+    "authors": [
+        {
+            "name": "Invented\u202emaker"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Tests\\Support\\Extensions\\Odd\\": ""
+        }
+    }
+}

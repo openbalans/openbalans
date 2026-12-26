@@ -23,6 +23,7 @@ use Openbalans\Core\Contracts\Actions\Permission;
 use Openbalans\Core\Contracts\Actions\Refused;
 use Openbalans\Core\Contracts\Actions\Runner;
 use Openbalans\Core\Contracts\Actions\Scope;
+use Openbalans\Core\Extensions\ExtensionPermissions;
 use Openbalans\Core\Trace;
 use Openbalans\Core\Transaction;
 use SensitiveParameter;
@@ -58,7 +59,7 @@ final class ActionRunner implements Runner
             $input,
             $reason,
             $this->administration->find(),
-            Requester::parse($this->trace->requester(), $this->trace->onBehalfOf()),
+            Requester::parse($this->trace->requester(), $this->trace->onBehalfOf(), $this->trace->extension()),
             $this->trace->entryPoint(),
             $this->trace->correlationId(),
             Date::now('UTC')->toImmutable(),
@@ -211,6 +212,11 @@ final class ActionRunner implements Runner
             throw new Refused(Refused::FORBIDDEN);
         }
 
+        // Here and not in Permissions, so no other set of permissions can forget it.
+        if ($requester->extension !== null && ! app(ExtensionPermissions::class)->allows($requester->extension, $call->administration, $operation)) {
+            throw new Refused(Refused::FORBIDDEN);
+        }
+
         $this->askPerson($run, $call, $requester);
     }
 
@@ -218,19 +224,30 @@ final class ActionRunner implements Runner
     private function askPerson(Run $run, Call $call, Requester $requester): void
     {
         $operation = $call->definition->operation;
-        $isUserOnScreen = $requester->kind === RequesterKind::User && $call->entryPoint === EntryPoint::Screen;
+        // Through an extension, the screen is that of the extension, which the core cannot trust to ask.
+        $isUserOnScreen = $requester->kind === RequesterKind::User && $call->entryPoint === EntryPoint::Screen && $requester->extension === null;
         $isFinal = in_array($operation->permission, [Permission::Post, Permission::Manage], true);
 
-        // The screen asked for the outermost action only.
-        $isAsked = $isUserOnScreen && $run->outermost->definition->operation->needsConfirmation;
+        // The screen or the command asked for the outermost action only.
+        $isAsked = ($isUserOnScreen || $this->isServer($call, $requester)) && $run->outermost->definition->operation->needsConfirmation;
 
         if (($operation->needsConfirmation && ! $isAsked) || ($isFinal && $requester->kind === RequesterKind::Ai)) {
             throw new Refused(Refused::NEEDS_CONFIRMATION);
         }
 
-        if ($operation->needsFreshSignIn && ! app(FreshSignIn::class)->isFresh($requester)) {
+        if ($operation->needsFreshSignIn && ! $this->isServer($call, $requester) && ! app(FreshSignIn::class)->isFresh($requester)) {
             throw new Refused(Refused::NEEDS_FRESH_SIGN_IN);
         }
+    }
+
+    /**
+     * Somebody on the server, who proved more than a sign-in can and confirms in the command itself (ADR-0017). Only
+     * outside an administration, where the system runs a fixed list of actions.
+     */
+    private function isServer(Call $call, Requester $requester): bool
+    {
+        return $requester->kind === RequesterKind::System && $call->entryPoint === EntryPoint::Command && $call->administration === null
+            && ! $requester->onBehalfOf instanceof Requester && $requester->extension === null;
     }
 
     /** Without the id, so a record of another administration cannot be told from one that does not exist (DATA-1). */

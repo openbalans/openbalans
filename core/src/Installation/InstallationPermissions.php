@@ -19,6 +19,8 @@ final readonly class InstallationPermissions
     /** For whoever can reach the server, because nobody in the app may do this. */
     private const array SYSTEM = [
         'administrations.assign_owner', 'administrations.preview_owner', 'installation.start', 'users.preview_recovery', 'users.start_recovery',
+        // Until there are screens for it, and for whoever installs an extension on the server (ADR-0017).
+        'extensions.disable', 'extensions.enable', 'extensions.list', 'extensions.view',
     ];
 
     /** Proving who you are, and what somebody with a link has to do before they can. */

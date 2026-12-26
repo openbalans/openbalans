@@ -139,6 +139,7 @@ final readonly class ActionLog
             'correlation_id' => $call->correlationId,
             'requester' => $call->requester?->__toString(),
             'on_behalf_of' => $call->requester?->onBehalfOf?->__toString(),
+            'extension' => $call->requester?->extension,
             'entry_point' => $call->entryPoint?->value,
             'action' => $action,
             'result' => $result,
@@ -167,7 +168,7 @@ final readonly class ActionLog
      */
     private function deleteAfter(Call $call, array $values, SecurityEventKind $kind): ?CarbonImmutable
     {
-        $hasChanged = $kind === SecurityEventKind::Access && $values['result'] === 'succeeded' && $call->definition->operation->permission !== Permission::Read
+        $hasChanged = in_array($kind, [SecurityEventKind::Access, SecurityEventKind::Extension], true) && $values['result'] === 'succeeded' && $call->definition->operation->permission !== Permission::Read
             && in_array($values['outcome'] ?? null, [null, SignInResult::Accepted->value], true);
 
         return $hasChanged ? null : $call->at->addYear();

@@ -77,7 +77,8 @@ it('lets a guest and the system do exactly this (SEC-5)', function () use ($sour
         'sign_in.start_passkey', 'sign_in.with_passkey', 'sign_in.with_password',
         'users.open_recovery', 'users.recover', 'users.start_recovery_app', 'users.start_recovery_passkey',
     ])->and($allowed(RequesterKind::System))->toBe([
-        'administrations.assign_owner', 'administrations.preview_owner', 'installation.start', 'users.preview_recovery', 'users.start_recovery',
+        'administrations.assign_owner', 'administrations.preview_owner', 'extensions.disable', 'extensions.enable', 'extensions.list', 'extensions.view',
+        'installation.start', 'users.preview_recovery', 'users.start_recovery',
     ]);
 });
 

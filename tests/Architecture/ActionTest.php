@@ -3,12 +3,14 @@
 declare(strict_types=1);
 
 use Example\Ping\Actions\Ping;
+use Openbalans\Core\Actions\Members\ChangeRole;
 use Openbalans\Core\Actions\Probes\AccountProbe;
 use Openbalans\Core\Actions\Probes\InstallationProbe;
 use Openbalans\Core\Administrations\AdministrationQuery;
 use Openbalans\Core\Administrations\WriteAccess;
 use Openbalans\Core\Contracts\Actions\Input;
 use Openbalans\Core\Contracts\Actions\Output;
+use Openbalans\Core\Contracts\Actions\Permission;
 use Openbalans\Core\Contracts\Actions\Scope;
 use Openbalans\Core\CoreServiceProvider;
 use Openbalans\Core\Installation\InstallationRights;
@@ -99,6 +101,21 @@ it('keeps extensions inside an administration (ARC-1)', function () use ($outsid
     $extensions = array_values(preg_grep('~/extensions/~', $sources));
 
     expect($extensions === [] ? [] : $outsideAdministration(ActionClasses::in($extensions)))->toBe([]);
+});
+
+it('lets only an owner change people or roles in an administration, which no extension can (SEC-5, ADR-0017)', function () use ($sources): void {
+    $open = [];
+
+    foreach (ActionClasses::in($sources) as $action) {
+        $operation = Definition::of($action)->operation;
+
+        if (str_starts_with($action, 'Openbalans\\Core\\Actions\\Members\\') && $operation->scope === Scope::Administration && $operation->permission !== Permission::Read && ! $operation->needsOwner) {
+            $open[] = $operation->name;
+        }
+    }
+
+    expect($open)->toBe([])
+        ->and(Definition::of(ChangeRole::class)->operation->needsOwner)->toBeTrue();
 });
 
 it('reports an action that works outside an administration (ARC-1)', function () use ($outsideAdministration): void {

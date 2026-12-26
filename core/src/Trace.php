@@ -8,7 +8,10 @@ use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Str;
 use Openbalans\Core\Actions\EntryPoint;
 
-/** Who asked for the current request or job, on whose behalf and through which entry point, and the number that connects its log lines (QUE-2). */
+/**
+ * Who asked for the current request or job, on whose behalf, through which entry point and extension, and the number
+ * that connects its log lines (QUE-2).
+ */
 final class Trace
 {
     private ?string $requester = null;
@@ -19,12 +22,15 @@ final class Trace
 
     private ?EntryPoint $entryPoint = null;
 
-    public function set(?string $requester, ?string $correlationId, ?string $onBehalfOf = null, ?EntryPoint $entryPoint = null): void
+    private ?string $extension = null;
+
+    public function set(?string $requester, ?string $correlationId, ?string $onBehalfOf = null, ?EntryPoint $entryPoint = null, ?string $extension = null): void
     {
         $this->requester = $requester;
         $this->correlationId = $correlationId;
         $this->onBehalfOf = $onBehalfOf;
         $this->entryPoint = $entryPoint;
+        $this->extension = $extension;
 
         // Not removed when null: the worker reports the exception of a job after the job has ended.
         if ($correlationId !== null) {
@@ -47,18 +53,23 @@ final class Trace
         return $this->entryPoint;
     }
 
+    public function extension(): ?string
+    {
+        return $this->extension;
+    }
+
     public function correlationId(): string
     {
         if ($this->correlationId === null) {
-            $this->set($this->requester, Str::uuid()->toString(), $this->onBehalfOf, $this->entryPoint);
+            $this->set($this->requester, Str::uuid()->toString(), $this->onBehalfOf, $this->entryPoint, $this->extension);
         }
 
         return (string) $this->correlationId;
     }
 
-    /** @return array{?string, ?string, ?string, ?EntryPoint} */
+    /** @return array{?string, ?string, ?string, ?EntryPoint, ?string} */
     public function snapshot(): array
     {
-        return [$this->requester, $this->correlationId, $this->onBehalfOf, $this->entryPoint];
+        return [$this->requester, $this->correlationId, $this->onBehalfOf, $this->entryPoint, $this->extension];
     }
 }

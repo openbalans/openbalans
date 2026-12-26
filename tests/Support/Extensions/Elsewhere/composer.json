@@ -1,0 +1,9 @@
+{
+    "name": "acme/example-elsewhere",
+    "type": "openbalans-extension",
+    "autoload": {
+        "psr-4": {
+            "Tests\\Support\\Extensions\\Shop\\": ""
+        }
+    }
+}

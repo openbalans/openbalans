@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Openbalans\Core\Administrations\BelongsToAdministration;
 use Openbalans\Core\Administrations\UsesSingleTable;
 use Openbalans\Core\Models\Administration;
+use Openbalans\Core\Models\EnabledExtension;
+use Openbalans\Core\Models\ExtensionAdministration;
 use Openbalans\Core\Models\GrantedRight;
 use Openbalans\Core\Models\Installation;
 use Openbalans\Core\Models\Invitation;
@@ -31,6 +33,8 @@ $exempt = [
     Administration::class, GrantedRight::class, Installation::class, Passkey::class, PasskeyChallenge::class, RecoveryCode::class, SecurityEvent::class, SignIn::class, SignInBrake::class, User::class,
     // Whoever opens the link has no administration yet, so Invitations itself filters on it.
     Invitation::class,
+    // Which extensions are on, and where: chosen for the whole installation, outside every administration (ADR-0017).
+    EnabledExtension::class, ExtensionAdministration::class,
 ];
 
 it('finds every model in a directory', function (): void {
