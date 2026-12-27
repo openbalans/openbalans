@@ -7,11 +7,14 @@ use Openbalans\Core\Actions\Administrations\CreateAdministration;
 use Openbalans\Core\Actions\Administrations\ListAllAdministrations;
 use Openbalans\Core\Actions\Administrations\ListMyAdministrations;
 use Openbalans\Core\Actions\Administrations\PreviewOwner;
+use Openbalans\Core\Actions\Agents\ConnectAgent;
 use Openbalans\Core\Actions\Installation\ViewSecurityLog;
 use Openbalans\Core\Actions\Members\LeaveAdministration;
 use Openbalans\Core\Actions\Requester;
 use Openbalans\Core\Actions\RequesterKind;
 use Openbalans\Core\Administrations\WriteAccess;
+use Openbalans\Core\Agents\AgentConnections;
+use Openbalans\Core\Agents\AgentEntrance;
 use Openbalans\Core\Console\Install;
 use Openbalans\Core\Contracts\Actions\Operation;
 use Openbalans\Core\Contracts\Actions\Scope;
@@ -25,6 +28,7 @@ use Openbalans\Core\Members\Access;
 use Openbalans\Core\Members\CurrentUser;
 use Openbalans\Core\Members\Members;
 use Openbalans\Core\Members\RolePermissions;
+use Openbalans\Core\Models\AgentConnection;
 use Openbalans\Core\Models\GrantedRight;
 use Openbalans\Core\Models\Invitation;
 use Openbalans\Core\Models\SecurityEvent;
@@ -56,7 +60,8 @@ it('never asks for whom an action on the own account is (SEC-5)', function () us
         'account.add_passkey' => ['name', 'passkey'], 'account.change_password' => ['password'], 'account.remove_passkey' => ['passkey'], 'account.remove_password' => [],
         'account.rename_passkey' => ['passkey', 'name'], 'account.renew_recovery_codes' => [], 'account.set_app' => ['appSecret', 'code', 'password'],
         'account.start_app' => ['password'], 'account.start_passkey' => [], 'account.view' => [],
-        'administrations.list_mine' => [], 'invitations.accept' => ['token'], 'invitations.open' => ['token'], 'members.leave' => ['administration'],
+        'administrations.list_mine' => [], 'agents.connect' => ['administration', 'label', 'extension', 'propose'], 'agents.disconnect' => ['agent'], 'agents.list' => [],
+        'invitations.accept' => ['token'], 'invitations.open' => ['token'], 'members.leave' => ['administration'],
         'sign_in.confirm' => ['password', 'code'], 'sign_in.confirm_with_passkey' => ['answer'], 'sign_in.list' => [], 'sign_in.revoke' => ['signIn'],
         'sign_in.sign_out' => [], 'sign_in.start_passkey_confirmation' => [],
     ]);
@@ -77,7 +82,7 @@ it('lets a guest and the system do exactly this (SEC-5)', function () use ($sour
         'sign_in.start_passkey', 'sign_in.with_passkey', 'sign_in.with_password',
         'users.open_recovery', 'users.recover', 'users.start_recovery_app', 'users.start_recovery_passkey',
     ])->and($allowed(RequesterKind::System))->toBe([
-        'administrations.assign_owner', 'administrations.preview_owner', 'extensions.disable', 'extensions.enable', 'extensions.list', 'extensions.view',
+        'administrations.assign_owner', 'administrations.preview_owner', 'agents.preview_person', 'extensions.disable', 'extensions.enable', 'extensions.list', 'extensions.view',
         'installation.start', 'users.preview_recovery', 'users.start_recovery',
     ]);
 });
@@ -94,7 +99,7 @@ it('reaches the security log in no other way than its model and the clean-up (AU
 
 arch('only these look outside the current administration (DATA-1)')->expect(Access::class)->toOnlyBeUsedIn([
     Members::class, RolePermissions::class, InvitationLinks::class, AssignOwner::class, PreviewOwner::class, CreateAdministration::class,
-    LeaveAdministration::class, ListAllAdministrations::class, ListMyAdministrations::class, Recovery::class,
+    LeaveAdministration::class, ConnectAgent::class, ListAllAdministrations::class, ListMyAdministrations::class, Recovery::class,
 ]);
 
 it('looks outside the current administration in these ways only (DATA-1)', function (): void {
@@ -105,5 +110,7 @@ it('looks outside the current administration in these ways only (DATA-1)', funct
 
 arch('only these reach invitations, which have no administration scope (DATA-1)')->expect(Invitation::class)
     ->toOnlyBeUsedIn([Invitations::class, InvitationLinks::class, RecoveryLinks::class, Install::class]);
+
+arch('only these reach agent connections, which have no administration scope (DATA-1)')->expect(AgentConnection::class)->toOnlyBeUsedIn([AgentConnections::class, AgentEntrance::class]);
 
 arch('only these reach installation rights (SEC-5)')->expect(GrantedRight::class)->toOnlyBeUsedIn([InstallationRights::class, Install::class]);

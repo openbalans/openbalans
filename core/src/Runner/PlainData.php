@@ -13,6 +13,7 @@ use Openbalans\Core\Contracts\Actions\Text;
 use ReflectionClass;
 use ReflectionEnum;
 use ReflectionNamedType;
+use ReflectionParameter;
 use ReflectionProperty;
 use ReflectionType;
 use SensitiveParameter;
@@ -58,6 +59,30 @@ final class PlainData
         }
     }
 
+    /**
+     * The input of an action as JSON Schema, for agents (MCP-1). InputReader stays the judge of what is valid.
+     *
+     * @param  class-string<Input>  $class
+     * @return array<string, mixed>
+     */
+    public static function shape(string $class): array
+    {
+        $properties = [];
+        $required = [];
+
+        foreach (new ReflectionClass($class)->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $properties[$parameter->getName()] = self::shapeOf($parameter);
+
+            // As InputReader: without a default it has to be given, also when it may be null.
+            if (! $parameter->isDefaultValueAvailable()) {
+                $required[] = $parameter->getName();
+            }
+        }
+
+        // An empty list would be a JSON array, where the schema needs an object, so an empty part is left out.
+        return ['type' => 'object', ...($properties === [] ? [] : ['properties' => $properties]), ...($required === [] ? [] : ['required' => $required]), 'additionalProperties' => false];
+    }
+
     /** One level deep, so an input stays readable and its size has a limit. */
     private static function checkList(ReflectionProperty $field): void
     {
@@ -80,6 +105,29 @@ final class PlainData
         }
 
         self::input($list->item);
+    }
+
+    /** @return array<string, mixed> */
+    private static function shapeOf(ReflectionParameter $parameter): array
+    {
+        $type = self::name($parameter->getType());
+        $text = ($parameter->getAttributes(Text::class)[0] ?? $parameter->getAttributes(Secret::class)[0] ?? null)?->newInstance();
+        $list = ($parameter->getAttributes(ListOf::class)[0] ?? null)?->newInstance();
+
+        $field = match (true) {
+            $type === 'int' => ['type' => 'integer'],
+            $type === 'bool' => ['type' => 'boolean'],
+            $list instanceof ListOf => ['type' => 'array', 'maxItems' => $list->max, 'items' => self::shape($list->item)],
+            is_subclass_of($type, BackedEnum::class) => ['type' => 'string', 'enum' => array_map(fn (BackedEnum $case): int|string => $case->value, $type::cases())],
+            default => ['type' => 'string', 'maxLength' => $text->max ?? 0],
+        };
+
+        if ($parameter->allowsNull()) {
+            $field['type'] = [$field['type'], 'null'];
+            $field = isset($field['enum']) ? [...$field, 'enum' => [...$field['enum'], null]] : $field;
+        }
+
+        return $field;
     }
 
     /** The type of an array says nothing about what is in it, so the values are checked as well. */

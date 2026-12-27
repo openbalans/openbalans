@@ -27,9 +27,15 @@ final readonly class ActThroughExtension
             throw new NotFoundHttpException;
         }
 
-        [$requester, $correlationId, $onBehalfOf, $entryPoint] = $this->trace->snapshot();
+        $previous = $this->trace->snapshot();
+        [$requester, $correlationId, $onBehalfOf, $entryPoint] = $previous;
         $this->trace->set($requester, $correlationId, $onBehalfOf, $entryPoint, $package);
 
-        return $next($request);
+        // As Entrance does, so nothing after the route, such as the next request of a worker, acts through it.
+        try {
+            return $next($request);
+        } finally {
+            $this->trace->set(...$previous);
+        }
     }
 }

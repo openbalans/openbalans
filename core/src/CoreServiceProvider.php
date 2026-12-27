@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Queue\Console\RetryCommand;
 use Illuminate\Queue\Events\JobAttempted;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
@@ -26,23 +27,30 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\FileLoader;
 use Openbalans\Core\Administrations\CurrentAdministration;
 use Openbalans\Core\Administrations\WriteAccess;
+use Openbalans\Core\Agents\AgentEntrance;
+use Openbalans\Core\Agents\AgentTools;
 use Openbalans\Core\Console\AssignOwner;
 use Openbalans\Core\Console\CleanSecurityLog;
 use Openbalans\Core\Console\CleanSignIns;
+use Openbalans\Core\Console\ConnectAgent;
 use Openbalans\Core\Console\DisableExtension;
+use Openbalans\Core\Console\DisconnectAgent;
 use Openbalans\Core\Console\EnableExtension;
 use Openbalans\Core\Console\Install;
 use Openbalans\Core\Console\ListExtensions;
 use Openbalans\Core\Console\Recover;
 use Openbalans\Core\Contracts\Actions\OutcomeUnknown;
 use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Contracts\Agents\AgentGate;
 use Openbalans\Core\Extensions\ExtensionServiceProvider;
 use Openbalans\Core\Extensions\Manifest;
+use Openbalans\Core\Http\Middleware\IdentifyClient;
 use Openbalans\Core\Http\Middleware\IdentifyVisitor;
 use Openbalans\Core\Http\Middleware\RequireCsrfToken;
 use Openbalans\Core\Http\Middleware\RequireHttps;
 use Openbalans\Core\Http\Middleware\SecurityHeaders;
 use Openbalans\Core\Ledger\Console\CheckTriggers;
+use Openbalans\Core\Ledger\LedgerTools;
 use Openbalans\Core\Members\RolePermissions;
 use Openbalans\Core\Queue\JobContext;
 use Openbalans\Core\Queue\RetryInAdministration;
@@ -58,6 +66,9 @@ use Openbalans\Core\SignIns\Visitor;
 final class CoreServiceProvider extends ServiceProvider
 {
     private const string ROOT = __DIR__.'/..';
+
+    /** The middleware group of routes without session or CSRF token. */
+    public const string STATELESS = 'openbalans-stateless';
 
     public function register(): void
     {
@@ -85,6 +96,8 @@ final class CoreServiceProvider extends ServiceProvider
         $this->app->scoped(Runner::class, ActionRunner::class);
         $this->app->bind(Permissions::class, RolePermissions::class);
         $this->app->bind(FreshSignIn::class, RecentSignIn::class);
+        $this->app->bind(AgentGate::class, AgentEntrance::class);
+        $this->app->bind(AgentTools::class, fn (): AgentTools => new AgentTools(LedgerTools::ACTIONS));
         $this->app->singleton(Manifest::class, fn (): Manifest => new Manifest($this->app->basePath('vendor/composer/installed.php')));
         $this->app->register(ExtensionServiceProvider::class);
         $this->app->extend(RetryCommand::class, fn (): RetryCommand => new RetryInAdministration);
@@ -110,8 +123,8 @@ final class CoreServiceProvider extends ServiceProvider
         $this->keepAdministrationInJobs();
 
         $this->commands([
-            AssignOwner::class, CheckTriggers::class, CleanSecurityLog::class, CleanSignIns::class, DisableExtension::class, EnableExtension::class,
-            Install::class, ListExtensions::class, Recover::class,
+            AssignOwner::class, CheckTriggers::class, CleanSecurityLog::class, CleanSignIns::class, ConnectAgent::class, DisableExtension::class,
+            DisconnectAgent::class, EnableExtension::class, Install::class, ListExtensions::class, Recover::class,
         ]);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command(CleanSecurityLog::class)->daily();
@@ -134,6 +147,8 @@ final class CoreServiceProvider extends ServiceProvider
         $groups = $this->app->make(Router::class)->getMiddlewareGroups();
         $web = array_map(fn (string $middleware): string => is_a($middleware, PreventRequestForgery::class, true) ? RequireCsrfToken::class : $middleware, $groups['web'] ?? []);
         $groups['web'] = array_values(array_unique([RequireHttps::class, ...$web, RequireCsrfToken::class, IdentifyVisitor::class]));
+        // For clients without cookies, such as agents, which prove themselves with every request instead (ADR-0018).
+        $groups[self::STATELESS] = [RequireHttps::class, SubstituteBindings::class, IdentifyClient::class];
         $kernel->setMiddlewareGroups($groups);
     }
 

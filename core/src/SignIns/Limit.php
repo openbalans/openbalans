@@ -20,6 +20,12 @@ final readonly class Limit
         return new self('passkey', 20, 15 * 60);
     }
 
+    /** Wrong tokens of agents (ADR-0018). */
+    public static function agent(): self
+    {
+        return new self('agent', 20, 15 * 60);
+    }
+
     /** Opening and accepting an invitation together. */
     public static function link(): self
     {

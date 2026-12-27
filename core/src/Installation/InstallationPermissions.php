@@ -21,7 +21,12 @@ final readonly class InstallationPermissions
         'administrations.assign_owner', 'administrations.preview_owner', 'installation.start', 'users.preview_recovery', 'users.start_recovery',
         // Until there are screens for it, and for whoever installs an extension on the server (ADR-0017).
         'extensions.disable', 'extensions.enable', 'extensions.list', 'extensions.view',
+        // Until the screen to connect an agent exists (ADR-0018).
+        'agents.preview_person',
     ];
+
+    /** For whoever can reach the server, as the person named in the command, who must be allowed it too (ADR-0018). */
+    private const array SYSTEM_FOR_PERSON = ['agents.connect', 'agents.disconnect'];
 
     /** Proving who you are, and what somebody with a link has to do before they can. */
     private const array GUEST = [
@@ -36,7 +41,9 @@ final readonly class InstallationPermissions
     public function allows(Requester $requester, Operation $operation): bool
     {
         if ($requester->onBehalfOf instanceof Requester) {
-            return false;
+            return $requester->kind === RequesterKind::System && $requester->onBehalfOf->kind === RequesterKind::User
+                && $operation->scope === Scope::Account && in_array($operation->name, self::SYSTEM_FOR_PERSON, true)
+                && $this->allowsUser($requester->onBehalfOf->user(), $operation);
         }
 
         return match ($requester->kind) {

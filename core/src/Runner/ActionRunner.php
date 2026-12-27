@@ -242,12 +242,12 @@ final class ActionRunner implements Runner
 
     /**
      * Somebody on the server, who proved more than a sign-in can and confirms in the command itself (ADR-0017). Only
-     * outside an administration, where the system runs a fixed list of actions.
+     * outside an administration, where the system runs a fixed list of actions, for itself or for a person (ADR-0018).
      */
     private function isServer(Call $call, Requester $requester): bool
     {
         return $requester->kind === RequesterKind::System && $call->entryPoint === EntryPoint::Command && $call->administration === null
-            && ! $requester->onBehalfOf instanceof Requester && $requester->extension === null;
+            && in_array($requester->onBehalfOf?->kind, [null, RequesterKind::User], true) && $requester->extension === null;
     }
 
     /** Without the id, so a record of another administration cannot be told from one that does not exist (DATA-1). */

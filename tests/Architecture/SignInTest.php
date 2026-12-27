@@ -6,6 +6,7 @@ use Openbalans\Core\Console\CleanSignIns;
 use Openbalans\Core\CoreServiceProvider;
 use Openbalans\Core\Http\Controllers\AdminController;
 use Openbalans\Core\Http\Controllers\SignInController;
+use Openbalans\Core\Http\Middleware\IdentifyClient;
 use Openbalans\Core\Http\Middleware\IdentifyVisitor;
 use Openbalans\Core\Models\SignInBrake;
 use Openbalans\Core\Queue\JobContext;
@@ -35,7 +36,7 @@ it('compares passwords and makes hashes in one class only (SEC-1)', function () 
 
 it('tells nobody who is signed in but the middleware, the log and these (SEC-5)', function (): void {
     expect(Visitor::class)->toOnlyBeUsedIn([
-        Brakes::class, RecentSignIn::class, SignIns::class, IdentifyVisitor::class, SignInController::class, AdminController::class,
+        Brakes::class, RecentSignIn::class, SignIns::class, IdentifyVisitor::class, IdentifyClient::class, SignInController::class, AdminController::class,
         ActionLog::class, JobContext::class, CoreServiceProvider::class,
     ]);
 });

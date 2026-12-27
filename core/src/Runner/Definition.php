@@ -20,7 +20,7 @@ final readonly class Definition
 {
     /** The first part of the name of every action of the core. Elsewhere it would pass for the core in logs and on screens. */
     public const array CORE_PREFIXES = [
-        'account', 'accounts', 'administrations', 'entries', 'extensions', 'fiscal_years', 'installation', 'invitations', 'journals', 'ledger', 'members', 'sign_in', 'users',
+        'account', 'accounts', 'administrations', 'agents', 'entries', 'extensions', 'fiscal_years', 'installation', 'invitations', 'journals', 'ledger', 'members', 'sign_in', 'users',
     ];
 
     /**

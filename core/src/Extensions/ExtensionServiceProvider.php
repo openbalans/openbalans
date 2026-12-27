@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace Openbalans\Core\Extensions;
 
 use Illuminate\Contracts\Foundation\CachesRoutes;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\QueryException;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\ServiceProvider;
 use LogicException;
+use Openbalans\Core\CoreServiceProvider;
 use Openbalans\Core\Http\Middleware\ActThroughExtension;
+use Openbalans\Core\Http\Middleware\IdentifyVisitor;
 
 /**
  * The Laravel wiring of extensions, which they never do themselves. Migrations and routes of every installed extension,
@@ -39,32 +44,44 @@ final class ExtensionServiceProvider extends ServiceProvider
     }
 
     /**
-     * Below an address of its own, so it cannot take the place of a page of the core, and behind the gate. A route that
-     * gets out of either is not registered, whatever its file did.
+     * Below an address of its own, so it cannot take the place of a page of the core, and behind the gate. Those in
+     * routes/api.php have no session, cookie or CSRF token, for clients such as agents (ADR-0018); all others are in "web".
+     * A route that gets out of its address or group, or into a session, is not registered, whatever its file did.
      */
     private function loadRoutes(Installed $extension): void
     {
         $router = $this->app->make(Router::class);
-        $before = $router->getRoutes()->getRoutes();
         $prefix = 'extensions/'.$extension->id();
-        $gate = ['web', ActThroughExtension::class.':'.$extension->package];
+        $through = ActThroughExtension::class.':'.$extension->package;
+        $middleware = fn (Route $route): array => array_filter($router->gatherRouteMiddleware($route), is_string(...));
+        $refused = [];
 
         foreach ((array) glob($extension->path.'/routes/*.php') as $routes) {
+            $isStateless = basename((string) $routes) === 'api.php';
+            $gate = [$isStateless ? CoreServiceProvider::STATELESS : 'web', $through];
+            $loaded = $router->getRoutes()->getRoutes();
             $router->middleware($gate)->prefix($prefix)->group((string) $routes);
+            $required = $middleware(new Route(['GET'], $prefix, fn (): null => null)->middleware($gate));
+            $added = array_filter($router->getRoutes()->getRoutes(), fn (Route $route): bool => ! in_array($route, $loaded, true));
+            $refused = [...$refused, ...array_filter($added, fn (Route $route): bool => ! str_starts_with($route->uri(), $prefix.'/') && $route->uri() !== $prefix
+                || array_diff($required, $middleware($route)) !== []
+                || $isStateless && array_any($middleware($route), $this->isStateful(...)))];
         }
-
-        $middleware = fn (Route $route): array => array_filter($router->gatherRouteMiddleware($route), is_string(...));
-        $required = $middleware(new Route(['GET'], $prefix, fn (): null => null)->middleware($gate));
-        $added = array_filter($router->getRoutes()->getRoutes(), fn (Route $route): bool => ! in_array($route, $before, true));
-        $refused = array_filter($added, fn (Route $route): bool => ! str_starts_with($route->uri(), $prefix.'/') && $route->uri() !== $prefix
-            || array_diff($required, $middleware($route)) !== []);
 
         if ($refused !== []) {
             report(new LogicException("{$extension->package} has routes outside its address or gate, which are not registered: ".implode(', ', array_map(fn (Route $route): string => $route->uri(), $refused)).'.'));
             $routes = new RouteCollection;
-            array_map($routes->add(...), [...$before, ...array_filter($added, fn (Route $route): bool => ! in_array($route, $refused, true))]);
+            array_map($routes->add(...), array_filter($router->getRoutes()->getRoutes(), fn (Route $route): bool => ! in_array($route, $refused, true)));
             $router->setRoutes($routes);
         }
+    }
+
+    /** Without a session, a route can neither read a sign-in nor be reached with the cookie of a browser, which CSRF would have to stop. */
+    private function isStateful(string $middleware): bool
+    {
+        $class = explode(':', $middleware, 2)[0];
+
+        return array_any([StartSession::class, EncryptCookies::class, AddQueuedCookiesToResponse::class, IdentifyVisitor::class], fn (string $stateful): bool => is_a($class, $stateful, true));
     }
 
     /** @return list<Installed> */

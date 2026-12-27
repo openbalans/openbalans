@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Openbalans\Core\Administrations\BelongsToAdministration;
 use Openbalans\Core\Administrations\UsesSingleTable;
 use Openbalans\Core\Models\Administration;
+use Openbalans\Core\Models\AgentConnection;
 use Openbalans\Core\Models\EnabledExtension;
 use Openbalans\Core\Models\ExtensionAdministration;
 use Openbalans\Core\Models\GrantedRight;
@@ -33,6 +34,8 @@ $exempt = [
     Administration::class, GrantedRight::class, Installation::class, Passkey::class, PasskeyChallenge::class, RecoveryCode::class, SecurityEvent::class, SignIn::class, SignInBrake::class, User::class,
     // Whoever opens the link has no administration yet, so Invitations itself filters on it.
     Invitation::class,
+    // Whoever presents the token of an agent has no administration yet, so AgentConnections itself filters on it (ADR-0018).
+    AgentConnection::class,
     // Which extensions are on, and where: chosen for the whole installation, outside every administration (ADR-0017).
     EnabledExtension::class, ExtensionAdministration::class,
 ];

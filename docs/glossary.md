@@ -11,6 +11,8 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | action log | logboek |
 | administration | administratie |
 | administrator (of the installation) | beheerder |
+| agent (software that acts for a person, such as an AI assistant) | agent |
+| agent connection (what a person granted their agent in one administration) | agentkoppeling |
 | allocate | verdelen |
 | amount | bedrag |
 | app code (of an authenticator app) | app-code |
@@ -33,6 +35,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | clearing account | tussenrekening |
 | closed period | afgesloten periode |
 | confirmation | bevestiging |
+| connect, disconnect (an agent) | koppelen, ontkoppelen |
 | convert | omrekenen |
 | correlation id | correlatienummer |
 | credit | credit |
@@ -138,6 +141,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | suspended | opgeschort |
 | suspense account | vraagposten |
 | time window (of an app code) | tijdvak |
+| tool (an action as an agent sees it) | tool |
 | transfers | kruisposten |
 | unit currency | eenheidsvaluta |
 | unit price | stukprijs |
