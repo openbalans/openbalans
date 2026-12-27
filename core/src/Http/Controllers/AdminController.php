@@ -39,16 +39,16 @@ final readonly class AdminController
 
     public function __construct(private Entrance $entrance, private Runner $runner, private Visitor $visitor, private SecurityLogLines $lines) {}
 
-    public function overview(): Response|RedirectResponse
+    public function overview(Request $request): Response|RedirectResponse
     {
-        return $this->screen(function (): Response {
+        return $this->screen(function () use ($request): Response {
             $extensions = $this->run(ListExtensions::class, [])->extensions;
 
             return $this->page('overview', [
                 'waiting' => array_values(array_filter($extensions, fn (ExtensionSummary $extension): bool => $extension->isInstalled && ! $extension->isEnabled)),
                 'on' => count(array_filter($extensions, fn (ExtensionSummary $extension): bool => $extension->isEnabled)),
                 'lines' => $this->lines->of($this->run(ViewSecurityLog::class, ['withoutReads' => true])),
-                'enabled' => session('admin_enabled'),
+                'enabled' => $request->session()->get('admin_enabled'),
             ]);
         });
     }
@@ -96,7 +96,7 @@ final readonly class AdminController
                 return $this->extensionPage($this->details($package), in_array($for, ['all', 'chosen'], true) ? $for : null, array_map(intval(...), $chosen), $refused->refusal);
             }
 
-            session()->flash('admin_enabled', $details->name);
+            $request->session()->flash('admin_enabled', $details->name);
 
             return redirect()->route('admin');
         });
