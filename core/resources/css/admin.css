@@ -1,0 +1,126 @@
+/* The admin frame (design system: Beheer). Calm: no stickers, no illustrations. On a frame narrower than 720px the
+   sidebar becomes a bar at the bottom, measured on the frame itself. */
+@layer components {
+    .ob-admin { container: ob-admin / inline-size; display: flex; flex-direction: column; min-height: 100dvh; }
+    .ob-admin a:where(:not(.ob-btn)) { color: var(--link); }
+    .ob-admin a:where(:not(.ob-btn)):hover { color: var(--ink); }
+
+    /* The edge shows only in the dark theme, where the page has the colour of the night bars. */
+    .ob-admin-top { display: flex; align-items: center; gap: 16px; padding: 14px 28px; background: var(--night); border-bottom: 1px solid light-dark(#111c2e, #33405a); }
+    .ob-lockup-night { font-size: 22px; color: #ffffff; }
+    .ob-lockup-night b { color: #2de0cf; }
+    .ob-lockup-night img { width: 44px; height: 30px; }
+    .ob-admin-label { margin-right: auto; padding: 3px 11px; border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1.5px #2de0cf; color: #2de0cf; font-size: 13px; font-weight: 700; }
+    .ob-admin-top :focus-visible { box-shadow: 0 0 0 3px var(--night), 0 0 0 5px #7ff0e3; }
+    .ob-admin .ob-admin-back { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap-min); padding: 0 18px; border-radius: var(--radius-pill); box-shadow: inset 0 0 0 2px #ffffff; color: #ffffff; font-size: 15px; font-weight: 700; text-decoration: none; }
+    .ob-admin .ob-admin-back:hover { background: #1b2a3e; color: #ffffff; }
+    .ob-admin .ob-admin-back:focus-visible { box-shadow: inset 0 0 0 2px #ffffff, 0 0 0 3px var(--night), 0 0 0 5px #7ff0e3; }
+    .ob-admin-account { display: inline-flex; align-items: center; gap: 10px; min-height: var(--tap-min); padding: 0 10px 0 4px; border: 0; border-radius: var(--radius-pill); background: #1b2a3e; color: #ffffff; font: 600 15px var(--font-sans); cursor: pointer; }
+    .ob-admin-avatar { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: #2de0cf; color: var(--night); }
+    .ob-admin-menu { position: fixed; inset: 68px 16px auto auto; margin: 0; min-width: 220px; padding: 8px; border: 0; border-radius: 16px; background: var(--bg-raised); color: var(--ink); box-shadow: var(--shadow-outline); }
+    .ob-admin-menu a, .ob-admin-menu button { box-sizing: border-box; display: flex; align-items: center; width: 100%; min-height: var(--tap-min); padding: 0 14px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 600 15px var(--font-sans); text-align: left; text-decoration: none; cursor: pointer; }
+    .ob-admin-menu a:hover, .ob-admin-menu button:hover { background: var(--bg-neutral); }
+    .ob-admin-menu-back { display: none !important; }
+
+    .ob-admin-body { flex: 1; display: flex; }
+    .ob-admin-side { flex: none; box-sizing: border-box; width: 232px; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--night); border-right: 1px solid light-dark(#111c2e, #33405a); }
+    .ob-admin .ob-admin-side a { display: block; padding: 12px 16px; border-radius: var(--radius-pill); color: #d2dbe5; font-size: 15px; font-weight: 500; text-decoration: none; }
+    .ob-admin .ob-admin-side a:hover { background: #1b2a3e; color: #ffffff; }
+    .ob-admin .ob-admin-side a[aria-current], .ob-admin .ob-admin-bottom a[aria-current] { background: #2de0cf; color: var(--night); font-weight: 700; }
+    /* The section of the page, which is not the page itself. */
+    .ob-admin .ob-admin-side a.ob-admin-parent, .ob-admin .ob-admin-bottom a.ob-admin-parent { box-shadow: inset 0 0 0 1.5px #2de0cf; color: #ffffff; }
+    .ob-admin .ob-admin-side a:focus-visible, .ob-admin .ob-admin-bottom a:focus-visible { box-shadow: 0 0 0 3px var(--night), 0 0 0 5px #7ff0e3; }
+    .ob-admin-bottom { display: none; position: sticky; bottom: 0; justify-content: space-around; gap: 4px; padding: 8px 8px 12px; background: var(--night); border-top: 1px solid light-dark(#111c2e, #33405a); }
+    .ob-admin .ob-admin-bottom a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border-radius: 16px; color: #d2dbe5; font-size: 13px; font-weight: 500; text-decoration: none; }
+
+    .ob-admin-main { flex: 1; min-width: 0; max-width: 1048px; box-sizing: border-box; padding: 44px 40px 56px; display: flex; flex-direction: column; gap: 28px; }
+    .ob-admin-form { max-width: 820px; padding-top: 36px; gap: 24px; }
+    .ob-admin h1 { margin: 0; font: 800 40px/1.05 var(--font-display); letter-spacing: -.03em; color: var(--ink); text-wrap: balance; }
+    .ob-admin h2 { margin: 0; font: 700 22px/1.2 var(--font-display); color: var(--ink); }
+    .ob-admin-head { display: flex; flex-direction: column; gap: 6px; }
+    .ob-admin-head p { margin: 0; max-width: 600px; font-size: 17px; line-height: 1.6; }
+    .ob-admin-done { margin: 0; padding: 12px 16px; border-radius: 16px; background: var(--bg-tile); color: var(--ink); font-weight: 600; }
+    .ob-btn-auto { width: auto; }
+    /* Calm here: an outline instead of the sticker, and the heading of the alert, not that of the page. */
+    .ob-admin .ob-alert { margin-bottom: 0; box-shadow: var(--shadow-outline); }
+    .ob-admin .ob-alert h2 { font: 800 20px/1.2 var(--font-display); letter-spacing: -.02em; }
+
+    .ob-attention { display: flex; flex-direction: column; gap: 4px; padding: 22px 24px; border-radius: var(--radius-lg); background: var(--bg-cream); box-shadow: var(--shadow-outline); }
+    .ob-attention h2 { margin-bottom: 6px; }
+    .ob-task { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--line-cream); }
+    .ob-task:last-child { padding-bottom: 0; }
+    .ob-task > div { flex: 1 1 260px; min-width: 0; }
+    .ob-task b { display: block; font-weight: 600; color: var(--ink); }
+    .ob-task span { font-size: 15px; color: var(--text-strong); }
+    .ob-admin .ob-task-link { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 18px; border-radius: var(--radius-pill); box-shadow: var(--shadow-outline); color: var(--ink); font-size: 15px; font-weight: 700; text-decoration: none; }
+    .ob-admin .ob-task-primary { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+    .ob-admin .ob-task-primary:hover { color: var(--on-primary); filter: brightness(1.08); }
+    .ob-admin .ob-task-link:focus-visible { box-shadow: var(--shadow-outline), var(--focus-ring); }
+    .ob-admin .ob-task-primary:focus-visible { box-shadow: var(--focus-ring); }
+
+    .ob-admin-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+    .ob-admin-tile { display: flex; flex-direction: column; gap: 6px; padding: 20px 22px; border-radius: 20px; background: var(--bg-neutral); }
+    .ob-admin-tile h2 { font-size: 20px; }
+    .ob-admin-tile p { margin: 0; font-size: 15px; color: var(--text-strong); }
+
+    .ob-admin-log { display: flex; flex-direction: column; gap: 10px; }
+    .ob-admin-log > p { margin: 0; font-size: 15px; }
+    .ob-admin-log ul { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
+    .ob-admin-log li { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink); }
+    .ob-admin-log time { flex: 0 0 150px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .ob-admin-log li > span, .ob-admin-log li > code { flex: 1 1 240px; min-width: 0; }
+
+    .ob-admin .ob-admin-up { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap-min); align-self: flex-start; font-size: 15px; font-weight: 600; }
+    .ob-admin-warning { display: flex; gap: 14px; align-items: flex-start; padding: 18px 20px; border-radius: 20px; background: var(--bg-cream); box-shadow: var(--shadow-outline); }
+    .ob-admin-warning > svg { flex: none; margin-top: 1px; color: var(--warning); }
+    .ob-admin-warning > div { display: flex; flex-direction: column; gap: 2px; }
+    .ob-admin-warning b { font-weight: 600; color: var(--ink); }
+    .ob-admin-warning span { font-size: 15px; line-height: 1.5; color: var(--text-strong); }
+    .ob-admin-warning small { font-size: 13px; color: var(--text-muted); }
+    .ob-admin code { font: 600 13px ui-monospace, monospace; color: var(--ink); overflow-wrap: anywhere; }
+
+    .ob-admin-grants { display: flex; flex-wrap: wrap; gap: 16px; }
+    .ob-admin-grants > section { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 20px 22px; border-radius: var(--radius-lg); }
+    .ob-admin-grants h2 { font-size: 20px; }
+    .ob-admin-grants ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .ob-admin-grants li { display: flex; gap: 10px; font-size: 15px; line-height: 1.5; color: var(--text-strong); }
+    .ob-admin-grants li > svg { flex: none; margin-top: 1px; }
+    .ob-admin-may { background: var(--bg-tile); }
+    .ob-admin-may svg { color: var(--positive); }
+    .ob-admin-may-not { background: var(--bg-neutral); }
+    .ob-admin-may-not svg { color: var(--negative); }
+    .ob-admin-new { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); font-size: 13px; font-weight: 700; }
+
+    .ob-admin-enable { display: flex; flex-direction: column; gap: 24px; }
+    .ob-admin-for { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+    .ob-admin-for > legend { margin-bottom: 10px; padding: 0; font: 700 20px var(--font-display); color: var(--ink); }
+    .ob-choice { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; min-height: 56px; padding: 14px 16px; border-radius: 16px; background: var(--bg-raised); box-shadow: inset 0 0 0 1.5px var(--line-control); }
+    label.ob-choice, .ob-choice > label { display: flex; flex-direction: row; gap: 14px; align-items: flex-start; }
+    .ob-choice:has(> input:checked), .ob-choice:has(> label > input:checked) { background: var(--bg-tile); box-shadow: inset 0 0 0 2.5px var(--primary); }
+    .ob-choice b { display: block; font-weight: 600; color: var(--ink); }
+    .ob-choice small { display: block; font-size: 14px; line-height: 1.45; color: var(--text-muted); }
+    .ob-choice p, .ob-admin-for > p { margin: 0 0 0 38px; font-size: 15px; }
+    .ob-admin input[type=radio], .ob-admin input[type=checkbox] { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--primary); }
+    .ob-admin-chosen { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 0 38px; padding: 0; border: 0; min-width: 0; }
+    .ob-admin-chosen label { display: flex; gap: 8px; align-items: center; min-height: var(--tap-min); font-size: 15px; color: var(--ink); }
+    .ob-admin-chosen input[type=checkbox] { width: 22px; height: 22px; }
+    .ob-admin-ignored { display: none; }
+    .ob-admin-for:has(input[value=all]:checked) .ob-admin-ignored { display: block; }
+    .ob-admin-trust { display: flex; gap: 12px; align-items: flex-start; min-height: var(--tap-min); font-size: 16px; line-height: 1.5; color: var(--ink); }
+    .ob-admin-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .ob-admin-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+    .ob-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    @container ob-admin (max-width: 720px) {
+        .ob-admin-side, .ob-admin-back, .ob-admin-name { display: none; }
+        .ob-admin .ob-admin-back { display: none; }
+        .ob-admin-menu-back { display: flex !important; }
+        .ob-admin-bottom { display: flex; }
+        .ob-admin-top { gap: 10px; padding: 10px 16px; }
+        .ob-lockup-night { gap: 8px; font-size: 19px; }
+        .ob-lockup-night img { width: 38px; height: 26px; }
+        .ob-admin-main { padding: 24px 16px 96px; }
+        .ob-admin h1 { font-size: 32px; }
+        .ob-admin-chosen, .ob-choice p { margin-left: 0; }
+    }
+}

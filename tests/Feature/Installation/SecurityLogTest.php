@@ -179,3 +179,17 @@ it('shows the log to an administrator, newest first and in pages', function (): 
         ->and(array_column($ofAccess, 'action'))->toBe(['installation.view_security_log', 'probes.installation'])
         ->and($this->askOutside($this->eva, ViewSecurityLog::class, ['before' => $page[49]->id])->entries)->toHaveCount(2);
 });
+
+it('leaves out what only read, when asked, in the query itself', function (): void {
+    $row = ['kind' => 'access', 'call_id' => '00000000-0000-4000-8000-000000000000', 'correlation_id' => 'x', 'result' => 'succeeded', 'occurred_at' => '2026-12-01 00:00:00'];
+    DB::table('security_log')->insert([
+        [...$row, 'action' => 'probes.changed', 'changes' => '{"mode":{"old":"a","new":"b"}}', 'outcome' => null],
+        [...$row, 'action' => 'sign_in.with_password', 'changes' => null, 'outcome' => 'accepted'],
+        [...$row, 'action' => 'probes.refused', 'changes' => null, 'outcome' => null, 'result' => 'refused'],
+        ...array_fill(0, 60, [...$row, 'action' => 'probes.read', 'changes' => null, 'outcome' => null]),
+    ]);
+
+    $events = $this->askOutside($this->eva, ViewSecurityLog::class, ['withoutReads' => true])->entries;
+
+    expect(array_column($events, 'action'))->toBe(['probes.refused', 'sign_in.with_password', 'probes.changed']);
+});

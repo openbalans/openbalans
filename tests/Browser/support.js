@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test as base } from '@playwright/test';
 
 export const path = '/trial/scripts';
@@ -58,5 +59,18 @@ export const clickSubmit = (page) => page.evaluate(() => {
     };
     find(document).click();
 });
+
+// The virtual phone of Chrome, with a key that prepare.php has given to somebody.
+export const addPasskey = async (page, testInfo, { isVerified = true, hasKey = true, who = testInfo.project.name } = {}) => {
+    const client = await page.context().newCDPSession(page);
+    await client.send('WebAuthn.enable');
+    const { authenticatorId } = await client.send('WebAuthn.addVirtualAuthenticator', {
+        options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: isVerified, automaticPresenceSimulation: true },
+    });
+    if (!hasKey) return;
+
+    const keys = JSON.parse(readFileSync('storage/framework/testing/browser-passkeys.json'));
+    await client.send('WebAuthn.addCredential', { authenticatorId, credential: { ...keys[who], isResidentCredential: true, rpId: 'localhost', signCount: 1 } });
+};
 
 export { expect };

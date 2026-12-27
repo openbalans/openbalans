@@ -139,7 +139,7 @@ final class CoreServiceProvider extends ServiceProvider
 
     private function loadResources(): void
     {
-        foreach (['health', 'sign-in', ...($this->app->environment('local', 'testing') ? ['trial'] : [])] as $routes) {
+        foreach (['health', 'sign-in', 'admin', ...($this->app->environment('local', 'testing') ? ['trial'] : [])] as $routes) {
             $this->loadRoutesFrom(self::ROOT."/routes/{$routes}.php");
         }
 

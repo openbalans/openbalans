@@ -5,6 +5,7 @@
     --bg-raised: light-dark(#ffffff, #1b2a3e);
     --bg-cream: light-dark(#fff8e1, #2a2614);
     --bg-tile: light-dark(#f3fbf9, #16283a);
+    --bg-neutral: light-dark(#f4f5f7, #1b2a3e);
     --ink: light-dark(#111c2e, #ffffff);
     --text: light-dark(#33414f, #d2dbe5);
     --text-strong: light-dark(#22303d, #e6ecf2);
@@ -12,7 +13,12 @@
     --primary: light-dark(#077a73, #2de0cf);
     --on-primary: light-dark(#ffffff, #111c2e);
     --link: light-dark(#0b5f59, #7ff0e3);
+    --line: light-dark(#e3e8ec, #33405a);
+    --line-cream: light-dark(#e8d9a8, #5a4f2a);
     --line-control: light-dark(#6b7785, #8a9bb0);
+    --positive: light-dark(#0b6b3a, #7ee2a8);
+    --negative: light-dark(#b42318, #ff9c8f);
+    --warning: light-dark(#8a5a00, #ffe08a);
     --focus: light-dark(#077a73, #7ff0e3);
     --night: #111c2e;
 

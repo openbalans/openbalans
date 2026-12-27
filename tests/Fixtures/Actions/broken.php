@@ -357,3 +357,9 @@ final class TakesHugeList implements Action
         return new NoteOutput(count($input->items), '');
     }
 }
+
+#[Operation('extensions.enable', Permission::Read)]
+final class CoreName implements Action
+{
+    use DoesNothing;
+}

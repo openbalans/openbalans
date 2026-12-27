@@ -1,6 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { expect, expectProblems, test, writesOf } from './support.js';
+import { addPasskey, expect, expectProblems, test, writesOf } from './support.js';
 
 const password = 'invented horse staple';
 const unprocessable = '422 (Unprocessable Content)';
@@ -20,19 +19,6 @@ const fillPassword = async (page, email, typed = password) => {
     await page.getByLabel('E-mailadres').fill(email);
     await page.getByLabel('Wachtwoord', { exact: true }).fill(typed);
     await page.getByRole('button', { name: 'Verder' }).click();
-};
-
-// The virtual phone of Chrome, with a key that prepare.php has given to somebody.
-const addPasskey = async (page, testInfo, { isVerified = true, hasKey = true } = {}) => {
-    const client = await page.context().newCDPSession(page);
-    await client.send('WebAuthn.enable');
-    const { authenticatorId } = await client.send('WebAuthn.addVirtualAuthenticator', {
-        options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: isVerified, automaticPresenceSimulation: true },
-    });
-    if (!hasKey) return;
-
-    const keys = JSON.parse(readFileSync('storage/framework/testing/browser-passkeys.json'));
-    await client.send('WebAuthn.addCredential', { authenticatorId, credential: { ...keys[testInfo.project.name], isResidentCredential: true, rpId: 'localhost', signCount: 1 } });
 };
 
 test('signs in with a passkey and out again', async ({ page }, testInfo) => {

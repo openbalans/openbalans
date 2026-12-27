@@ -4,6 +4,7 @@
 @import 'tailwindcss' source(none);
 @import './tokens.css';
 @import './components.css';
+@import './admin.css';
 
 @source '../views/**/*.blade.php';
 @source '../pages/**/*.blade.php';

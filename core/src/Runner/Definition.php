@@ -18,6 +18,11 @@ use ReflectionParameter;
 /** Reads an action and refuses it when its work could be reached without the runner, or when it uses models. */
 final readonly class Definition
 {
+    /** The first part of the name of every action of the core. Elsewhere it would pass for the core in logs and on screens. */
+    public const array CORE_PREFIXES = [
+        'account', 'accounts', 'administrations', 'entries', 'extensions', 'fiscal_years', 'installation', 'invitations', 'journals', 'ledger', 'members', 'sign_in', 'users',
+    ];
+
     /**
      * @param  class-string  $action
      * @param  class-string<Input>  $input
@@ -87,12 +92,14 @@ final readonly class Definition
             throw new InvalidAction($class->name, 'needs a name such as "entries.reverse".');
         }
 
+        $isCore = preg_match('/^Openbalans\\\\Core\\\\/', $class->name) === 1;
         $problem = match (true) {
+            ! $isCore && in_array(explode('.', $operation->name)[0], self::CORE_PREFIXES, true) => 'has a name that is reserved for the core.',
             $operation->installationRight !== null && $operation->scope !== Scope::Installation => 'names an installation right, which only the scope Installation has.',
             $operation->scope === Scope::Administration => null,
             $operation->needsOwner => 'needs an owner, which only an administration has.',
             ! in_array($operation->permission, [Permission::Read, Permission::Manage], true) => 'can only read or manage outside an administration.',
-            preg_match('/^Openbalans\\\\Core\\\\/', $class->name) !== 1 => 'can only work inside an administration, because it is not part of the core.',
+            ! $isCore => 'can only work inside an administration, because it is not part of the core.',
             default => null,
         };
 

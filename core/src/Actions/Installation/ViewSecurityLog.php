@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Openbalans\Core\Actions\Installation;
 
+use Illuminate\Database\Eloquent\Builder;
 use Openbalans\Core\Contracts\Actions\Action;
 use Openbalans\Core\Contracts\Actions\Changes;
 use Openbalans\Core\Contracts\Actions\InstallationRight;
@@ -29,6 +30,10 @@ final readonly class ViewSecurityLog implements Action
 
         if ($input->kind instanceof SecurityEventKind) {
             $query->where('kind', $input->kind);
+        }
+
+        if ($input->withoutReads) {
+            $query->where(fn (Builder $events): Builder => $events->whereNotNull('changes')->orWhereNotNull('outcome')->orWhere('result', '<>', 'succeeded'));
         }
 
         if ($input->before !== null) {

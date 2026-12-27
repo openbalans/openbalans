@@ -16,7 +16,7 @@ Screen, API, MCP, jobs and commands need the same checks and log (ARC-2, AUD-1, 
 - Every action names its subject and changes; nothing else is logged. In the changes and the reason, the runner masks an IBAN with a right length and checksum and at least 10 digits, and any text in the Dutch form; it misses numbers without a country code, foreign ones with a typing error or fewer digits and unusual separators, and now and then masks other text that happens to pass. All viewing is logged until roles exist (AUD-4).
 - `Entrance` sets requester, entry point and administration, and will carry the idempotency key (API-3). Through MCP only AI enters, always on behalf of a user. `Permissions` must allow both, and refuses everything until roles exist.
 - A human always confirms (AI-1). "Enable posting" in MCP-2 therefore means that AI may submit something for posting, never finalize it. The runner stops AI at `propose`.
-- `needsConfirmation` only checks for a user on the screen. The screen must ask. A confirmation bound to action and input comes with the first screen that needs it.
+- `needsConfirmation` only checks for a user on the screen. The screen must ask. There the binding to action and input is the form, protected by its CSRF token, which sends back what it showed for the action to check, as `extensions.enable` does with its capabilities (ADR-0017). A token bound in the runner comes with the first screen that confirms something its form does not show.
 - `SameEverywhere::prove()` compares all entry points. A test finds actions without it.
 
 ## Consequences

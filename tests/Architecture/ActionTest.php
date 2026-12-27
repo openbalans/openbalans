@@ -26,6 +26,7 @@ use Openbalans\Core\Runner\PlainData;
 use Symfony\Component\Finder\Finder;
 use Tests\Fixtures\Actions\BadName;
 use Tests\Fixtures\Actions\ChildAction;
+use Tests\Fixtures\Actions\CoreName;
 use Tests\Fixtures\Actions\NoOperation;
 use Tests\Fixtures\Actions\NotFinal;
 use Tests\Fixtures\Actions\NoWork;
@@ -79,6 +80,12 @@ it('has only well-formed actions with a unique name, in the Actions namespace (A
 
     expect(array_unique($names))->toBe($names)
         ->and(preg_grep('/^\w+\\\\\w+\\\\(Ledger\\\\)?Actions\\\\/', $actions, PREG_GREP_INVERT))->toBe([]);
+});
+
+it('keeps the names of the core for the core, so an extension cannot pass for one (ARC-1)', function () use ($sources): void {
+    $prefixes = array_map(fn (string $action): string => explode('.', Definition::of($action)->operation->name)[0], array_values(preg_grep('/^Openbalans\\\\Core\\\\/', ActionClasses::in($sources))));
+
+    expect(array_values(array_diff(array_unique($prefixes), Definition::CORE_PREFIXES)))->toBe([]);
 });
 
 it('has only plain data as input and output (ARC-2)', function () use ($sources): void {
@@ -197,6 +204,7 @@ it('refuses a broken action, also at run time in an extension (ARC-1)', function
     'owner of the installation' => [OwnerOutside::class, 'owner'],
     'posting outside an administration' => [PostsOutside::class, 'read or manage'],
     'outside an administration, not in the core' => [OutsideCore::class, 'core'],
+    'name of the core outside the core' => [CoreName::class, 'reserved'],
     'list without a type' => [TakesUnnamedList::class, 'ListOf'],
     'list of lists' => [TakesListOfLists::class, 'list inside a list'],
     'list without room' => [TakesEmptyList::class, 'between 1 and 1000'],
