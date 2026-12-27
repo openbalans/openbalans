@@ -133,6 +133,20 @@ it('brakes an IP address after 20 unknown tokens in 15 minutes, but never a vali
     $this->callAgent('obagent_wrong22', 'read', ['id' => $this->noteOfA->id])->assertExactJson(['refusal' => 'unknown_agent']);
 });
 
+it('brakes one connection after 60 calls in a minute, and no other (ADR-0018, ADR-0019)', function (): void {
+    $busy = $this->connect($this->anna);
+    $other = $this->connect($this->anna, label: 'Other');
+
+    foreach (range(1, 60) as $call) {
+        $this->callAgent($busy->token, 'read', ['id' => $this->noteOfA->id])->assertJsonPath('output.body', 'from A');
+    }
+
+    $this->callAgent($busy->token, 'read', ['id' => $this->noteOfA->id])->assertExactJson(['refusal' => 'too_many_tries']);
+    $this->callAgent($other->token, 'read', ['id' => $this->noteOfA->id])->assertJsonPath('output.body', 'from A');
+    $this->travel(61)->seconds();
+    $this->callAgent($busy->token, 'read', ['id' => $this->noteOfA->id])->assertJsonPath('output.body', 'from A');
+});
+
 it('lets a token in only through the extension it was connected for (ADR-0018)', function (): void {
     $connected = $this->connect($this->anna, extension: 'openbalans/mcp');
 

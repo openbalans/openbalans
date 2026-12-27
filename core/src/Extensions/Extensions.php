@@ -70,19 +70,6 @@ final readonly class Extensions
     }
 
     /**
-     * The installed extensions that are on. Asks nothing of the database when none is installed.
-     *
-     * @return list<Installed>
-     */
-    public function enabled(): array
-    {
-        $installed = $this->installed();
-        $enabled = $installed === [] ? [] : EnabledExtension::query()->whereIn('package', array_keys($installed))->pluck('package')->all();
-
-        return array_values(array_filter($installed, fn (Installed $extension): bool => in_array($extension->package, $enabled, true)));
-    }
-
-    /**
      * Installed, or on and no longer installed.
      *
      * @return list<string>

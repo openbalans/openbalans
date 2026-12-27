@@ -1,0 +1,16 @@
+{
+    "name": "openbalans/mcp",
+    "type": "openbalans-extension",
+    "description": "An MCP server for Openbalans: lets a person's own agent read and draft entries through the actions, with a token from the app.",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4.1",
+        "laravel/mcp": "^1.4",
+        "openbalans/core": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Openbalans\\Mcp\\": "src/"
+        }
+    }
+}

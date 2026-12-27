@@ -46,17 +46,16 @@ final readonly class AgentEntrance implements AgentGate
     }
 
     /**
-     * A valid token passes without the brake, so a stranger who guesses from the same address cannot stop a working agent.
-     * Only unknown tokens count, and are refused once the address has too many (ADR-0010).
+     * A valid token passes without the brake of its address, so a stranger who guesses from the same address cannot stop a
+     * working agent. Only unknown tokens count there, and are refused once the address has too many (ADR-0010). A valid
+     * one has a brake of its own on how often it calls (ADR-0019).
      */
     private function admit(#[SensitiveParameter] string $token, string $extension): AgentConnection|string
     {
         $connection = $this->connections->find($token, $extension);
 
         if ($connection instanceof AgentConnection && User::mayAct($connection->user_id)) {
-            $this->connections->touch($connection);
-
-            return $connection;
+            return $this->call($connection);
         }
 
         $limit = Limit::agent();
@@ -69,5 +68,21 @@ final readonly class AgentEntrance implements AgentGate
         $this->brakes->countFailure($limit, $brake);
 
         return AgentRefusal::UNKNOWN_AGENT;
+    }
+
+    private function call(AgentConnection $connection): AgentConnection|string
+    {
+        $limit = Limit::agentCalls();
+        $brake = $this->brakes->lockAgent($connection->id, $limit);
+
+        if ($this->brakes->secondsToWait($limit, $brake) > 0) {
+            return AgentRefusal::TOO_MANY_TRIES;
+        }
+
+        // Here every call counts, not only a failure.
+        $this->brakes->countFailure($limit, $brake);
+        $this->connections->touch($connection);
+
+        return $connection;
     }
 }

@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\View;
 use Openbalans\Core\Actions\Extensions\DisableExtension;
 use Openbalans\Core\Contracts\Extensions\Capability;
+use Openbalans\Core\Extensions\Extensions;
 use Openbalans\Core\Extensions\ExtensionServiceProvider;
 use Openbalans\Core\Extensions\Installed;
 use Openbalans\Core\Extensions\Manifest;
@@ -32,23 +34,26 @@ it('finds installed packages of the type openbalans-extension that declare thems
         ]);
 });
 
-it('finds no extension in this installation, so the core runs without any (ARC-5)', function (): void {
-    expect(new Manifest(base_path('vendor/composer/installed.php'))->packages())->toBe([]);
+it('finds only the MCP extension in this installation, and none is on until an administrator turns it on (ARC-5, ADR-0017)', function (): void {
+    app()->instance(Manifest::class, new Manifest(base_path('vendor/composer/installed.php')));
+
+    expect(array_keys(app(Manifest::class)->packages()))->toBe(['openbalans/mcp'])
+        ->and(app(Extensions::class)->activation('openbalans/mcp'))->toBeNull()
+        ->and(DB::table('extensions')->count())->toBe(0);
 });
 
-it('registers the migrations and routes of every installed extension, and the rest of enabled ones only', function (): void {
+it('registers everything of every installed extension, and answers on its routes only while it is on (ADR-0017)', function (): void {
     $bank = dirname(__DIR__, 2).'/Support/Extensions/Bank';
     ($this->boot)();
 
     expect(app('migrator')->paths())->toContain($bank.'/database/migrations')
-        ->and(View::exists('openbalans--example-bank::hello'))->toBeFalse()
-        ->and(app('translator')->getLoader()->namespaces())->not->toHaveKey('openbalans--example-bank');
+        ->and(View::make('openbalans--example-bank::hello')->render())->toContain('Hallo van de voorbeeldbank.')
+        ->and(app('translator')->getLoader()->namespaces())->toHaveKey('openbalans--example-bank');
     $this->get('/extensions/openbalans--example-bank/example-bank')->assertNotFound();
 
+    // Without starting again, as for a worker that runs on.
     $this->turnOn(self::BANK);
-    ($this->boot)();
 
-    expect(View::make('openbalans--example-bank::hello')->render())->toContain('Hallo van de voorbeeldbank.');
     $this->get('/extensions/openbalans--example-bank/example-bank')->assertOk()->assertSee('Example bank');
     $this->get('/example-bank')->assertNotFound();
 });
@@ -109,10 +114,10 @@ it('names the vendor as maker when its first author has no name it can show', fu
     expect([$odd->maker(), $odd->author, $odd->name('de'), $odd->description('en'), $odd->declaration->capabilities()])->toBe(['acme', null, 'Vreemd', 'Odd.', []]);
 });
 
-it('starts without extensions before the first migration (ARC-5)', function (): void {
+it('starts without asking the database, so it boots before the first migration or without a database at all (ARC-5)', function (): void {
     $this->turnOn(self::BANK);
     $connection = config('database.default');
-    config(['database.connections.unmigrated' => ['driver' => 'sqlite', 'database' => ':memory:'], 'database.default' => 'unmigrated']);
+    config(['database.default' => 'invented']);
 
     try {
         ($this->boot)();
@@ -120,17 +125,5 @@ it('starts without extensions before the first migration (ARC-5)', function (): 
         config(['database.default' => $connection]);
     }
 
-    expect(View::exists('openbalans--example-bank::hello'))->toBeFalse();
-});
-
-it('lets any other problem with the database through', function (): void {
-    $this->turnOn(self::BANK);
-    $connection = config('database.default');
-    config(['database.default' => 'invented']);
-
-    try {
-        expect($this->boot)->toThrow(InvalidArgumentException::class);
-    } finally {
-        config(['database.default' => $connection]);
-    }
+    expect(View::exists('openbalans--example-bank::hello'))->toBeTrue();
 });

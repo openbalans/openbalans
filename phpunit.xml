@@ -20,6 +20,7 @@
     <source>
         <include>
             <directory>core</directory>
+            <directory>extensions</directory>
         </include>
         <!-- PHP runs the compiled copy, so these would always count as not covered. The tests of the screens cover them. -->
         <exclude>

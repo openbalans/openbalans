@@ -30,7 +30,8 @@
     "require": {
         "php": "^8.4.1",
         "laravel/framework": "^13.17",
-        "openbalans/core": "@dev"
+        "openbalans/core": "@dev",
+        "openbalans/mcp": "@dev"
     },
     "require-dev": {
         "ext-gmp": "*",
@@ -84,6 +85,7 @@
     "extra": {
         "laravel": {
             "dont-discover": [
+                "laravel/mcp",
                 "laravel/passkeys"
             ]
         }

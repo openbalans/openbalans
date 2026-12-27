@@ -7,7 +7,6 @@ namespace Openbalans\Core\Extensions;
 use Illuminate\Contracts\Foundation\CachesRoutes;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
-use Illuminate\Database\QueryException;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
@@ -19,9 +18,9 @@ use Openbalans\Core\Http\Middleware\ActThroughExtension;
 use Openbalans\Core\Http\Middleware\IdentifyVisitor;
 
 /**
- * The Laravel wiring of extensions, which they never do themselves. Migrations and routes of every installed extension,
- * so a process that sees another set of enabled ones, or cached routes, stays right: ActThroughExtension decides per
- * request. Views and translations of enabled ones only, as they were when this process started.
+ * The Laravel wiring of extensions, which they never do themselves. Migrations, routes, views and translations of every
+ * installed extension, without asking the database, so a process that sees another set of enabled ones, a worker that
+ * runs on, or cached routes, stays right: ActThroughExtension decides per request (ARC-5).
  */
 final class ExtensionServiceProvider extends ServiceProvider
 {
@@ -32,14 +31,11 @@ final class ExtensionServiceProvider extends ServiceProvider
 
         foreach ($extensions->installed() as $extension) {
             $this->loadMigrationsFrom(array_filter([$extension->path.'/database/migrations'], is_dir(...)));
+            $this->loadResources($extension);
 
             if (! $routesAreCached) {
                 $this->loadRoutes($extension);
             }
-        }
-
-        foreach ($this->enabled($extensions) as $extension) {
-            $this->loadResources($extension);
         }
     }
 
@@ -82,23 +78,6 @@ final class ExtensionServiceProvider extends ServiceProvider
         $class = explode(':', $middleware, 2)[0];
 
         return array_any([StartSession::class, EncryptCookies::class, AddQueuedCookiesToResponse::class, IdentifyVisitor::class], fn (string $stateful): bool => is_a($class, $stateful, true));
-    }
-
-    /** @return list<Installed> */
-    private function enabled(Extensions $extensions): array
-    {
-        try {
-            return $extensions->enabled();
-        } catch (QueryException $exception) {
-            // Before the first migration, the core starts without extensions (ARC-5).
-            return $this->isMissingTable($exception) ? [] : throw $exception;
-        }
-    }
-
-    /** SQLite has no code of its own for it. */
-    private function isMissingTable(QueryException $exception): bool
-    {
-        return in_array($exception->getCode(), ['42P01', '42S02'], true) || str_contains($exception->getMessage(), 'no such table');
     }
 
     private function loadResources(Installed $extension): void

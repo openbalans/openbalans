@@ -26,6 +26,12 @@ final readonly class Limit
         return new self('agent', 20, 15 * 60);
     }
 
+    /** Calls of one agent connection, which is let in, as many as a person could follow (ADR-0019). */
+    public static function agentCalls(): self
+    {
+        return new self('agent_calls', 60, 60);
+    }
+
     /** Opening and accepting an invitation together. */
     public static function link(): self
     {

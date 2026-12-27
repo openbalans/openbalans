@@ -32,7 +32,7 @@ interface AgentGate
      * @param  Closure(Agent): T  $callback
      * @return T
      *
-     * @throws Refused unknown_agent for a token that is unknown, revoked or for another extension, or whose person may not act; too_many_tries after many wrong ones
+     * @throws Refused unknown_agent for a token that is unknown, revoked or for another extension, or whose person may not act; too_many_tries after many wrong ones from one address, or too many calls of one connection
      */
     public function enter(#[SensitiveParameter] string $token, Closure $callback): mixed;
 }

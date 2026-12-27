@@ -26,6 +26,12 @@ final readonly class Brakes
         return $this->lock("ip:{$limit->purpose}:{$this->network()}", $limit->seconds);
     }
 
+    /** Of one agent connection, whatever its address. */
+    public function lockAgent(int $connection, Limit $limit): SignInBrake
+    {
+        return $this->lock("agent:{$connection}:{$limit->purpose}", $limit->seconds);
+    }
+
     /** Also for an address that nobody has, because a wait for known ones only would give those away. Stored as a keyed hash. */
     public function lockEmail(#[SensitiveParameter] string $email): void
     {

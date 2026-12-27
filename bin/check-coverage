@@ -15,6 +15,7 @@ const MINIMUMS = [
     'core/src/Contracts' => 95,
     'core/src/Ui' => 80,
     'core' => 80,
+    'extensions' => 80,
 ];
 
 $fail = function (string $message): never {
