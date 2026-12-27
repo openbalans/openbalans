@@ -5,6 +5,10 @@
 
 create or replace function public.ledger_guard_administration() returns trigger language plpgsql
 set search_path = pg_catalog, pg_temp as $$
+declare
+    -- Row-level security shows only the administration in this setting (ADR-0020), so the check sets the one it guards.
+    -- A refusal undoes the change with the statement; otherwise the end of this function puts the setting back.
+    setting text := coalesce(current_setting('openbalans.administration', true), '');
 begin
     if tg_op = 'UPDATE' then
         if new.id <> old.id then
@@ -20,10 +24,14 @@ begin
         raise exception 'DATA-1: delete an administration or change its base currency in a READ COMMITTED transaction';
     end if;
 
+    perform set_config('openbalans.administration', old.id::text, true);
+
     if exists (select 1 from public.periods where administration_id = old.id)
         or exists (select 1 from public.journal_entries where administration_id = old.id) then
         raise exception 'DATA-1: an administration with periods or entries keeps its base currency and cannot be deleted';
     end if;
+
+    perform set_config('openbalans.administration', setting, true);
 
     if tg_op = 'DELETE' then
         return old;

@@ -7,6 +7,7 @@ namespace Openbalans\Core\Invitations;
 use Illuminate\Support\Facades\Date;
 use Openbalans\Core\Actions\Invitations\LinkFailure;
 use Openbalans\Core\Actions\Users\ProofKind;
+use Openbalans\Core\Administrations\AcrossAdministrations;
 use Openbalans\Core\Contracts\Actions\Changes;
 use Openbalans\Core\Contracts\Actions\InstallationRight;
 use Openbalans\Core\Contracts\Actions\Refused;
@@ -23,11 +24,11 @@ final readonly class RecoveryLinks
 {
     private const int MAX_PROOF_FAILURES = 5;
 
-    public function __construct(private InstallationRights $rights, private Proofs $proofs) {}
+    public function __construct(private InstallationRights $rights, private Proofs $proofs, private AcrossAdministrations $across) {}
 
     public function open(#[SensitiveParameter] string $token): Invitation
     {
-        $link = Invitation::query()->where('token_hash', hash('sha256', $token))->where('purpose', InvitationPurpose::Recovery)->first();
+        $link = $this->across->run(fn (): ?Invitation => Invitation::query()->where('token_hash', hash('sha256', $token))->where('purpose', InvitationPurpose::Recovery)->first());
         // Nobody made it when it comes from the server.
         $isGood = $link?->isOpen() === true && User::mayAct((int) $link->user_id) && ! $link->hasBlockedInviter()
             && ($link->invited_by === null || $this->rights->holds($link->invited_by, InstallationRight::ManageInstallation));
@@ -38,7 +39,7 @@ final readonly class RecoveryLinks
     /** After the administrations and before the user, as in ADR-0010. */
     public function lock(Invitation $link): Invitation
     {
-        return Invitation::query()->lockForUpdate()->findOrFail($link->id);
+        return $this->across->run(fn (): Invitation => Invitation::query()->lockForUpdate()->findOrFail($link->id));
     }
 
     /** Refuses a wrong one, and counts it for the link and for the person. Lock both first. */
@@ -53,13 +54,13 @@ final readonly class RecoveryLinks
         }
 
         $this->proofs->countFailure($person);
-        $link->update(['proof_failures' => $link->proof_failures + 1]);
+        $this->across->run(fn (): bool => $link->update(['proof_failures' => $link->proof_failures + 1]));
 
         if ($link->proof_failures < self::MAX_PROOF_FAILURES) {
             throw new SetupMistake(LinkFailure::INVALID_INPUT, ['proof' => 'invalid'], SignInResult::WrongProof);
         }
 
-        $link->update(['revoked_at' => Date::now()]);
+        $this->across->run(fn (): bool => $link->update(['revoked_at' => Date::now()]));
         $changes->changed('is_revoked', false, true);
 
         throw new SetupMistake(LinkFailure::INVALID_LINK, guess: SignInResult::WrongProof);
@@ -67,6 +68,6 @@ final readonly class RecoveryLinks
 
     public function use(Invitation $link): void
     {
-        $link->update(['used_at' => Date::now()]);
+        $this->across->run(fn (): bool => $link->update(['used_at' => Date::now()]));
     }
 }

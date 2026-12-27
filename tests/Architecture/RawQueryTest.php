@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 use Illuminate\Contracts\Database\ConcurrencyErrorDetector;
 use Illuminate\Contracts\Database\LostConnectionDetector;
+use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Database\Events\TransactionBeginning;
+use Illuminate\Database\Events\TransactionCommitted;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +42,13 @@ $allowed = [
         ConnectionInterface::class => 1, Builder::class => 1, Expression::class => 1, 'connection' => 1, 'from' => 2,
     ],
     'core/src/Administrations/BelongsToAdministration.php' => ['newBaseQueryBuilder' => 1, 'getConnection' => 1],
+    // Only sets the administration and scope of each PostgreSQL session for its row-level security, and asks whether the login
+    // ignores it, no administration data (ADR-0020).
+    'core/src/Administrations/RowSecurity.php' => [
+        LostConnectionDetector::class => 1, Connection::class => 1, DatabaseManager::class => 1,
+        ConnectionEstablished::class => 1, TransactionBeginning::class => 1, TransactionCommitted::class => 1,
+        TransactionRolledBack::class => 1, PDO::class => 5, 'connection' => 5,
+    ],
     'core/src/Administrations/SingleTableQuery.php' => [
         ConnectionInterface::class => 1, Builder::class => 1, 'connection' => 1,
     ],

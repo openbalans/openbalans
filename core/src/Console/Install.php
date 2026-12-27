@@ -12,6 +12,7 @@ use Openbalans\Core\Actions\Installation\StartInstallation;
 use Openbalans\Core\Actions\NoInput;
 use Openbalans\Core\Actions\Requester;
 use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Administrations\RowSecurity;
 use Openbalans\Core\Contracts\Actions\Output;
 use Openbalans\Core\Contracts\Actions\Refused;
 use Openbalans\Core\Contracts\Actions\Runner;
@@ -28,7 +29,7 @@ final class Install extends Command
 
     protected $description = 'Check this server and make a link for the first administrator';
 
-    public function handle(Entrance $entrance, Runner $runner, AppUrl $appUrl): int
+    public function handle(Entrance $entrance, Runner $runner, AppUrl $appUrl, RowSecurity $rows): int
     {
         $problems = $this->problems($appUrl);
         array_map($this->components->error(...), $problems);
@@ -39,6 +40,10 @@ final class Install extends Command
 
         if (filter_var(trim($appUrl->host(), '[]'), FILTER_VALIDATE_IP) !== false) {
             $this->components->warn('APP_URL is an IP address. Passkeys need a host name, so people will need a password with an app.');
+        }
+
+        if ($rows->isIgnored()) {
+            $this->components->warn('The database login is a superuser or has BYPASSRLS, so PostgreSQL ignores row-level security and only the application keeps administrations apart. Use an ordinary login that owns the tables.');
         }
 
         try {

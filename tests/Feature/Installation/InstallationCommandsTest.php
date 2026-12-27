@@ -231,3 +231,11 @@ it('shows every setting of the environment, and of a secret only whether it is s
         ->and($settings['HSTS_MAX_AGE']->value)->toBe('31536000')
         ->and(json_encode($settings))->not->toContain('invented-secret')->not->toContain('invented-name')->not->toContain('aW52ZW50ZWQ');
 });
+
+it('warns when the login of the database ignores row-level security (ADR-0020)', function (): void {
+    GrantedRight::query()->delete();
+    $ignores = DB::getDriverName() === 'pgsql' && (bool) DB::scalar('select rolsuper or rolbypassrls from pg_roles where rolname = current_user');
+    $command = $this->artisan('openbalans:install');
+
+    ($ignores ? $command->expectsOutputToContain('row-level security') : $command->doesntExpectOutputToContain('row-level security'))->assertSuccessful();
+});

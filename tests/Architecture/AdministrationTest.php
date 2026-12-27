@@ -2,6 +2,15 @@
 
 declare(strict_types=1);
 
+use Openbalans\Core\Administrations\AcrossAdministrations;
+use Openbalans\Core\Administrations\RowSecurity;
+use Openbalans\Core\Agents\AgentConnections;
+use Openbalans\Core\CoreServiceProvider;
+use Openbalans\Core\Extensions\Extensions;
+use Openbalans\Core\Invitations\InvitationLinks;
+use Openbalans\Core\Invitations\Invitations;
+use Openbalans\Core\Invitations\RecoveryLinks;
+use Openbalans\Core\Members\Access;
 use Tests\Support\SourceCode;
 
 $root = dirname(__DIR__, 2);
@@ -65,3 +74,11 @@ it('accepts the administration helpers and unrelated code (DATA-2)', function (s
     'own method' => '$this->cache();',
     'job' => 'ReadNotes::dispatch();',
 ]);
+
+// The database lets their rows through on PostgreSQL, so every new user needs a reason in review (ADR-0020).
+arch('only the classes that work across administrations enter their scope (DATA-1)')
+    ->expect(AcrossAdministrations::class)
+    ->toOnlyBeUsedIn([
+        Access::class, AgentConnections::class, CoreServiceProvider::class, Extensions::class, InvitationLinks::class, Invitations::class,
+        RecoveryLinks::class, RowSecurity::class,
+    ]);

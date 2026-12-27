@@ -25,7 +25,9 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\FileLoader;
+use Openbalans\Core\Administrations\AcrossAdministrations;
 use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Administrations\RowSecurity;
 use Openbalans\Core\Administrations\WriteAccess;
 use Openbalans\Core\Agents\AgentEntrance;
 use Openbalans\Core\Agents\AgentTools;
@@ -89,6 +91,8 @@ final class CoreServiceProvider extends ServiceProvider
         $this->app->extend('translation.loader', $this->withFrameworkTexts(...));
 
         $this->app->scoped(CurrentAdministration::class);
+        $this->app->scoped(AcrossAdministrations::class);
+        $this->app->singleton(RowSecurity::class);
         $this->app->scoped(Trace::class);
         $this->app->scoped(WriteAccess::class);
         $this->app->scoped(JobContext::class);
@@ -117,6 +121,7 @@ final class CoreServiceProvider extends ServiceProvider
     {
         Model::shouldBeStrict(! $this->app->isProduction());
         DB::prohibitDestructiveCommands($this->app->isProduction());
+        $this->app->make(RowSecurity::class)->listen();
 
         $this->protectRequests();
         $this->loadResources();

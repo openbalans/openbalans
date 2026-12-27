@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\App;
 use Openbalans\Core\Actions\Administrations\AdministrationOutput;
 use Openbalans\Core\Actions\Extensions\ExtensionDetails;
 use Openbalans\Core\Actions\Extensions\ExtensionSummary;
+use Openbalans\Core\Administrations\AcrossAdministrations;
 use Openbalans\Core\Contracts\Actions\Changes;
 use Openbalans\Core\Contracts\Extensions\Capability;
 use Openbalans\Core\Members\CurrentUser;
@@ -22,7 +23,8 @@ final readonly class Extensions
     /** What no extension ever does, whatever it declares. */
     public const array NEVER = ['people', 'rights', 'extensions'];
 
-    public function __construct(private Manifest $manifest, private CurrentUser $user) {}
+    /** The chosen administrations are read and written in AcrossAdministrations (ADR-0020). */
+    public function __construct(private Manifest $manifest, private CurrentUser $user, private AcrossAdministrations $across) {}
 
     /** @return array<string, Installed> */
     public function installed(): array
@@ -44,8 +46,8 @@ final readonly class Extensions
             return null;
         }
 
-        $administrations = ExtensionAdministration::query()->where('extension_id', $row->id)->orderBy('administration_id')->get()
-            ->map(fn (ExtensionAdministration $chosen): int => $chosen->administration_id)->all();
+        $administrations = $this->across->run(fn (): array => ExtensionAdministration::query()->where('extension_id', $row->id)->orderBy('administration_id')->get()
+            ->map(fn (ExtensionAdministration $chosen): int => $chosen->administration_id)->all());
 
         return new Activation($row->id, $row->version, $this->capabilities($row), $row->all_administrations, array_values($administrations));
     }
@@ -64,7 +66,7 @@ final readonly class Extensions
     {
         $row = EnabledExtension::query()->where('package', $package)->first();
         $isOn = $row instanceof EnabledExtension && ($row->all_administrations
-            || ExtensionAdministration::query()->where('extension_id', $row->id)->where('administration_id', $administration)->exists());
+            || $this->across->runFor($administration, fn (): bool => ExtensionAdministration::query()->where('extension_id', $row->id)->where('administration_id', $administration)->exists()));
 
         return $isOn ? $this->capabilities($row) : null;
     }
@@ -99,9 +101,11 @@ final readonly class Extensions
             'enabled_by' => $this->user->find(),
         ]);
 
-        foreach ($administrations as $administration) {
-            ExtensionAdministration::query()->create(['extension_id' => $row->id, 'administration_id' => $administration]);
-        }
+        $this->across->run(function () use ($administrations, $row): void {
+            foreach ($administrations as $administration) {
+                ExtensionAdministration::query()->create(['extension_id' => $row->id, 'administration_id' => $administration]);
+            }
+        });
 
         return $before;
     }
@@ -113,7 +117,7 @@ final readonly class Extensions
         $before = $this->activation($package);
 
         if ($before instanceof Activation) {
-            ExtensionAdministration::query()->where('extension_id', $before->id)->delete();
+            $this->across->run(fn (): mixed => ExtensionAdministration::query()->where('extension_id', $before->id)->delete());
             EnabledExtension::query()->whereKey($before->id)->delete();
         }
 

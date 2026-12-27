@@ -12,6 +12,7 @@ use InvalidArgumentException;
 use Openbalans\Core\Actions\Installation\InstallationRefusal;
 use Openbalans\Core\Actions\Invitations\InvitationOutput;
 use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Administrations\AcrossAdministrations;
 use Openbalans\Core\Administrations\WriteAccess;
 use Openbalans\Core\Contracts\Actions\Changes;
 use Openbalans\Core\Contracts\Actions\InstallationRight;
@@ -23,10 +24,13 @@ use Openbalans\Core\Models\Invitation;
 use Openbalans\Core\Models\User;
 use SensitiveParameter;
 
-/** Makes and withdraws invitations and recovery links. The link is shown once, and only its hash is stored (SEC-12). InvitationLinks and RecoveryLinks use them. */
+/**
+ * Makes and withdraws invitations and recovery links. The link is shown once, and only its hash is stored (SEC-12). InvitationLinks and RecoveryLinks use them.
+ * These three reach invitations of every administration, in AcrossAdministrations (ADR-0020).
+ */
 final readonly class Invitations
 {
-    public function __construct(private CurrentUser $user, private WriteAccess $writes) {}
+    public function __construct(private CurrentUser $user, private WriteAccess $writes, private AcrossAdministrations $across) {}
 
     public function forMember(int $administration, Role $role, #[SensitiveParameter] string $email): InvitationOutput
     {
@@ -79,7 +83,7 @@ final readonly class Invitations
     /** Whether this person made the administration for another, which nobody has had yet. */
     public function canInviteFirstOwner(int $administration, int $user): bool
     {
-        return Invitation::query()->where('purpose', InvitationPurpose::FirstOwner)->where('administration_id', $administration)->where('invited_by', $user)->exists()
+        return $this->across->runFor($administration, fn (): bool => Invitation::query()->where('purpose', InvitationPurpose::FirstOwner)->where('administration_id', $administration)->where('invited_by', $user)->exists())
             && Administration::query()->lockForNoKeyUpdate()->findOrFail($administration)->first_member_at === null;
     }
 
@@ -129,17 +133,20 @@ final readonly class Invitations
     private function withdrawOne(int $invitation, array $where): Invitation
     {
         $this->writes->check();
-        $found = Invitation::query()->where($where)->whereNull('used_at')->whereNull('revoked_at')->lockForUpdate()->findOrFail($invitation);
-        $found->update(['revoked_at' => Date::now()]);
 
-        return $found;
+        return $this->across->runFor($this->administrationOf($where), function () use ($where, $invitation): Invitation {
+            $found = Invitation::query()->where($where)->whereNull('used_at')->whereNull('revoked_at')->lockForUpdate()->findOrFail($invitation);
+            $found->update(['revoked_at' => Date::now()]);
+
+            return $found;
+        });
     }
 
     /** @param  array<string, mixed>|Closure(Builder<Invitation>): Builder<Invitation>  $where */
     private function withdrawOpen(array|Closure $where, ?Changes $changes = null): void
     {
         $this->writes->check();
-        $withdrawn = Invitation::query()->where($where)->whereNull('used_at')->whereNull('revoked_at')->where('expires_at', '>', Date::now())->update(['revoked_at' => Date::now()]);
+        $withdrawn = $this->across->runFor($this->administrationOf($where), fn (): int => Invitation::query()->where($where)->whereNull('used_at')->whereNull('revoked_at')->where('expires_at', '>', Date::now())->update(['revoked_at' => Date::now()]));
 
         if ($withdrawn > 0) {
             $changes?->changed('open_invitations', $withdrawn, 0);
@@ -151,11 +158,21 @@ final readonly class Invitations
     {
         $this->writes->check();
         $token = bin2hex(random_bytes(32));
-        $invitation = Invitation::query()->create([
+        $invitation = $this->across->runFor($this->administrationOf($values), fn (): Invitation => Invitation::query()->create([
             ...$values, 'token_hash' => hash('sha256', $token), 'invited_by' => $this->user->find(), 'expires_at' => $expiresAt,
-        ]);
+        ]));
 
         return new InvitationOutput($invitation->id, $token, $expiresAt->toIso8601ZuluString());
+    }
+
+    /**
+     * The administration that these conditions or values limit the invitations to, if any.
+     *
+     * @param  array<string, mixed>|Closure  $values
+     */
+    private function administrationOf(array|Closure $values): ?int
+    {
+        return is_array($values) && is_int($values['administration_id'] ?? null) ? $values['administration_id'] : null;
     }
 
     private function address(#[SensitiveParameter] string $email, string $field): string

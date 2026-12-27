@@ -11,6 +11,7 @@ use LogicException;
 use Openbalans\Core\Actions\Members\MemberRefusal;
 use Openbalans\Core\Actions\Members\Purpose;
 use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Administrations\AcrossAdministrations;
 use Openbalans\Core\Administrations\CurrentAdministration;
 use Openbalans\Core\Administrations\OtherAdministration;
 use Openbalans\Core\Administrations\WriteAccess;
@@ -21,12 +22,12 @@ use Openbalans\Core\Models\Membership;
 /**
  * The only class that reaches memberships without a current administration (DATA-1), for actions outside one. Every method takes
  * the users or administrations it is about. Inside an administration, only that one can be named, except by of(), which shows
- * a person their own administrations.
+ * a person their own administrations. Every statement runs in AcrossAdministrations, so PostgreSQL lets the rows through (ADR-0020).
  * What a user may do is asked again for every action, see RolePermissions.
  */
 final readonly class Access
 {
-    public function __construct(private CurrentAdministration $administration, private WriteAccess $writes) {}
+    public function __construct(private CurrentAdministration $administration, private WriteAccess $writes, private AcrossAdministrations $across) {}
 
     /** @return array<int, Role> the role now, by administration */
     public function of(int $user): array
@@ -62,7 +63,7 @@ final readonly class Access
             $owners[$owner->administration_id][$owner->user_id] = $owner->isActive();
         }
 
-        foreach ($rows()->groupBy('administration_id')->selectRaw('administration_id, count(*) as members')->pluck('members', 'administration_id') as $administration => $members) {
+        foreach ($this->across->run(fn () => $rows()->groupBy('administration_id')->selectRaw('administration_id, count(*) as members')->pluck('members', 'administration_id')) as $administration => $members) {
             $overview[(int) $administration] = ['owners' => $owners[$administration] ?? [], 'members' => is_numeric($members) ? (int) $members : 0];
         }
 
@@ -72,7 +73,7 @@ final readonly class Access
     /** Without a lock, so it only tells whether it makes sense to go on. Inside an administration, use the model. */
     public function find(int $administration, int $user): ?Membership
     {
-        return $this->read($this->rows($administration)->where('user_id', $user))[0] ?? null;
+        return $this->read($this->rows($administration)->where('user_id', $user), $administration)[0] ?? null;
     }
 
     /**
@@ -84,7 +85,7 @@ final readonly class Access
         $query = $this->rows($administration)->where('user_id', $user)->lockForUpdate();
         Administration::query()->whereKey($administration)->lockForNoKeyUpdate()->first();
 
-        return $this->read($query)[0] ?? null;
+        return $this->read($query, $administration)[0] ?? null;
     }
 
     /**
@@ -96,7 +97,7 @@ final readonly class Access
     {
         $owners = [];
 
-        foreach ($this->read($this->rows($administration)->where('role', Role::Owner->value)->orderBy('id')->lockForUpdate()) as $owner) {
+        foreach ($this->read($this->rows($administration)->where('role', Role::Owner->value)->orderBy('id')->lockForUpdate(), $administration) as $owner) {
             $owners[$owner->user_id] = $owner->isActive();
         }
 
@@ -121,9 +122,9 @@ final readonly class Access
         $this->writes->check();
 
         $this->lock($administration, $user) instanceof Membership
-            ? $this->rows($administration)->where('user_id', $user)->update([
+            ? $this->across->runFor($administration, fn (): int => $this->rows($administration)->where('user_id', $user)->update([
                 'role' => Role::Owner, 'purpose' => Purpose::Member, 'expires_at' => null, 'suspended_at' => null, 'suspended_by_recovery' => false, 'granted_by' => null, 'updated_at' => Date::now(),
-            ])
+            ]))
             : $this->insert($administration, $user, Role::Owner, null);
     }
 
@@ -145,8 +146,8 @@ final readonly class Access
         Administration::query()->whereKey(array_column($this->read($ofUser()), 'administration_id'))->orderBy('id')->lockForNoKeyUpdate()->get();
         $active = $this->read($ofUser()->whereNull('suspended_at')->lockForUpdate());
         // By number, so the log and the data agree.
-        $this->table()->whereIn('id', array_column($active, 'id'))
-            ->update(['suspended_at' => Date::now(), 'suspended_by_recovery' => true, 'updated_at' => Date::now()]);
+        $this->across->run(fn (): int => $this->table()->whereIn('id', array_column($active, 'id'))
+            ->update(['suspended_at' => Date::now(), 'suspended_by_recovery' => true, 'updated_at' => Date::now()]));
 
         return array_map(fn (Membership $membership): int => $membership->administration_id, $active);
     }
@@ -154,15 +155,15 @@ final readonly class Access
     public function remove(int $administration, int $user): void
     {
         $this->writes->check();
-        $this->rows($administration)->where('user_id', $user)->delete();
+        $this->across->runFor($administration, fn (): int => $this->rows($administration)->where('user_id', $user)->delete());
     }
 
     private function insert(int $administration, int $user, Role $role, ?int $grantedBy): void
     {
-        $this->table()->insert([
+        $this->across->runFor($administration, fn (): bool => $this->table()->insert([
             'administration_id' => $administration, 'user_id' => $user, 'role' => $role, 'purpose' => Purpose::Member, 'granted_by' => $grantedBy,
             'created_at' => Date::now(), 'updated_at' => Date::now(),
-        ]);
+        ]));
         Administration::recordMember($administration);
     }
 
@@ -180,9 +181,12 @@ final readonly class Access
         return DB::table('memberships');
     }
 
-    /** @return list<Membership> */
-    private function read(Builder $query): array
+    /**
+     * @param  int|null  $administration  the only one that the query reads, if so
+     * @return list<Membership>
+     */
+    private function read(Builder $query, ?int $administration = null): array
     {
-        return array_values(Membership::hydrate($query->get()->all())->all());
+        return array_values(Membership::hydrate($this->across->runFor($administration, fn (): array => $query->get()->all()))->all());
     }
 }

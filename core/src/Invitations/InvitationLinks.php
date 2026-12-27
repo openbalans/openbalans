@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use Openbalans\Core\Actions\Invitations\InvitationDetails;
 use Openbalans\Core\Actions\Invitations\LinkFailure;
 use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Administrations\AcrossAdministrations;
 use Openbalans\Core\Administrations\WriteAccess;
 use Openbalans\Core\Contracts\Actions\Changes;
 use Openbalans\Core\Contracts\Actions\InstallationRight;
@@ -25,7 +26,7 @@ use SensitiveParameter;
 /** Checks and uses up the links that Invitations made. */
 final readonly class InvitationLinks
 {
-    public function __construct(private Access $access, private InstallationRights $rights, private WriteAccess $writes) {}
+    public function __construct(private Access $access, private InstallationRights $rights, private WriteAccess $writes, private AcrossAdministrations $across) {}
 
     /** What the link gives, without using it up, because mail scanners open links too. It locks nothing, so only consume() is certain. */
     public function open(#[SensitiveParameter] string $token): Invitation
@@ -54,15 +55,18 @@ final readonly class InvitationLinks
         $address = $this->address($email);
         $found = $this->find($token);
         $isGiven = $this->lock($found) && ! $found->hasBlockedInviter();
-        $invitation = Invitation::query()->lockForUpdate()->findOrFail($found->id);
 
-        if (! $isGiven || ! $invitation->isOpen() || ! $invitation->isFor($address)) {
-            throw new Refused(LinkFailure::INVALID_LINK);
-        }
+        return $this->across->run(function () use ($found, $isGiven, $address): Invitation {
+            $invitation = Invitation::query()->lockForUpdate()->findOrFail($found->id);
 
-        $invitation->update(['used_at' => Date::now()]);
+            if (! $isGiven || ! $invitation->isOpen() || ! $invitation->isFor($address)) {
+                throw new Refused(LinkFailure::INVALID_LINK);
+            }
 
-        return $invitation;
+            $invitation->update(['used_at' => Date::now()]);
+
+            return $invitation;
+        });
     }
 
     /** What open() allowed, for a screen. */
@@ -85,7 +89,7 @@ final readonly class InvitationLinks
     /** Tells whether this is the first time, also for two at the same time. Call it last, because it locks the invitation. */
     public function markOpened(Invitation $invitation): bool
     {
-        return Invitation::query()->whereKey($invitation->id)->whereNull('opened_at')->update(['opened_at' => Date::now()]) === 1;
+        return $this->across->run(fn (): int => Invitation::query()->whereKey($invitation->id)->whereNull('opened_at')->update(['opened_at' => Date::now()])) === 1;
     }
 
     /**
@@ -112,7 +116,7 @@ final readonly class InvitationLinks
     /** For the log: the number of the invitation, whether the link works or not. Null when there never was one. */
     public function number(#[SensitiveParameter] string $token): ?int
     {
-        return Invitation::query()->where('token_hash', hash('sha256', $token))->first()?->id;
+        return $this->across->run(fn (): ?Invitation => Invitation::query()->where('token_hash', hash('sha256', $token))->first())?->id;
     }
 
     private function promise(Invitation $invitation): Promise
@@ -122,7 +126,7 @@ final readonly class InvitationLinks
 
     private function find(#[SensitiveParameter] string $token): Invitation
     {
-        return Invitation::query()->where('token_hash', hash('sha256', $token))->first() ?? throw new Refused(LinkFailure::INVALID_LINK);
+        return $this->across->run(fn (): ?Invitation => Invitation::query()->where('token_hash', hash('sha256', $token))->first()) ?? throw new Refused(LinkFailure::INVALID_LINK);
     }
 
     /** Makes whoever changes the rights or the members wait, and tells whether the inviter can still give this. */
