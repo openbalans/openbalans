@@ -14,7 +14,7 @@ LED-1, LED-2, LED-3, LED-8 and DATA-1 must also hold when code has a bug or some
 - There is no period 13: year-end entries go into December, with a purpose of their own. The bookkeeper still has to confirm this.
 - An administration with periods or entries keeps its base currency and cannot be deleted. That trigger is here, because `platform` does not know the ledger.
 - Changes lock what they depend on, so simultaneous ones wait. Some deadlock instead: the figures stay right and the caller tries again.
-- MySQL, MariaDB and PostgreSQL run in READ COMMITTED: stricter levels make other administrations wait, or are refused (PostgreSQL). So a report needs one query or a snapshot, and MySQL and MariaDB need `binlog_format` ROW or MIXED.
+- MySQL, MariaDB, PostgreSQL and SQL Server run in READ COMMITTED: stricter levels make other administrations wait, or are refused (PostgreSQL). So a report needs one query or a snapshot, and MySQL and MariaDB need `binlog_format` ROW or MIXED. Laravel's prepared SET does not last on SQL Server, so the core's own connector sets it with `exec`, an exception to DB-2; an app that binds another `db.connector.sqlsrv` loses that.
 - After a lost connection, a deadlock, a refusal on SQL Server or any error on PostgreSQL the whole transaction is gone. `Transaction::run` asks the database before it commits and then refuses. On SQL Server it reads the transaction number for that, an exception to DB-2.
 - Migrations change these tables and `administrations` inside `LedgerTriggers::without`, so in the ledger package. SQLite rebuilds a table, which loses its triggers or, for `administrations`, stops halfway.
 

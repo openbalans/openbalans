@@ -6,6 +6,7 @@ use Illuminate\Contracts\Database\ConcurrencyErrorDetector;
 use Illuminate\Contracts\Database\LostConnectionDetector;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Connectors\SqlServerConnector;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Database\Events\TransactionBeginning;
@@ -58,13 +59,15 @@ $allowed = [
     // Only the type of a query that a command made.
     'core/src/Console/CleanSignIns.php' => [Illuminate\Contracts\Database\Query\Builder::class => 1],
     'core/src/Console/CleansInPortions.php' => [Illuminate\Contracts\Database\Query\Builder::class => 1],
-    // Refuses commands that empty the database in production.
-    'core/src/CoreServiceProvider.php' => [DB::class => 1, 'DB::prohibitDestructiveCommands' => 1],
+    // Refuses commands that empty the database in production, and connects to SQL Server with the class below.
+    'core/src/CoreServiceProvider.php' => [DB::class => 1, "'db.connector.sqlsrv'" => 1, 'DB::prohibitDestructiveCommands' => 1],
     // Only runs the trigger files of the ledger and reads the names of the triggers, no administration data.
     'core/src/Ledger/LedgerTriggers.php' => [DB::class => 1, 'DB::select' => 1, 'DB::statement' => 1, 'DB::connection' => 1],
     // The only class that looks outside the administration. Each method takes one user or one administration, except the overview.
     'core/src/Members/Access.php' => [Builder::class => 1, DB::class => 1, 'selectRaw' => 1, 'DB::table' => 1],
     'core/src/Queue/SyncInAdministration.php' => ["'db.transactions'" => 1],
+    // Only sets the isolation level of a new SQL Server session, no administration data (ADR-0002).
+    'core/src/SqlServerConnector.php' => [SqlServerConnector::class.' as LaravelConnector' => 1, PDO::class => 1],
     // The scalar queries ask whether the transaction is still there, no administration data.
     'core/src/Transaction.php' => [
         ConcurrencyErrorDetector::class => 1, LostConnectionDetector::class => 1, DB::class => 1, PDO::class => 2, 'DB::transactionLevel' => 4,

@@ -60,7 +60,8 @@ final readonly class RequiredSettings
             $required = match ($urls->parseConfiguration($connection)['driver'] ?? null) {
                 'sqlite' => ['transaction_mode' => 'IMMEDIATE', 'foreign_key_constraints' => true],
                 'mysql', 'mariadb' => ['isolation_level' => 'READ COMMITTED', 'strict' => true],
-                'pgsql' => ['isolation_level' => 'READ COMMITTED'],
+                // On SQL Server also against a pooled connection, which keeps the level of whoever used it before.
+                'pgsql', 'sqlsrv' => ['isolation_level' => 'READ COMMITTED'],
                 default => [],
             };
 

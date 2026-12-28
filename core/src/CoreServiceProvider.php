@@ -94,6 +94,7 @@ final class CoreServiceProvider extends ServiceProvider
         $config->set('view.paths', array_values(array_filter([...$config->array('view.paths'), self::ROOT.'/resources/pages'], fn (mixed $path): bool => is_string($path) && is_dir($path))));
         $this->app->extend('translation.loader', $this->withFrameworkTexts(...));
 
+        $this->app->bind('db.connector.sqlsrv', SqlServerConnector::class);
         $this->app->scoped(CurrentAdministration::class);
         $this->app->scoped(AcrossAdministrations::class);
         $this->app->singleton(RowSecurity::class);

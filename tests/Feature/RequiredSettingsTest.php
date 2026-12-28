@@ -6,6 +6,7 @@ use Illuminate\Config\Repository;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\DB;
 use Openbalans\Core\CoreServiceProvider;
 use Openbalans\Core\Http\Middleware\RequireCsrfToken;
 use Openbalans\Core\RequiredSettings;
@@ -63,7 +64,7 @@ it('prepares every database for the ledger and keeps values out of errors (LED-1
         ->and($connections['sqlite']['transaction_mode'])->toBe('IMMEDIATE')
         ->and($connections['sqlite']['foreign_key_constraints'])->toBeTrue()
         ->and([$connections['mysql']['strict'], $connections['mariadb']['strict'], $connections['own']['strict']])->toBe([true, true, true])
-        ->and(array_column(array_intersect_key($connections, array_flip(['mysql', 'mariadb', 'pgsql', 'own'])), 'isolation_level'))->toBe(array_fill(0, 4, 'READ COMMITTED'));
+        ->and(array_column(array_intersect_key($connections, array_flip(['mysql', 'mariadb', 'pgsql', 'sqlsrv', 'own'])), 'isolation_level'))->toBe(array_fill(0, 5, 'READ COMMITTED'));
 });
 
 it('hashes with Argon2id, and serves no private files or cached objects (SEC-1, SEC-7, SEC-8)', function (): void {
@@ -86,6 +87,16 @@ it('is what the application itself runs with', function (): void {
         ->and(config('queue.connections.failover'))->toBeNull()
         ->and(config('database.connections.pgsql.isolation_level'))->toBe('READ COMMITTED');
 });
+
+it('starts a session on SQL Server at the level of its connection', function (): void {
+    // Not read committed, because a new session has that anyway. A pooled one keeps the level of whoever used it before.
+    config(['database.connections.levelled' => [...config()->array('database.connections.'.config()->string('database.default')), 'isolation_level' => 'SERIALIZABLE']]);
+
+    $level = DB::connection('levelled')->scalar('select transaction_isolation_level from sys.dm_exec_sessions where session_id = @@spid');
+    DB::purge('levelled');
+
+    expect($level)->toEqual(4);
+})->skip(fn (): bool => DB::connection()->getDriverName() !== 'sqlsrv', 'Laravel sets the level itself on the other databases.');
 
 it('looks at the database that DB_URL names', function (): void {
     $connections = ($this->settings)(['database.connections.sqlite.url' => 'postgres://books:invented@db.example.org/books'])->array('database.connections');
