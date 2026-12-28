@@ -63,8 +63,11 @@ Tests run on another database when `DB_*` environment variables are set, for exa
 
 ```bash
 docker run --rm -d --name openbalans-db -p 5432:5432 -e POSTGRES_PASSWORD=secret -e POSTGRES_DB=openbalans postgres:17
-DB_CONNECTION=pgsql DB_PORT=5432 DB_DATABASE=openbalans DB_USERNAME=postgres DB_PASSWORD=secret composer test
+docker exec openbalans-db psql -U postgres -d openbalans -c "create role openbalans login password 'secret'" -c 'alter database openbalans owner to openbalans' -c 'alter schema public owner to openbalans' -c 'grant set on parameter session_replication_role, deadlock_timeout to openbalans'
+DB_CONNECTION=pgsql DB_PORT=5432 DB_DATABASE=openbalans DB_USERNAME=openbalans DB_PASSWORD=secret composer test
 ```
+
+On PostgreSQL, log in as an ordinary owner of the tables, not as `postgres`: a superuser ignores row-level security (ADR-0020).
 
 The images and settings for the other databases are in `.github/workflows/ci.yml`.
 
