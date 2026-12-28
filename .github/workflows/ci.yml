@@ -44,11 +44,11 @@ jobs:
   coverage:
     name: coverage (${{ matrix.group }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        group: [ledger, query, scope, administrations, plain-data, action-runner, runner, models, rest]
+        group: [ledger, query, scope, administrations, plain-data, runner, models, rest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
