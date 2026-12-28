@@ -16,6 +16,7 @@ const GROUPS = [
     'scope' => ['core/src/Administrations/BelongsToAdministration.php'],
     'administrations' => ['core/src/Administrations'],
     'plain-data' => ['core/src/Runner/PlainData.php'],
+    'action-runner' => ['core/src/Runner/ActionRunner.php'],
     'runner' => ['core/src/Runner', 'core/src/Transaction.php'],
     'models' => ['core/src/Models'],
     // Everything else that phpunit.xml measures.
