@@ -38,4 +38,6 @@ return [
 
     'signed_in' => 'Je bent ingelogd',
     'sign_out' => 'Uitloggen',
+    'administrations' => 'Je administraties',
+    'no_administrations' => 'Je hebt nog geen administratie.',
 ];

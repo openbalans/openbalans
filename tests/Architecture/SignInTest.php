@@ -8,6 +8,7 @@ use Openbalans\Core\Http\Controllers\AdminController;
 use Openbalans\Core\Http\Controllers\SignInController;
 use Openbalans\Core\Http\Middleware\IdentifyClient;
 use Openbalans\Core\Http\Middleware\IdentifyVisitor;
+use Openbalans\Core\Ledger\Http\EntriesController;
 use Openbalans\Core\Models\SignInBrake;
 use Openbalans\Core\Queue\JobContext;
 use Openbalans\Core\Runner\ActionLog;
@@ -23,7 +24,7 @@ $root = dirname(__DIR__, 2);
 arch('only these reach the brakes (SEC-1)')->expect(SignInBrake::class)->toOnlyBeUsedIn([Brakes::class, CleanSignIns::class]);
 
 it('opens, confirms and ends a sign-in in one class only (SEC-1)', function () use ($root): void {
-    $found = array_keys(new SourceCode(name: '~^$a~', text: '~^(token_hash|confirmed_at|revoked_at)$~', code: '~^$a~')->in([$root.'/core/src/SignIns', $root.'/core/src/Actions', $root.'/core/src/Http']));
+    $found = array_keys(new SourceCode(name: '~^$a~', text: '~^(token_hash|confirmed_at|revoked_at)$~', code: '~^$a~')->in([$root.'/core/src/SignIns', $root.'/core/src/Actions', $root.'/core/src/Http', $root.'/core/src/Ledger/Http']));
 
     expect($found)->toBe(['core/src/SignIns/RecentSignIn.php', 'core/src/SignIns/SignIns.php']);
 });
@@ -37,7 +38,7 @@ it('compares passwords and makes hashes in one class only (SEC-1)', function () 
 it('tells nobody who is signed in but the middleware, the log and these (SEC-5)', function (): void {
     expect(Visitor::class)->toOnlyBeUsedIn([
         Brakes::class, RecentSignIn::class, SignIns::class, IdentifyVisitor::class, IdentifyClient::class, SignInController::class, AdminController::class,
-        ActionLog::class, JobContext::class, CoreServiceProvider::class,
+        EntriesController::class, ActionLog::class, JobContext::class, CoreServiceProvider::class,
     ]);
 });
 

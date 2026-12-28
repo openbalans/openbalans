@@ -3,13 +3,31 @@
 declare(strict_types=1);
 
 // Makes a new database for the browser tests, with invented people who can sign in: one per screen size, because an app
-// code works only once, and two administrators for the admin screens. Run by playwright.config.js.
+// code works only once, two administrators for the admin screens, and two owners of invented books for the entries.
+// Run by playwright.config.js.
 
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Openbalans\Core\Actions\Entrance;
+use Openbalans\Core\Actions\EntryPoint;
+use Openbalans\Core\Actions\Members\Role;
+use Openbalans\Core\Actions\Requester;
+use Openbalans\Core\Actions\RequesterKind;
+use Openbalans\Core\Administrations\CurrentAdministration;
+use Openbalans\Core\Administrations\WriteAccess;
 use Openbalans\Core\Contracts\Actions\InstallationRight;
+use Openbalans\Core\Contracts\Actions\Permission;
+use Openbalans\Core\Contracts\Actions\Runner;
+use Openbalans\Core\Ledger\Actions\Entries\DraftEntry;
+use Openbalans\Core\Ledger\Actions\Entries\PostEntry;
+use Openbalans\Core\Ledger\Actions\SetUpLedger;
+use Openbalans\Core\Models\Administration;
 use Openbalans\Core\Models\GrantedRight;
+use Openbalans\Core\Models\Membership;
 use Openbalans\Core\Models\User;
+use Openbalans\Core\Runner\Permissions;
+use Tests\Support\Actions\FixedPermissions;
 use Tests\Support\SignIns\FakePasskey;
 use Tests\Support\SignIns\MakesSignInMethods;
 
@@ -30,11 +48,14 @@ $people = new class
 {
     use MakesSignInMethods;
 
+    public ?User $user = null;
+
     public function add(string $project, bool $isAdministrator = false): FakePasskey
     {
         $user = new User;
         $user->forceFill(['name' => "Invented {$project}", 'email' => "{$project}@example.org"]);
         $this->giveMethod($user);
+        $this->user = $user;
 
         if ($isAdministrator) {
             GrantedRight::query()->create(['user_id' => $user->id, 'right' => InstallationRight::ManageInstallation]);
@@ -49,10 +70,38 @@ $people = new class
 
 $passkeys = [];
 
+// Invented books in December 2026: final, proposed by an agent, a draft, and a draft out of balance by 9 cents.
+$books = function (User $owner): void {
+    $administration = Administration::query()->create(['name' => 'Bloemenatelier Verzonnen']);
+    app(CurrentAdministration::class)->run($administration->id, fn (): Membership => app(WriteAccess::class)->during(
+        true, fn (): Membership => Membership::query()->create(['user_id' => $owner->id, 'role' => Role::Owner]),
+    ));
+    $ask = fn (Requester $who, string $action, array $input, EntryPoint $entryPoint = EntryPoint::Screen): mixed => app(Entrance::class)
+        ->enter($entryPoint, $who, $administration->id, fn (): mixed => app(Runner::class)->run($action, $input));
+    $person = new Requester(RequesterKind::User, (string) $owner->id);
+    $ask($person, SetUpLedger::class, ['legalForm' => 'sole_trader', 'startsOn' => '2026-01-01', 'endsOn' => '2026-12-31']);
+    $id = fn (string $table, string $code): string => (string) DB::table($table)->where('administration_id', $administration->id)->where('code', $code)->value('uuid');
+    $line = fn (string $account, int $amount): array => ['account' => $id('accounts', $account), 'amount' => $amount, 'baseAmount' => $amount, 'currency' => 'EUR'];
+    $entry = fn (string $journal, string $date, string $description, array $lines): array => ['journal' => $id('journals', $journal), 'entryDate' => $date, 'description' => $description, 'lines' => $lines];
+
+    $rent = $ask($person, DraftEntry::class, $entry('INK', '2026-12-01', 'Huur winkelpand december', [$line('4100', 100000), $line('1520', 21000), $line('1600', -121000)]));
+    $ask($person, PostEntry::class, ['entry' => $rent->id, 'seen' => $rent->fingerprint]);
+    // As the agent of the owner through MCP, which may only propose (AI-1).
+    app()->instance(Permissions::class, new FixedPermissions([Permission::Propose]));
+    $ask(new Requester(RequesterKind::Ai, 'agent-1', $person), DraftEntry::class, $entry('KAS', '2026-12-16', 'Contante verkoop winkel', [$line('1000', 51230), $line('8110', -47000), $line('1510', -4230)]), EntryPoint::Mcp);
+    app()->forgetInstance(Permissions::class);
+    $ask($person, DraftEntry::class, $entry('INK', '2026-12-17', 'Bloemen en vazen kerstweek', [$line('7000', 124000), $line('7000', 38500), $line('1520', 19245), $line('1600', -181754)]));
+    $ask($person, DraftEntry::class, $entry('INK', '2026-12-18', 'Vazen en lint voor de winkel', [$line('7000', 35000), $line('1520', 7350), $line('1600', -42350)]));
+};
+
 // A passkey counts its uses, so each test file has its own people.
-foreach (['360px', '1280px', 'admin-360px', 'admin-1280px'] as $project) {
+foreach (['360px', '1280px', 'admin-360px', 'admin-1280px', 'books-360px', 'books-1280px'] as $project) {
     $passkey = $people->add($project, str_starts_with($project, 'admin-'));
     $passkeys[$project] = ['credentialId' => base64_encode($passkey->id), 'userHandle' => base64_encode($passkey->handle), 'privateKey' => $passkey->privateKey()];
+
+    if (str_starts_with($project, 'books-')) {
+        $books($people->user);
+    }
 }
 
 file_put_contents(dirname($file).'/browser-passkeys.json', json_encode($passkeys, JSON_THROW_ON_ERROR));

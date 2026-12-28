@@ -43,6 +43,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | currency exchange (account) | valutawissel |
 | current administration | huidige administratie |
 | debit | debet |
+| delete (a draft) | weggooien |
 | depreciation | afschrijving |
 | device | apparaat |
 | document date | documentdatum |
@@ -107,6 +108,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | private withdrawals | privé-opnamen |
 | profit and loss account | winst-en-verliesrekening |
 | proof (for recovery) | bewijs |
+| proposal (a draft that an agent made or changed) | voorstel |
 | propose (permission) | voorstellen |
 | purchase journal | inkoopboek |
 | quoted currency | genoteerde valuta |
@@ -118,6 +120,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | recovery code | herstelcode |
 | recovery link | herstellink |
 | refusal | weigering |
+| reject (a proposal, which deletes it) | afwijzen |
 | register (a passkey) | registreren |
 | reopen | heropenen |
 | requester | aanvrager |
@@ -142,6 +145,7 @@ Use the English term in code and the Dutch term on screen. Add a term here befor
 | suspense account | vraagposten |
 | time window (of an app code) | tijdvak |
 | tool (an action as an agent sees it) | tool |
+| total (of an entry: its debit side in euro) | totaal |
 | transfers | kruisposten |
 | unit currency | eenheidsvaluta |
 | unit price | stukprijs |

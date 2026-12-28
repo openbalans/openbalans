@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Openbalans\Core\Actions\Administrations\ListMyAdministrations;
 use Openbalans\Core\Actions\Entrance;
 use Openbalans\Core\Actions\EntryPoint;
 use Openbalans\Core\Actions\SignIns\SignInOutcome;
@@ -32,7 +33,9 @@ final readonly class SignInController
 
     public function home(): Response|RedirectResponse
     {
-        return $this->isSignedIn() ? $this->page('signed-in') : redirect()->route('sign_in');
+        return $this->isSignedIn()
+            ? $this->page('signed-in', ['administrations' => $this->run(ListMyAdministrations::class, [])->administrations])
+            : redirect()->route('sign_in');
     }
 
     public function showPasskey(): Response|RedirectResponse

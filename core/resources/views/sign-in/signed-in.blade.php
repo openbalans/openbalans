@@ -11,6 +11,16 @@
 <body>
     <main>
         <h1>{{ __('openbalans::sign-in.signed_in') }}</h1>
+        @if ($administrations === [])
+            <p>{{ __('openbalans::sign-in.no_administrations') }}</p>
+        @else
+            <h2>{{ __('openbalans::sign-in.administrations') }}</h2>
+            <ul>
+                @foreach ($administrations as $administration)
+                    <li><a href="{{ route('entries', ['administration' => $administration->administration]) }}">{{ $administration->name }}</a></li>
+                @endforeach
+            </ul>
+        @endif
         <form method="post" action="{{ route('sign_out') }}" hx-nonce="{{ Vite::cspNonce() }}">
             <button>{{ __('openbalans::sign-in.sign_out') }}</button>
         </form>

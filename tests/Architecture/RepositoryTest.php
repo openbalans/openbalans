@@ -51,7 +51,7 @@ it('uses no floating point in code that handles amounts (LED-3, LED-4)', functio
     $functions = ['round', 'floor', 'ceil', 'fdiv', 'fmod', 'floatval', 'doubleval', 'number_format'];
     $violations = [];
 
-    foreach (Finder::create()->files()->name('*.php')->in([$root.'/core/src/Ledger', $root.'/core/src/Contracts', $root.'/core/data', $root.'/core/database'])->exclude('vendor') as $file) {
+    foreach (Finder::create()->files()->name('*.php')->in([$root.'/core/src/Ledger', $root.'/core/src/Contracts', $root.'/core/src/Ui', $root.'/core/data', $root.'/core/database'])->exclude('vendor') as $file) {
         $tokens = array_values(array_filter(PhpToken::tokenize($file->getContents()), fn (PhpToken $token): bool => ! $token->isIgnorable()));
 
         foreach ($tokens as $index => $token) {

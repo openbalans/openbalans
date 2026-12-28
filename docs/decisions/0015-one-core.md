@@ -14,6 +14,7 @@ The core was split into six packages: `platform`, `ui`, `contracts`, `ledger`, `
 - `CoreServiceProvider` sets up everything: middleware, error handling, routes, views, translations, migrations, commands and assets. `RequiredSettings` sets the configuration that a rule depends on, over whatever the application says.
 - The core works in a new Laravel application. `bin/check-clean-install` proves it in CI.
 - The boundaries inside the core stay, as namespaces with architecture tests: `Contracts` and `Ui` know nothing else of the core, and only `Ledger` knows the ledger. Extensions use `Contracts` and `Ui` only (ARC-1).
+- Screens of ledger data therefore live in `Ledger\Http`, and their views format amounts with `Ui`.
 - The table with users is called `people`, because a new Laravel application already has a table `users`.
 - `npm run build` writes to `public/vendor/openbalans` and `core/dist`. An application publishes the second to the first.
 

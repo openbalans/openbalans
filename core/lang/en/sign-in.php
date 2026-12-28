@@ -38,4 +38,6 @@ return [
 
     'signed_in' => 'You are signed in',
     'sign_out' => 'Sign out',
+    'administrations' => 'Your administrations',
+    'no_administrations' => 'You have no administration yet.',
 ];
