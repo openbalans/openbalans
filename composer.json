@@ -102,6 +102,10 @@
                 "period": "7 days",
                 "audit": "fail",
                 "ignore": {
+                    "egulias/email-validator": {
+                        "constraint": "4.0.6",
+                        "reason": "Security update"
+                    },
                     "guzzlehttp/guzzle": {
                         "constraint": "8.8.1",
                         "reason": "Security update"
@@ -111,11 +115,19 @@
                         "reason": "Security update"
                     },
                     "league/commonmark": {
-                        "constraint": "2.11.5",
+                        "constraint": "2.12.2",
                         "reason": "Security update"
                     },
                     "nesbot/carbon": {
                         "constraint": "3.17.0",
+                        "reason": "Security update"
+                    },
+                    "nette/utils": {
+                        "constraint": "4.1.7",
+                        "reason": "Security update"
+                    },
+                    "spomky-labs/cbor-php": {
+                        "constraint": "3.5.2",
                         "reason": "Security update"
                     },
                     "spomky-labs/pki-framework": {
