@@ -352,7 +352,7 @@ it('keeps a client for 30 days after its last grant ended, and one that gains a 
     $hasRaced = false;
     // A consent that comes while the clients are being cleaned: after they were picked, before they are deleted.
     DB::listen(function (QueryExecuted $query) use ($lateId, &$hasRaced): void {
-        if (! $hasRaced && str_starts_with(str_replace(['"', '`', '[', ']'], '', $query->sql), 'select id from oauth_clients')) {
+        if (! $hasRaced && preg_match('/^select (top \d+ )?id from oauth_clients/', str_replace(['"', '`', '[', ']'], '', $query->sql)) === 1) {
             $hasRaced = true;
             DB::table('agent_grants')->insert(['user_id' => $this->anna->id, 'oauth_client_id' => $lateId, 'extension' => self::MCP, 'label' => 'Racing', 'created_at' => now(), 'updated_at' => now()]);
         }
