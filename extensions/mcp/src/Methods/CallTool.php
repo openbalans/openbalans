@@ -14,7 +14,6 @@ use Laravel\Mcp\Transport\JsonRpcResponse;
 use Openbalans\Core\Contracts\Actions\Action;
 use Openbalans\Core\Contracts\Actions\OutcomeUnknown;
 use Openbalans\Core\Contracts\Actions\Refused;
-use Openbalans\Core\Contracts\Actions\Runner;
 use Openbalans\Core\Contracts\Agents\Agent;
 use Openbalans\Core\Contracts\Agents\Tool;
 use Openbalans\Mcp\Answer;
@@ -22,10 +21,10 @@ use Openbalans\Mcp\Language;
 use Openbalans\Mcp\ToolName;
 use Throwable;
 
-/** Runs one tool of the agent through the runner, which decides, logs and refuses as for any entry point. */
+/** Runs one tool of the agent through the runner, in the administration it names, which decides, logs and refuses as for any entry point. */
 final readonly class CallTool implements Method
 {
-    public function __construct(private Agent $agent, private Runner $runner, private Request $http) {}
+    public function __construct(private Agent $agent, private Request $http) {}
 
     public function handle(JsonRpcRequest $request, ServerContext $context): JsonRpcResponse
     {
@@ -40,7 +39,7 @@ final readonly class CallTool implements Method
         $language = Language::of($this->http);
 
         try {
-            $result = Answer::of($this->runner->run($tool->action, $arguments), (string) ToolName::of($tool->name), $language);
+            $result = Answer::of($this->agent->run($tool, $arguments), (string) ToolName::of($tool->name), $language);
         } catch (Refused $refused) {
             $result = Answer::refused($refused, $language);
         } catch (OutcomeUnknown $unknown) {
@@ -59,6 +58,6 @@ final readonly class CallTool implements Method
     {
         $operation = ToolName::operation($name);
 
-        return array_find($this->agent->tools(), fn (Tool $tool): bool => $tool->name === $operation);
+        return $operation === null ? null : $this->agent->tool($operation);
     }
 }

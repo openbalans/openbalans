@@ -18,6 +18,7 @@ use Openbalans\Core\Agents\AgentEntrance;
 use Openbalans\Core\Console\Install;
 use Openbalans\Core\Contracts\Actions\Operation;
 use Openbalans\Core\Contracts\Actions\Scope;
+use Openbalans\Core\Contracts\Agents\Agent;
 use Openbalans\Core\Installation\InstallationPermissions;
 use Openbalans\Core\Installation\InstallationRights;
 use Openbalans\Core\Invitations\InvitationLinks;
@@ -60,11 +61,28 @@ it('never asks for whom an action on the own account is (SEC-5)', function () us
         'account.add_passkey' => ['name', 'passkey'], 'account.change_password' => ['password'], 'account.remove_passkey' => ['passkey'], 'account.remove_password' => [],
         'account.rename_passkey' => ['passkey', 'name'], 'account.renew_recovery_codes' => [], 'account.set_app' => ['appSecret', 'code', 'password'],
         'account.start_app' => ['password'], 'account.start_passkey' => [], 'account.view' => [],
-        'administrations.list_mine' => [], 'agents.connect' => ['administration', 'label', 'extension', 'propose'], 'agents.disconnect' => ['agent'], 'agents.list' => [],
+        'administrations.list_mine' => [], 'agents.connect' => ['administration', 'label', 'extension', 'propose'], 'agents.disconnect' => ['agent'],
+        'agents.grant' => ['client', 'label', 'extension', 'administrations', 'propose'], 'agents.list' => [],
         'invitations.accept' => ['token'], 'invitations.open' => ['token'], 'members.leave' => ['administration'],
         'sign_in.confirm' => ['password', 'code'], 'sign_in.confirm_with_passkey' => ['answer'], 'sign_in.list' => [], 'sign_in.revoke' => ['signIn'],
         'sign_in.sign_out' => [], 'sign_in.start_passkey_confirmation' => [],
     ]);
+});
+
+// An agent in several administrations names one with this argument, which the gate takes out (ADR-0021).
+it('gives no action in an administration an input field named like the argument of the agent gate (DATA-1)', function () use ($sources): void {
+    $clashes = [];
+
+    foreach (ActionClasses::in($sources) as $action) {
+        $definition = Definition::of($action);
+        $fields = $definition->input === null ? [] : array_map(fn (ReflectionProperty $field): string => $field->getName(), new ReflectionClass($definition->input)->getProperties());
+
+        if ($definition->operation->scope === Scope::Administration && in_array(Agent::ADMINISTRATION, $fields, true)) {
+            $clashes[] = $definition->operation->name;
+        }
+    }
+
+    expect($clashes)->toBe([]);
 });
 
 it('lets a guest and the system do exactly this (SEC-5)', function () use ($sources): void {
@@ -78,7 +96,7 @@ it('lets a guest and the system do exactly this (SEC-5)', function () use ($sour
     };
 
     expect($allowed(RequesterKind::Guest))->toBe([
-        'invitations.accept_as_new', 'invitations.open', 'invitations.start_app', 'invitations.start_passkey',
+        'agents.revoke_reused', 'invitations.accept_as_new', 'invitations.open', 'invitations.start_app', 'invitations.start_passkey',
         'sign_in.start_passkey', 'sign_in.with_passkey', 'sign_in.with_password',
         'users.open_recovery', 'users.recover', 'users.start_recovery_app', 'users.start_recovery_passkey',
     ])->and($allowed(RequesterKind::System))->toBe([
@@ -99,7 +117,7 @@ it('reaches the security log in no other way than its model and the clean-up (AU
 
 arch('only these look outside the current administration (DATA-1)')->expect(Access::class)->toOnlyBeUsedIn([
     Members::class, RolePermissions::class, InvitationLinks::class, AssignOwner::class, PreviewOwner::class, CreateAdministration::class,
-    LeaveAdministration::class, ConnectAgent::class, ListAllAdministrations::class, ListMyAdministrations::class, Recovery::class,
+    LeaveAdministration::class, ConnectAgent::class, AgentConnections::class, ListAllAdministrations::class, ListMyAdministrations::class, Recovery::class,
 ]);
 
 it('looks outside the current administration in these ways only (DATA-1)', function (): void {

@@ -7,6 +7,9 @@ return [
     'accounts' => [
         'list' => 'Geeft alle rekeningen van het rekeningschema, ook de geblokkeerde, met code, naam, soort en RGS-codes.',
     ],
+    'administrations' => [
+        'list' => 'Geeft het nummer en de naam van elke administratie waarin je mag werken. Geef dat nummer als "administration" mee aan elke andere tool.',
+    ],
     'entries' => [
         'delete_draft' => 'Verwijdert een concept-boeking. Een definitieve boeking blijft altijd staan.',
         'draft' => 'Maakt een concept-boeking. Die telt pas mee nadat een mens haar in de app definitief maakt.',

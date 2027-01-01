@@ -6,11 +6,14 @@ use Openbalans\Core\Administrations\BelongsToAdministration;
 use Openbalans\Core\Administrations\UsesSingleTable;
 use Openbalans\Core\Models\Administration;
 use Openbalans\Core\Models\AgentConnection;
+use Openbalans\Core\Models\AgentGrant;
 use Openbalans\Core\Models\EnabledExtension;
 use Openbalans\Core\Models\ExtensionAdministration;
 use Openbalans\Core\Models\GrantedRight;
 use Openbalans\Core\Models\Installation;
 use Openbalans\Core\Models\Invitation;
+use Openbalans\Core\Models\OAuthClient;
+use Openbalans\Core\Models\OAuthCode;
 use Openbalans\Core\Models\Passkey;
 use Openbalans\Core\Models\PasskeyChallenge;
 use Openbalans\Core\Models\RecoveryCode;
@@ -36,6 +39,8 @@ $exempt = [
     Invitation::class,
     // Whoever presents the token of an agent has no administration yet, so AgentConnections itself filters on it (ADR-0018).
     AgentConnection::class,
+    // OAuth clients register for the whole installation; a grant and its codes have no administration of their own, only its connections do (ADR-0021).
+    OAuthClient::class, AgentGrant::class, OAuthCode::class,
     // Which extensions are on, and where: chosen for the whole installation, outside every administration (ADR-0017).
     EnabledExtension::class, ExtensionAdministration::class,
 ];

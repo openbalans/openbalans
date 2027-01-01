@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Openbalans\Mcp;
 
+use Openbalans\Core\Contracts\Agents\ServesAgents;
 use Openbalans\Core\Contracts\Extensions\Capability;
 use Openbalans\Core\Contracts\Extensions\Declaration;
 
-/** Reads and drafts for a person's own agent. Posting stays with a person in the app (AI-1). */
-final class Extension implements Declaration
+/** Reads and drafts for a person's own agent, which signs in with OAuth or a token of the command. Posting stays with a person in the app (AI-1). */
+final class Extension implements Declaration, ServesAgents
 {
     public function name(): array
     {

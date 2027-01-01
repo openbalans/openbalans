@@ -54,6 +54,8 @@ $allowed = [
         ConnectionInterface::class => 1, Builder::class => 1, 'connection' => 1,
     ],
     'core/src/Administrations/UsesSingleTable.php' => ['newBaseQueryBuilder' => 1, 'getConnection' => 1],
+    // Only the type of a query that a command made. OAuth has no administration data (ADR-0021).
+    'core/src/Console/CleanAgentGrants.php' => [Illuminate\Contracts\Database\Query\Builder::class => 1],
     // Deletes rows that expired, and the addresses of people after a year. The log has no administration data.
     'core/src/Console/CleanSecurityLog.php' => [Illuminate\Contracts\Database\Query\Builder::class => 1, DB::class => 1, 'DB::table' => 2],
     // Only the type of a query that a command made.

@@ -15,7 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Lets the agent of the bearer token in, and makes the whole answer inside the gate, so nothing acts after it closes. A
- * token that does not get in, or a connection that calls too often, is told nothing more than its status.
+ * token that does not get in is told where to sign in with OAuth (RFC 9728), and nothing more; a connection that calls
+ * too often only its status.
  */
 final readonly class EnterAsAgent
 {
@@ -35,7 +36,9 @@ final readonly class EnterAsAgent
                 }
             });
         } catch (Refused $refused) {
-            return new IlluminateResponse('', $refused->refusal === 'too_many_tries' ? 429 : 401);
+            return $refused->refusal === 'too_many_tries'
+                ? new IlluminateResponse('', 429)
+                : new IlluminateResponse('', 401, ['WWW-Authenticate' => 'Bearer resource_metadata="'.$this->gate->resourceMetadata().'"']);
         }
     }
 }

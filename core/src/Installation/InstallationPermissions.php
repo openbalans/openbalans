@@ -28,9 +28,12 @@ final readonly class InstallationPermissions
     /** For whoever can reach the server, as the person named in the command, who must be allowed it too (ADR-0018). */
     private const array SYSTEM_FOR_PERSON = ['agents.connect', 'agents.disconnect'];
 
-    /** Proving who you are, and what somebody with a link has to do before they can. */
+    /**
+     * Proving who you are, and what somebody with a link has to do before they can. And revoking the grant of a token
+     * that came again, which only one who has that token can ask (ADR-0021).
+     */
     private const array GUEST = [
-        'invitations.accept_as_new', 'invitations.open', 'invitations.start_app', 'invitations.start_passkey',
+        'agents.revoke_reused', 'invitations.accept_as_new', 'invitations.open', 'invitations.start_app', 'invitations.start_passkey',
         'sign_in.start_passkey', 'sign_in.with_passkey', 'sign_in.with_password',
         'users.open_recovery', 'users.recover', 'users.start_recovery_app', 'users.start_recovery_passkey',
     ];

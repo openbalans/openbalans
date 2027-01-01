@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\FileLoader;
+use Openbalans\Core\Actions\Agents\ListAgentAdministrations;
 use Openbalans\Core\Administrations\AcrossAdministrations;
 use Openbalans\Core\Administrations\CurrentAdministration;
 use Openbalans\Core\Administrations\RowSecurity;
@@ -36,6 +37,7 @@ use Openbalans\Core\Administrations\WriteAccess;
 use Openbalans\Core\Agents\AgentEntrance;
 use Openbalans\Core\Agents\AgentTools;
 use Openbalans\Core\Console\AssignOwner;
+use Openbalans\Core\Console\CleanAgentGrants;
 use Openbalans\Core\Console\CleanSecurityLog;
 use Openbalans\Core\Console\CleanSignIns;
 use Openbalans\Core\Console\ConnectAgent;
@@ -106,7 +108,7 @@ final class CoreServiceProvider extends ServiceProvider
         $this->app->bind(Permissions::class, RolePermissions::class);
         $this->app->bind(FreshSignIn::class, RecentSignIn::class);
         $this->app->bind(AgentGate::class, AgentEntrance::class);
-        $this->app->bind(AgentTools::class, fn (): AgentTools => new AgentTools(LedgerTools::ACTIONS));
+        $this->app->bind(AgentTools::class, fn (): AgentTools => new AgentTools([...LedgerTools::ACTIONS, ListAgentAdministrations::class]));
         $this->app->singleton(Manifest::class, fn (): Manifest => new Manifest($this->app->basePath('vendor/composer/installed.php')));
         $this->app->register(ExtensionServiceProvider::class);
         $this->app->extend(RetryCommand::class, fn (): RetryCommand => new RetryInAdministration);
@@ -133,12 +135,13 @@ final class CoreServiceProvider extends ServiceProvider
         $this->keepAdministrationInJobs();
 
         $this->commands([
-            AssignOwner::class, CheckTriggers::class, CleanSecurityLog::class, CleanSignIns::class, ConnectAgent::class, DisableExtension::class,
+            AssignOwner::class, CheckTriggers::class, CleanAgentGrants::class, CleanSecurityLog::class, CleanSignIns::class, ConnectAgent::class, DisableExtension::class,
             DisconnectAgent::class, EnableExtension::class, Install::class, ListExtensions::class, Recover::class,
         ]);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command(CleanSecurityLog::class)->daily();
             $schedule->command(CleanSignIns::class)->daily();
+            $schedule->command(CleanAgentGrants::class)->daily();
         });
     }
 
@@ -170,11 +173,16 @@ final class CoreServiceProvider extends ServiceProvider
 
             return Limit::perMinute(30)->by($visitor->signIn() === null ? "guest|{$visitor->ip()}" : (string) $visitor->requester());
         });
+        // Clients of agents, per address, before anybody signed in (ADR-0021).
+        RateLimiter::for('oauth-register', fn (Request $request): array => [
+            Limit::perMinute(10)->by("oauth-register|{$request->ip()}"), Limit::perDay(50)->by("oauth-register-day|{$request->ip()}"),
+        ]);
+        RateLimiter::for('oauth-token', fn (Request $request): Limit => Limit::perMinute(30)->by("oauth-token|{$request->ip()}"));
     }
 
     private function loadResources(): void
     {
-        foreach (['health', 'sign-in', 'admin', 'entries', ...($this->app->environment('local', 'testing') ? ['trial'] : [])] as $routes) {
+        foreach (['health', 'sign-in', 'oauth', 'admin', 'entries', ...($this->app->environment('local', 'testing') ? ['trial'] : [])] as $routes) {
             $this->loadRoutesFrom(self::ROOT."/routes/{$routes}.php");
         }
 

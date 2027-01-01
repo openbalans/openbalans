@@ -105,8 +105,11 @@ final readonly class SignInController
             $this->session->start($outcome);
         }
 
-        // A whole new page, because the session and its CSRF token are new.
-        return $request->hasHeader('HX-Request') ? response()->noContent()->header('HX-Redirect', route('home')) : redirect()->route('home');
+        // A whole new page, because the session and its CSRF token are new. Back to where signing in was asked, if anywhere.
+        $return = $this->session->pullReturn();
+        $to = $return === null ? route('home') : url($return);
+
+        return $request->hasHeader('HX-Request') ? response()->noContent()->header('HX-Redirect', $to) : redirect()->to($to);
     }
 
     /**

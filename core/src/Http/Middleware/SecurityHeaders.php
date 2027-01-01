@@ -13,6 +13,12 @@ use Symfony\Component\HttpFoundation\Response;
 
 final readonly class SecurityHeaders
 {
+    /**
+     * A request attribute with origins that a form of this page may also be sent to, such as the address of an OAuth
+     * client: browsers apply form-action to the redirect after a form as well (ADR-0021).
+     */
+    public const string FORM_ACTION = 'openbalans.form_action';
+
     public function __construct(private Vite $vite, private Repository $config) {}
 
     /** @param Closure(Request): Response $next */
@@ -21,6 +27,8 @@ final readonly class SecurityHeaders
         $hstsMaxAge = $this->hstsMaxAge();
         $nonce = $this->vite->useCspNonce();
         $response = $next($request);
+        $formAction = $request->attributes->get(self::FORM_ACTION);
+        $formAction = is_array($formAction) ? array_filter($formAction, fn (mixed $origin): bool => is_string($origin) && preg_match('~^https?://[a-z0-9.:\[\]-]+$~D', $origin) === 1) : [];
 
         // Next to a policy that is already there, such as sandbox for a download: the browser enforces both.
         $response->headers->set('Content-Security-Policy', implode('; ', [
@@ -30,7 +38,7 @@ final readonly class SecurityHeaders
             "img-src 'self'",
             "font-src 'self'",
             "connect-src 'self'",
-            "form-action 'self'",
+            implode(' ', ["form-action 'self'", ...$formAction]),
             "base-uri 'none'",
             "frame-ancestors 'none'",
             "object-src 'none'",

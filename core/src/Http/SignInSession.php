@@ -12,6 +12,11 @@ final readonly class SignInSession
 {
     private const string KEY = 'sign_in';
 
+    private const string RETURN = 'sign_in_return';
+
+    /** A path on this site only, such as "/oauth/authorize?...", never an address elsewhere. */
+    private const string OWN_PATH = '~^/(?![/\\\\])[^\x00-\x20\x7f\\\\]*$~D';
+
     public function __construct(private Session $session) {}
 
     public function token(): ?string
@@ -28,6 +33,21 @@ final readonly class SignInSession
             $this->session->regenerate(destroy: true);
             $this->session->put(self::KEY, $outcome->token);
         }
+    }
+
+    /** Where to go after signing in, because a page needed it first. Kept through start(), which keeps the session's data. */
+    public function returnTo(string $path): void
+    {
+        if (preg_match(self::OWN_PATH, $path) === 1) {
+            $this->session->put(self::RETURN, $path);
+        }
+    }
+
+    public function pullReturn(): ?string
+    {
+        $path = $this->session->pull(self::RETURN);
+
+        return is_string($path) && preg_match(self::OWN_PATH, $path) === 1 ? $path : null;
     }
 
     /** Removes everything in it and gives it a new number and CSRF token. */

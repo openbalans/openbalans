@@ -5,6 +5,7 @@
 @import './tokens.css';
 @import './components.css';
 @import './admin.css';
+@import './consent.css';
 @import './entries.css';
 
 @source '../views/**/*.blade.php';

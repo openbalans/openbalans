@@ -1,0 +1,29 @@
+/* Giving the client of an agent access (design: Toegang geven aan een agent). Proposing shows only while an
+   administration that the person owns is checked, without JavaScript; the server decides again. */
+@layer components {
+    .ob-consent input[type=radio], .ob-consent input[type=checkbox] { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--primary); }
+    .ob-gate-main .ob-consent fieldset.ob-admin-for { display: flex; }
+    .ob-consent-client { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border-radius: var(--radius-lg); background: var(--bg-tile); box-shadow: var(--shadow-outline); }
+    .ob-consent-client p { margin: 0; font-size: 15px; color: var(--text-strong); }
+    .ob-consent-client p b { font-weight: 600; }
+    .ob-consent-client small { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+    .ob-consent-host { font: 700 26px/1.2 ui-monospace, monospace; color: var(--ink); overflow-wrap: anywhere; }
+    .ob-consent-client .ob-hint { font-size: 14px; color: var(--text-muted); }
+    .ob-consent .ob-admin-for > p { margin-left: 0; }
+    .ob-consent-tag { display: inline-block; margin-top: 8px; padding: 3px 11px; border-radius: var(--radius-pill); background: var(--bg-cream); box-shadow: inset 0 0 0 1.5px var(--line-cream); color: var(--ink); font-size: 13px; font-weight: 700; }
+    .ob-consent-readonly { flex: none; margin-left: auto; padding: 3px 11px; border-radius: var(--radius-pill); background: var(--bg-neutral); box-shadow: inset 0 0 0 1.5px var(--line-control); color: var(--text-strong); font-size: 13px; font-weight: 600; }
+    .ob-consent-why { margin: 0; padding: 12px 16px; border-radius: 16px; background: var(--bg-neutral); font-size: 14px; color: var(--text-muted); }
+    .ob-consent-later { margin: 0; font-size: 13px; color: var(--text-muted); }
+    .ob-consent-error { margin: 0; font-weight: 600; color: var(--negative); }
+    .ob-consent h2 { margin: 0; font: 700 20px/1.2 var(--font-display); color: var(--ink); }
+
+    .ob-consent .ob-consent-propose, .ob-consent .ob-consent-readonly { display: none; }
+    .ob-consent:has(input[data-owned]:checked) .ob-consent-propose { display: flex; }
+    .ob-consent:has(input[data-owned]:checked) .ob-consent-readonly { display: inline-block; }
+    .ob-consent:has(input[data-owned]:checked) .ob-consent-why { display: none; }
+
+    @media (min-width: 900px) {
+        .ob-consent .ob-gate-actions { flex-direction: row; }
+        .ob-consent .ob-gate-actions > * { flex: 1; }
+    }
+}
